@@ -1,0 +1,102 @@
+//
+//  ContentView.swift
+//  CPGAA
+//
+//  Created by Muath Omarieh on 09/01/2026.
+//
+
+import SwiftUI
+
+struct CommunityScreen: View {
+  
+  // Sample Data
+  let leftColumn: [TravelPost] = [
+    TravelPost(
+      type: .photo(url: "https://images.unsplash.com/photo-1544015759-83e0dd35ebfb?q=80&w=600&auto=format&fit=crop"),
+      title: "Floating feeling is surreal 🌊",
+      authorName: "Lima K.",
+      authorImage: "person.circle.fill",
+      decoration: .tape,
+      location: "DEAD SEA",
+      tags: [],
+      backDescription: "The salt concentration here is 34%, making you float effortlessly. We stayed at the Kempinski and went for a mud bath at sunset."
+    ),
+    TravelPost(
+      type: .photo(url: "https://images.unsplash.com/photo-1579606863001-c88c22272e50?q=80&w=600&auto=format&fit=crop"), // Petra
+      title: "The Treasury at dawn",
+      authorName: "Mike T.",
+      authorImage: "mustache.fill",
+      decoration: .pin(color: .blue),
+      location: "Petra",
+      tags: [],
+      backDescription: "Arrived at 6 AM to beat the crowds. The light hitting the Al-Khazneh is magical. Make sure to wear comfortable shoes for the hike up."
+    )
+  ]
+  
+  let rightColumn: [TravelPost] = [
+    TravelPost(
+      type: .photo(url: "https://images.unsplash.com/photo-1626804475297-411d863b5285?q=80&w=600&auto=format&fit=crop"), // Food
+      title: "Best Mansaf in Amman!",
+      authorName: "John D.",
+      authorImage: "person.crop.circle",
+      decoration: .pin(color: .green),
+      location: "Amman",
+      tags: ["Foodie", "Local"],
+      backDescription: "Mansaf is the national dish of Jordan. Lamb cooked in fermented dried yogurt (jameed) and served with rice. Absolutely delicious."
+    ),
+    TravelPost(
+      type: .quote(text: "Spent the night under a billion stars. The Bedouin tea was sweet and the silence was golden. Highly recommend the bubble tent experience!"),
+      title: nil,
+      authorName: "Alex M.",
+      authorImage: "person.fill",
+      decoration: .pin(color: .purple),
+      location: "Wadi Rum",
+      tags: [],
+      backDescription: "We booked a bubble tent in Wadi Rum. It gets cold at night, so bring layers! The jeep tour in the morning was the highlight."
+    )
+  ]
+  
+  var body: some View {
+    ScrollView {
+      HStack(alignment: .top, spacing: 16) {
+        
+        LazyVStack(spacing: 24) {
+          ForEach(leftColumn) { post in
+            renderFlippableCard(post)
+          }
+        }
+        
+        LazyVStack(spacing: 24) {
+          ForEach(rightColumn) { post in
+            renderFlippableCard(post)
+          }
+        }
+      }
+      .padding()
+    }
+    .background(Color.background.edgesIgnoringSafeArea(.all))
+  }
+  
+  @ViewBuilder
+  func renderFlippableCard(_ post: TravelPost) -> some View {
+    FlippableCardView(
+      decoration: post.decoration,
+      front: renderFrontContent(post),
+      back: CardBackView(post: post)
+    )
+  }
+  
+  @ViewBuilder
+  func renderFrontContent(_ post: TravelPost) -> some View {
+    switch post.type {
+    case .photo(let url):
+      PhotoPostView(post: post, url: url)
+    case .quote(let text):
+      QuotePostView(post: post, quote: text)
+    }
+  }
+}
+
+#Preview {
+  CommunityScreen()
+}
