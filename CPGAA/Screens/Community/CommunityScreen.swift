@@ -70,33 +70,41 @@ struct CommunityScreen: View {
   // MARK: - Body
   
   var body: some View {
-    VStack(spacing: 0) {
-      
-      TopBarView(
-        userImageUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop",
-        hasNotifications: true
-      )
-      
-      CommunityCategoriesView(selectedCategory: $selectedCategory)
-      
-      ScrollView {
-        HStack(alignment: .top, spacing: 16) {
-          
-          LazyVStack(spacing: 24) {
-            ForEach(leftColumn) { post in
-              renderFlippableCard(post)
+    ZStack {
+      VStack(spacing: 0) {
+        
+        TopBarView(
+          userImageUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop",
+          hasNotifications: true
+        )
+        
+        CommunityCategoriesView(selectedCategory: $selectedCategory)
+        
+        ScrollView {
+          HStack(alignment: .top, spacing: 16) {
+            
+            LazyVStack(spacing: 24) {
+              ForEach(leftColumn) { post in
+                renderFlippableCard(post)
+              }
+            }
+            
+            LazyVStack(spacing: 24) {
+              ForEach(rightColumn) { post in
+                renderFlippableCard(post)
+              }
             }
           }
-          
-          LazyVStack(spacing: 24) {
-            ForEach(rightColumn) { post in
-              renderFlippableCard(post)
-            }
-          }
+          .padding()
         }
-        .padding()
+        .scrollIndicators(.hidden)
       }
-      .scrollIndicators(.hidden)
+      
+      FloatingButtonView {
+        
+      }
+      .padding(24)
+      .padding(.bottom, 20)
     }
     .background(Color.darkSlate.edgesIgnoringSafeArea(.all))
   }
@@ -121,6 +129,12 @@ struct CommunityScreen: View {
   }
 }
 
-#Preview {
+// MARK: - Previews
+#Preview("CommunityScreen - Dark Mode") {
   CommunityScreen()
+    .preferredColorScheme(.dark)
+}
+#Preview("CommunityScreen - Light Mode") {
+  CommunityScreen()
+    .preferredColorScheme(.light)
 }

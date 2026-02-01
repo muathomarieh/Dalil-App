@@ -44,7 +44,7 @@ struct PhotoPostView: View {
         if let title = post.title {
           Text(title)
             .font(.headline)
-            .foregroundColor(.black)
+            .foregroundColor(.primary)
             .fixedSize(horizontal: false, vertical: true)
         }
         
@@ -86,7 +86,7 @@ struct PhotoPostView: View {
                 }
               }
             Text(post.likesCount.formattedKMB())
-              .foregroundStyle(Color.black)
+              .foregroundStyle(Color.primary)
               .font(Font.subheadline.weight(.light))
               
           }
@@ -100,27 +100,74 @@ struct PhotoPostView: View {
 
 // MARK: - Previews
 
-#Preview {
-  // Build a TravelPost with the correct initializer signature
-  let travelPost = TravelPost(
-    type: .quote(text: "Exploring the hidden gems of Berlin this weekend!"),
-    title: nil,
-    authorName: "Muath Omarieh",
-    authorImage: "person.crop.circle",
-    decoration: .pin(color: .purple),
-    location: "Berlin, Germany",
-    tags: ["Inspiration", "City"],
-    backDescription: "Some behind-the-scenes details about this Berlin adventure."
+#Preview("FlippableCardView - Dark Mode") {
+
+  let samplePost = TravelPost(
+    type: .quote(text: "A short quote to show on the front."),
+    title: "Sample Title",
+    authorName: "Preview User",
+    authorImage: "person.circle",
+    decoration: .pin(color: .red),
+    location: "Preview City",
+    tags: ["Preview", "Sample"],
+    backDescription: "This is the back of the card. Add more detailed information or trip notes here for preview purposes."
   )
   
-  return  HStack {
-    PhotoPostView(
-      post: travelPost,
-      url: ""
-    )
-    PhotoPostView(
-      post: travelPost,
-      url: ""
-    )
+  ZStack {
+    Color.darkSlate.ignoresSafeArea()
+    VStack(spacing: 24) {
+      FlippableCardView(
+        decoration: .pin(color: .blue),
+        front: QuotePostView(post: samplePost, quote: "Front: Tap to flip me!"),
+        back: CardBackView(post: samplePost)
+      )
+      .frame(height: 300)
+      .padding()
+      
+      FlippableCardView(
+        decoration: .tape,
+        front: PhotoPostView(post: samplePost, url: "https://images.unsplash.com/photo-1544015759-83e0dd35ebfb?q=80&w=600&auto=format&fit=crop"),
+        back: QuotePostView(post: samplePost, quote: "Front: Tap to flip me!"),
+      )
+      .frame(height: 300)
+      .padding()
+    }
   }
+  .preferredColorScheme(.dark)
+}
+
+#Preview("FlippableCardView - Light Mode") {
+
+  let samplePost = TravelPost(
+    type: .quote(text: "A short quote to show on the front."),
+    title: "Sample Title",
+    authorName: "Preview User",
+    authorImage: "person.circle",
+    decoration: .pin(color: .red),
+    location: "Preview City",
+    tags: ["Preview", "Sample"],
+    backDescription: "This is the back of the card. Add more detailed information or trip notes here for preview purposes."
+  )
+  
+  ZStack {
+    Color.darkSlate.ignoresSafeArea()
+    VStack(spacing: 24) {
+      FlippableCardView(
+        decoration: .pin(color: .blue),
+        front: QuotePostView(post: samplePost, quote: "Front: Tap to flip me!"),
+        back: CardBackView(post: samplePost)
+      )
+      .frame(height: 300)
+      .padding()
+      
+      FlippableCardView(
+        decoration: .tape,
+        front: PhotoPostView(post: samplePost, url: "https://images.unsplash.com/photo-1544015759-83e0dd35ebfb?q=80&w=600&auto=format&fit=crop"),
+        back: QuotePostView(post: samplePost, quote: "Front: Tap to flip me!"),
+      )
+      .frame(height: 300)
+      .padding()
+    }
+  }
+  .preferredColorScheme(.light)
 }
