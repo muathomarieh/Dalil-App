@@ -9,7 +9,8 @@ import SwiftUI
 
 struct CommunityScreen: View {
   
-  // Sample Data
+  @State private var selectedCategory: CommunityCategories = .Trending
+  
   let leftColumn: [TravelPost] = [
     TravelPost(
       type: .photo(url: "https://images.unsplash.com/photo-1544015759-83e0dd35ebfb?q=80&w=600&auto=format&fit=crop"),
@@ -30,7 +31,7 @@ struct CommunityScreen: View {
       location: "Petra",
       tags: [],
       backDescription: "Arrived at 6 AM to beat the crowds. The light hitting the Al-Khazneh is magical. Make sure to wear comfortable shoes for the hike up."
-    )
+    ),
   ]
   
   let rightColumn: [TravelPost] = [
@@ -53,28 +54,51 @@ struct CommunityScreen: View {
       location: "Wadi Rum",
       tags: [],
       backDescription: "We booked a bubble tent in Wadi Rum. It gets cold at night, so bring layers! The jeep tour in the morning was the highlight."
+    ),
+    TravelPost(
+      type: .quote(text: "Spent the night under a billion stars. The Bedouin tea was sweet and the silence was golden. Highly recommend the bubble tent experience!"),
+      title: nil,
+      authorName: "Alex M.",
+      authorImage: "person.fill",
+      decoration: .pin(color: .purple),
+      location: "Wadi Rum",
+      tags: [],
+      backDescription: "We booked a bubble tent in Wadi Rum. It gets cold at night, so bring layers! The jeep tour in the morning was the highlight."
     )
   ]
   
+  // MARK: - Body
+  
   var body: some View {
-    ScrollView {
-      HStack(alignment: .top, spacing: 16) {
-        
-        LazyVStack(spacing: 24) {
-          ForEach(leftColumn) { post in
-            renderFlippableCard(post)
+    VStack(spacing: 0) {
+      
+      TopBarView(
+        userImageUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop",
+        hasNotifications: true
+      )
+      
+      CommunityCategoriesView(selectedCategory: $selectedCategory)
+      
+      ScrollView {
+        HStack(alignment: .top, spacing: 16) {
+          
+          LazyVStack(spacing: 24) {
+            ForEach(leftColumn) { post in
+              renderFlippableCard(post)
+            }
+          }
+          
+          LazyVStack(spacing: 24) {
+            ForEach(rightColumn) { post in
+              renderFlippableCard(post)
+            }
           }
         }
-        
-        LazyVStack(spacing: 24) {
-          ForEach(rightColumn) { post in
-            renderFlippableCard(post)
-          }
-        }
+        .padding()
       }
-      .padding()
+      .scrollIndicators(.hidden)
     }
-    .background(Color.background.edgesIgnoringSafeArea(.all))
+    .background(Color.darkSlate.edgesIgnoringSafeArea(.all))
   }
   
   @ViewBuilder
@@ -82,7 +106,7 @@ struct CommunityScreen: View {
     FlippableCardView(
       decoration: post.decoration,
       front: renderFrontContent(post),
-      back: CardBackView(post: post)
+      back: QuotePostView(post: post, quote: "We booked a bubble tent in Wadi Rum. It gets cold at night, so bring layers! The jeep tour in the morning was the highlight We booked a bubble tent in Wadi Rum. It gets cold at night, so bring layers! The jeep tour in the morning was the highlight.")
     )
   }
   

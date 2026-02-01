@@ -1,3 +1,12 @@
+//
+//  QuotePostView.swift
+//  CPGAA
+//
+//  Created by Muath Omarieh on 09/01/2026.
+//
+
+import SwiftUI
+
 struct QuotePostView: View {
   let post: TravelPost
   let quote: String
@@ -25,13 +34,8 @@ struct QuotePostView: View {
       }
       
       Text(quote)
-        .font(.system(.body, design: .serif))
-        .italic()
-        .foregroundColor(.font)
-        .lineSpacing(4)
-        .fixedSize(horizontal: false, vertical: true)
-      
-      // Location
+        .customTextStyle()
+        
       HStack {
         Image(systemName: "calendar")
         Text("Oct 20")
@@ -60,4 +64,25 @@ struct QuotePostView: View {
     }
     .padding(16)
   }
+}
+
+// MARK: - Previews
+
+#Preview {
+  // Build a TravelPost with the correct initializer signature
+  let travelPost = TravelPost(
+    type: .quote(text: "Exploring the hidden gems of Berlin this weekend!"),
+    title: nil,
+    authorName: "Muath Omarieh",
+    authorImage: "person.crop.circle",
+    decoration: .pin(color: .purple),
+    location: "Berlin, Germany",
+    tags: ["Inspiration", "City"],
+    backDescription: "Some behind-the-scenes details about this Berlin adventure."
+  )
+  
+  return QuotePostView(
+    post: travelPost,
+    quote: "Exploring the hidden gems of Berlin this weekend!"
+  )
 }

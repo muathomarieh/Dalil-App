@@ -1,11 +1,30 @@
+//
+//  PhotoPostView.swift
+//  CPGAA
+//
+//  Created by Muath Omarieh on 09/01/2026.
+//
+
+import SwiftUI
+
 struct PhotoPostView: View {
+  
+  // MARK: - Properties
+  
   let post: TravelPost
   let url: String
+  
+  // MARK: - Private Properties
+  
+  @State private var loveIt: Bool = false
+  
+  // MARK: - Body
   
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
       
       ZStack(alignment: .bottomLeading) {
+        
         AsyncImage(url: URL(string: url)) { phase in
           switch phase {
           case .success(let image):
@@ -19,7 +38,6 @@ struct PhotoPostView: View {
         }
         .frame(height: 220)
         .clipped()
-        
       }
       
       VStack(alignment: .leading, spacing: 6) {
@@ -39,30 +57,70 @@ struct PhotoPostView: View {
                 .padding(.vertical, 4)
                 .background(Color.orange.opacity(0.15))
                 .foregroundColor(.orange)
-                .cornerRadius(4)
+                .clipShape(RoundedRectangle(cornerRadius: 4))
             }
           }
         }
         
         HStack {
-          Circle()
-            .fill(Color.gray.opacity(0.3))
-            .frame(width: 24, height: 24)
-            .overlay(Image(systemName: post.authorImage).font(.caption))
+          ProfileImage(
+            imageUrl: nil,
+            level: nil,
+            diameter: 24
+          )
+          
           
           Text(post.authorName)
-            .font(.caption)
+            .font(.subheadline)
             .foregroundColor(.gray)
-          
+
           Spacer()
           
-          Image(systemName: "heart.fill")
-            .foregroundColor(.red)
-            .font(.caption)
+          HStack {
+            Image(systemName: loveIt ? "heart.fill" : "heart")
+              .foregroundStyle(loveIt ? .red : .gray)
+              .font(.subheadline)
+              .onTapGesture {apGesture in
+                withAnimation {
+                  loveIt.toggle()
+                }
+              }
+            Text(post.likesCount.formattedKMB())
+              .foregroundStyle(Color.black)
+              .font(Font.subheadline.weight(.light))
+              
+          }
         }
         .padding(.top, 4)
       }
       .padding([.horizontal, .bottom], 12)
     }
+  }
+}
+
+// MARK: - Previews
+
+#Preview {
+  // Build a TravelPost with the correct initializer signature
+  let travelPost = TravelPost(
+    type: .quote(text: "Exploring the hidden gems of Berlin this weekend!"),
+    title: nil,
+    authorName: "Muath Omarieh",
+    authorImage: "person.crop.circle",
+    decoration: .pin(color: .purple),
+    location: "Berlin, Germany",
+    tags: ["Inspiration", "City"],
+    backDescription: "Some behind-the-scenes details about this Berlin adventure."
+  )
+  
+  return  HStack {
+    PhotoPostView(
+      post: travelPost,
+      url: ""
+    )
+    PhotoPostView(
+      post: travelPost,
+      url: ""
+    )
   }
 }

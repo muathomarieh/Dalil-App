@@ -30,5 +30,5 @@ struct TravelPost: Identifiable {
   let backDescription: String
   let date: Date = Date()
   let isLiked: Bool = false
-  let likesCount: Int = 1220
+  let likesCount: Double = 1220
 }

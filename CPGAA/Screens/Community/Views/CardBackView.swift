@@ -1,3 +1,12 @@
+//
+//  CardBackView.swift
+//  CPGAA
+//
+//  Created by Muath Omarieh on 09/01/2026.
+//
+
+import SwiftUI
+
 struct CardBackView: View {
   let post: TravelPost
   

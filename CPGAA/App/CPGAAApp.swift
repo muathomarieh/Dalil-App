@@ -11,7 +11,7 @@ import SwiftUI
 struct CPGAAApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+          CommunityScreen()
         }
     }
 }

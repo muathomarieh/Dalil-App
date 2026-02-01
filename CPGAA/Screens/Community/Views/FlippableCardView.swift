@@ -1,3 +1,12 @@
+//
+//  FlippableCardView.swift
+//  CPGAA
+//
+//  Created by Muath Omarieh on 09/01/2026.
+//
+
+import SwiftUI
+
 struct FlippableCardView<Front: View, Back: View>: View {
   let decoration: Decoration
   let front: Front
@@ -9,16 +18,18 @@ struct FlippableCardView<Front: View, Back: View>: View {
     ZStack(alignment: .top) {
       
       ZStack {
-        front
-          .background(Color.white)
-          .cornerRadius(16)
-          .opacity(isFlipped ? 0 : 1)
-        
-        back
-          .background(Color.white)
-          .cornerRadius(16)
-          .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
-          .opacity(isFlipped ? 1 : 0)
+        if !isFlipped {
+          front
+            .background(Color.white)
+            .cornerRadius(16)
+            .opacity(1)
+        } else {
+          back
+            .background(Color.white)
+            .cornerRadius(16)
+            .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
+            .opacity(1)
+        }
       }
       .background(Color.white.cornerRadius(16))
       .shadow(color: Color.black.opacity(0.08), radius: 5, x: 0, y: 2)
@@ -67,4 +78,39 @@ struct FlippableCardView<Front: View, Back: View>: View {
       EmptyView()
     }
   }
+}
+
+// MARK: - Previews
+
+#Preview {
+
+  let samplePost = TravelPost(
+    type: .quote(text: "A short quote to show on the front."),
+    title: "Sample Title",
+    authorName: "Preview User",
+    authorImage: "person.circle",
+    decoration: .pin(color: .red),
+    location: "Preview City",
+    tags: ["Preview", "Sample"],
+    backDescription: "This is the back of the card. Add more detailed information or trip notes here for preview purposes."
+  )
+  
+  VStack(spacing: 24) {
+    FlippableCardView(
+      decoration: .pin(color: .blue),
+      front: QuotePostView(post: samplePost, quote: "Front: Tap to flip me!"),
+      back: CardBackView(post: samplePost)
+    )
+    .frame(height: 300)
+    .padding()
+    
+    FlippableCardView(
+      decoration: .tape,
+      front: PhotoPostView(post: samplePost, url: "https://images.unsplash.com/photo-1544015759-83e0dd35ebfb?q=80&w=600&auto=format&fit=crop"),
+      back: CardBackView(post: samplePost)
+    )
+    .frame(height: 300)
+    .padding()
+  }
+  .background(Color.darkSlate.edgesIgnoringSafeArea(.all))
 }
