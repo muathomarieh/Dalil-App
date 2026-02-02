@@ -19,6 +19,7 @@ struct AuthenticationScreen: View {
   // MARK: - Private Properties
   @State private var selectedState: AuthenticationState = .Traveler
   @State private var selectedTab: AuthTab = .login
+  @State private var name: String = ""
   @State private var email: String = ""
   @State private var password: String = ""
   @State private var showPassword: Bool = false
@@ -76,14 +77,16 @@ struct AuthenticationScreen: View {
           
           VStack(alignment: .leading, spacing: 20) {
             
-            VStack(alignment: .leading, spacing: 8) {
-              Text("USER NAME")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .tracking(0.5)
-  
-              AppTextField(type: .email, placeholder: "Muath Omarieh", text: $email)
-              
+            if selectedTab == .register {
+              VStack(alignment: .leading, spacing: 8) {
+                Text("USER NAME")
+                  .font(.system(size: 12, weight: .semibold))
+                  .foregroundStyle(.secondary)
+                  .tracking(0.5)
+                
+                AppTextField(type: .name, placeholder: "Muath Omarieh", text: $email)
+                
+              }
             }
             
             /// Email & UserName Field

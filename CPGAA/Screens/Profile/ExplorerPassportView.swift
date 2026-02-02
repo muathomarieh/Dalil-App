@@ -8,7 +8,6 @@
 import SwiftUI
 
 struct ProfileView: View {
-  @Environment(\.colorScheme) var colorScheme
   
   // MARK: - Body
   var body: some View {
@@ -18,16 +17,6 @@ struct ProfileView: View {
       
       ScrollView {
         VStack(spacing: 0) {
-          HStack {
-            Spacer()
-            Button(action: {}) {
-              Image(systemName: "gearshape.fill")
-                .font(.system(size: 24))
-                .foregroundStyle(.font)
-            }
-            .padding(.trailing, 24)
-            .padding(.top, 16)
-          }
           
           ProfileImage(imageUrl: nil, level: 10, diameter: 130)
           
@@ -62,6 +51,18 @@ struct ProfileView: View {
         .padding(.bottom, 20)
       }
       .scrollIndicators(.hidden)
+    }
+    .safeAreaInset(edge: .top) {
+      HStack {
+        Spacer()
+        Button(action: {}) {
+          Image(systemName: "gearshape.fill")
+            .font(.system(size: 24))
+            .foregroundStyle(.font)
+        }
+        .padding(.trailing, 24)
+        .padding(.top, 16)
+      }
     }
   }
 }

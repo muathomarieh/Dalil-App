@@ -9,9 +9,13 @@ import SwiftUI
 
 @main
 struct CPGAAApp: App {
-    var body: some Scene {
-        WindowGroup {
-          CommunityScreen()
-        }
+  var body: some Scene {
+    WindowGroup {
+      RootScreen()
     }
+  }
+}
+
+#Preview {
+  RootScreen()
 }
