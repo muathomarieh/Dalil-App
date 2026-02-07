@@ -10,14 +10,10 @@ import SwiftUI
 struct CircleButton: ButtonStyle {
   
   var diameter: CGFloat = 25
-  var fontColor: Color = .primaryInverse
   var buttonColor: Color = .secondaryBackground
-  var iconName: ImageResource = .google
   
   func makeBody(configuration: Configuration) -> some View {
-    Image(iconName)
-      .resizable()
-      .foregroundStyle(fontColor)
+    configuration.label
       .frame(width: diameter, height: diameter)
       .padding()
       .background(

@@ -29,17 +29,22 @@ extension LinearGradient {
     endPoint: .bottomTrailing
   )
   
-  static let backgroundGradient = LinearGradient(
-    gradient: Gradient(
-      colors: [
-        Color.darkSlate,
-        Color.mediumSlate,
-        Color.lightSlate
-      ]
-    ),
-    startPoint: .topLeading,
-    endPoint: .bottomTrailing
+  static let backgroundGradient = LinearGradient(colors: [
+    Color.darkSlate,
+    Color.mediumSlate,
+    Color.lightSlate
+  ], startPoint: .top, endPoint: .bottom)
+  
+  
+  static let backGroundShadowingGradient = LinearGradient(
+    gradient: Gradient(colors: [
+      Color.darkSlate.opacity(0.35),
+      Color.darkSlate.opacity(0)
+    ]),
+    startPoint: .top,
+    endPoint: .bottom
   )
+  
   
   static let gradientOverlay = LinearGradient(
     stops: [
@@ -51,5 +56,22 @@ extension LinearGradient {
     ],
     startPoint: .top,
     endPoint: .bottom
+  )
+  
+  
+  
+}
+
+extension RadialGradient {
+  static let gradientGlowBehindRobot = RadialGradient(
+    gradient: Gradient(stops: [
+      .init(color: Color(red: 0.65, green: 0.80, blue: 1.0).opacity(0.9), location: 0.0),
+      .init(color: Color(red: 0.50, green: 0.70, blue: 1.0).opacity(0.7), location: 0.25),
+      .init(color: Color(red: 0.52, green: 0.86, blue: 0.98).opacity(0.6), location: 0.5),                 .init(color: Color(red: 0.62, green: 0.40, blue: 1.0).opacity(0.45), location: 0.75),
+      .init(color: Color(red: 0.20, green: 0.30, blue: 0.60).opacity(0.25), location: 1.0)
+    ]),
+    center: .center,
+    startRadius: 10,
+    endRadius: 180
   )
 }

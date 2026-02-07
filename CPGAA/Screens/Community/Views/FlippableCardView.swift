@@ -20,21 +20,34 @@ struct FlippableCardView<Front: View, Back: View>: View {
       ZStack {
         if !isFlipped {
           front
-            //.background(Color.primaryInverse)
             .cornerRadius(16)
-            .opacity(1)
         } else {
           back
-            //.background(Color.primaryInverse)
             .cornerRadius(16)
             .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
-            .opacity(1)
         }
       }
-      .background(Color.primaryInverse)
+      .overlay(
+        RoundedRectangle(cornerRadius: 16)
+          .stroke(
+            LinearGradient(
+              colors: [
+                Color.primary.opacity(0.7),
+                Color.primary.opacity(0.2),
+              ],
+              startPoint: .topLeading,
+              endPoint: .bottomTrailing
+            ),
+            lineWidth: 1
+          )
+      )
+      .background {
+        LinearGradient.backgroundGradient.opacity(0.6)
+          .blendMode(.softLight)
+          .blur(radius: 10)
+      }
       .clipShape(RoundedRectangle(cornerRadius: 16))
       .shadow(color: Color.black.opacity(0.2), radius: 5, x: 0, y: 2)
-      .padding(.top, 12)
       .rotation3DEffect(
         .degrees(isFlipped ? 180 : 0),
         axis: (x: 0, y: 1, z: 0),
@@ -42,14 +55,14 @@ struct FlippableCardView<Front: View, Back: View>: View {
         perspective: 0.8
       )
       .onTapGesture {
-        withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) {
+        withAnimation(.easeInOut(duration: 0.5)) {
           isFlipped.toggle()
         }
       }
       
       decorationView
     }
-    .rotationEffect(.degrees(Double.random(in: -2...2)))
+    //.rotationEffect(.degrees(Double.random(in: -2...2)))
   }
   
   @ViewBuilder
@@ -84,7 +97,7 @@ struct FlippableCardView<Front: View, Back: View>: View {
 // MARK: - Previews
 
 #Preview("FlippableCardView - Dark Mode") {
-
+  
   let samplePost = TravelPost(
     type: .quote(text: "A short quote to show on the front."),
     title: "Sample Title",
@@ -104,7 +117,6 @@ struct FlippableCardView<Front: View, Back: View>: View {
         front: QuotePostView(post: samplePost, quote: "Front: Tap to flip me!"),
         back: CardBackView(post: samplePost)
       )
-      .frame(height: 300)
       .padding()
       
       FlippableCardView(
@@ -112,7 +124,6 @@ struct FlippableCardView<Front: View, Back: View>: View {
         front: PhotoPostView(post: samplePost, url: "https://images.unsplash.com/photo-1544015759-83e0dd35ebfb?q=80&w=600&auto=format&fit=crop"),
         back: QuotePostView(post: samplePost, quote: "Front: Tap to flip me!"),
       )
-      .frame(height: 300)
       .padding()
     }
   }
@@ -120,7 +131,7 @@ struct FlippableCardView<Front: View, Back: View>: View {
 }
 
 #Preview("FlippableCardView - Light Mode") {
-
+  
   let samplePost = TravelPost(
     type: .quote(text: "A short quote to show on the front."),
     title: "Sample Title",

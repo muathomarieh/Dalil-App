@@ -70,15 +70,25 @@ struct WelcomeView: View {
         .padding(.bottom, 48)
         
         VStack(spacing: 16) {
-          Button("Sign in as Traveler") {
-            print("Sign in as Traveler tapped")
+          Button {
+            
+          } label: {
+            HStack {
+              Text("Sign in as Traveler")
+              Image(systemName: "arrow.right")
+            }
           }
-          .buttonStyle(RoundedGradient())
-          Button("Sign in as Business") {
-            print("Sign in as Business tapped")
+          .buttonStyle(RoundedGradientButtonStyle())
+          
+          Button {
+            
+          } label: {
+            HStack {
+              Text("Sign in as Business")
+              Image(systemName: "arrow.right")
+            }
           }
-          .buttonStyle(RoundedGradient())
-                 
+          .buttonStyle(RoundedGradientButtonStyle())
         }
         
         Spacer(minLength: 48)

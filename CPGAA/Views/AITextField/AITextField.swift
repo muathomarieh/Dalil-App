@@ -8,11 +8,12 @@
 import SwiftUI
 
 struct AITextField: View {
-  @State private var text: String = ""
+  
+  @Binding var text: String
   @FocusState private var isFocused: Bool
+  
   var body: some View {
     VStack {
-      Spacer(minLength: 0)
       
       let fillColor = Color.gray.opacity(0.15)
       AnimatedBottomBarAdvanced(hint: "Type something here", text: $text, isFocused: $isFocused) {
@@ -43,7 +44,7 @@ struct AITextField: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(fillColor, in: .circle)
         }
-
+        
       } trailingAction: {
         Button {
           if isFocused {
@@ -76,13 +77,15 @@ struct AITextField: View {
           .foregroundStyle(Color.primary)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
-
+      
     }
     .padding(.horizontal, 15)
-    .padding(.bottom, 10)
+    .padding(.vertical)
+    .background(.darkSlate)
+    
   }
 }
 
 #Preview {
-  AITextField()
+  AITextField(text: .constant(""))
 }

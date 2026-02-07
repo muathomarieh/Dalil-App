@@ -121,11 +121,16 @@ struct AuthenticationScreen: View {
               
             }
             
-            Button("Sign In") {
+            Button {
               
+            } label: {
+              HStack {
+                Text("Sign In")
+                Image(systemName: "arrow.right")
+              }
             }
-            .buttonStyle(RoundedGradient())
-            .padding(.top, 10)
+            .buttonStyle(RoundedGradientButtonStyle())
+            
           }
           .padding(24)
         }
@@ -147,20 +152,32 @@ struct AuthenticationScreen: View {
             .textContentType(.oneTimeCode)
           HStack(spacing: 20) {
             
-            Button("") {
+            Button {
               
+            } label: {
+              Image(.google)
+                .resizable()
             }
-            .buttonStyle(CircleButton(iconName: .google))
+            .buttonStyle(CircleButton())
             
-            Button("") {
+            Button {
               
+            } label: {
+              Image(.apple1)
+                .resizable()
+                .renderingMode(.template)
+                .foregroundStyle(.primaryInverse)
             }
-            .buttonStyle(CircleButton(buttonColor: .primary, iconName: .apple1))
+            .buttonStyle(CircleButton(buttonColor: .primary))
             
-            Button("") {
+            Button {
               
+            } label: {
+              Image(.sms)
+                .resizable()
             }
-            .buttonStyle(CircleButton(iconName: .sms))
+            .buttonStyle(CircleButton())
+
           }
         }
         .padding(.bottom, 40)

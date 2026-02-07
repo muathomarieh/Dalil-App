@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-struct CommunityCategoriesView: View {
+struct CategoriesView: View {
   
   // MARK: - Properties
   @Binding var selectedCategory: CommunityCategories
@@ -52,5 +52,5 @@ struct CommunityCategoriesView: View {
 
 // MARK: - Previews
 #Preview {
-  CommunityCategoriesView(selectedCategory: .constant(.Historical))
+  CategoriesView(selectedCategory: .constant(.Historical))
 }

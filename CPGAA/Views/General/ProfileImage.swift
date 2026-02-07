@@ -8,15 +8,19 @@
 import SwiftUI
 
 struct ProfileImage: View {
+  
+  // MARK: - Properties
   let imageUrl: String?
   var level: Int? = nil
   var diameter: CGFloat = 120
   
+  // MARK: - Private Properties
   private var ringWidth: CGFloat { max(1, diameter * 0.003) }
   private var innerDiameter: CGFloat { diameter - ringWidth * 2 }
   
   private var placeholderScale: CGFloat { max(0.5, min(0.75, diameter / 160)) }
   
+  // MARK: - Body
   var body: some View {
     VStack(spacing: -15) {
       
@@ -25,7 +29,7 @@ struct ProfileImage: View {
           Circle()
             .stroke(Color.orangePrime, lineWidth: ringWidth)
             .frame(width: diameter, height: diameter)
-
+          
           ZStack {
             Circle()
               .fill(
@@ -35,7 +39,7 @@ struct ProfileImage: View {
                   endPoint: .bottomTrailing
                 )
               )
-
+            
             if let imageUrl = imageUrl, let url = URL(string: imageUrl) {
               AsyncImage(url: url) { image in
                 image
@@ -51,7 +55,7 @@ struct ProfileImage: View {
           }
           .frame(width: innerDiameter, height: innerDiameter)
         }
-
+        
         if let level = level {
           HStack(spacing: 6) {
             Image(systemName: "star.fill")
@@ -87,7 +91,7 @@ struct ProfileImage: View {
 // MARK: - Preview
 #Preview {
   VStack(spacing: 40) {
-
+    
     ProfileImage(
       imageUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop",
       level: 5

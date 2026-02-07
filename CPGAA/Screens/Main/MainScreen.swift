@@ -16,6 +16,11 @@ struct MainScreen: View {
         Image(systemName: "house.fill")
       }
       
+      Tab {
+        CitiesExplorerScreen()
+      } label: {
+        Image(systemName: "house.fill")
+      }
       
       Tab {
         CommunityScreen()

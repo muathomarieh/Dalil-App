@@ -78,7 +78,7 @@ struct CommunityScreen: View {
           hasNotifications: true
         )
         
-        CommunityCategoriesView(selectedCategory: $selectedCategory)
+        CategoriesView(selectedCategory: $selectedCategory)
         
         ScrollView {
           HStack(alignment: .top, spacing: 16) {

@@ -93,5 +93,6 @@ struct AnimatedBottomBarAdvanced<LeadingAction: View, TrailingAction: View, Main
 }
 
 #Preview {
-  AITextField()
+  AITextField(text: .constant(""))
+    .background(.blue)
 }
