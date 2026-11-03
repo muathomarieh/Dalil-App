@@ -28,10 +28,10 @@ struct StoreStateView: View {
       case .loading(let title):
         ProgressView()
           .controlSize(.large)
-          .tint(Color.orangePrime)
+          .tint(Color.accentBrand)
         Text(title)
           .font(.subheadline)
-          .foregroundStyle(Color.secondaryText)
+          .foregroundStyle(Color.textSecondary)
 
       case .empty(let symbol, let title, let message):
         illustration(symbol)
@@ -75,7 +75,7 @@ struct StoreStateView: View {
         .multilineTextAlignment(.center)
       Text(message)
         .font(.subheadline)
-        .foregroundStyle(Color.secondaryText)
+        .foregroundStyle(Color.textSecondary)
         .multilineTextAlignment(.center)
     }
   }
@@ -97,5 +97,5 @@ struct StoreStateView: View {
     StoreStateView(kind: .empty(symbol: "bag", title: "Your bag is empty", message: "Find something handmade in Jordan."), actionTitle: "Explore") {}
     StoreStateView(kind: .error(message: "You appear to be offline."), actionTitle: "Try again") {}
   }
-  .background(Color.darkSlate)
+  .background(Color.appBackground)
 }

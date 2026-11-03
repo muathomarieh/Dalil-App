@@ -30,7 +30,7 @@ struct OrderDetailScreen: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(Color.darkSlate.ignoresSafeArea())
+    .background(Color.appBackground.ignoresSafeArea())
     .navigationTitle(viewModel.order?.number ?? "Order")
     .navigationBarTitleDisplayMode(.inline)
     .task { await viewModel.load() }
@@ -61,8 +61,8 @@ struct OrderDetailScreen: View {
           card(title: "Delivery to") {
             VStack(alignment: .leading, spacing: 4) {
               Text(address.fullName).font(.headline)
-              Text(address.singleLine).font(.subheadline).foregroundStyle(Color.secondaryText)
-              Text(address.phone).font(.subheadline).foregroundStyle(Color.secondaryText)
+              Text(address.singleLine).font(.subheadline).foregroundStyle(Color.textSecondary)
+              Text(address.phone).font(.subheadline).foregroundStyle(Color.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
           }
@@ -77,7 +77,7 @@ struct OrderDetailScreen: View {
           }
         }
       }
-      .padding(20)
+      .padding(Spacing.screen)
     }
     .refreshable { await viewModel.load() }
   }

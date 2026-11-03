@@ -33,7 +33,7 @@ struct SellerStorefrontScreen: View {
         StoreStateView(kind: .loading()).frame(maxHeight: .infinity)
       }
     }
-    .background(Color.darkSlate.ignoresSafeArea())
+    .background(Color.appBackground.ignoresSafeArea())
     .navigationBarTitleDisplayMode(.inline)
     .toolbarBackground(.hidden, for: .navigationBar)
     .task { await viewModel.load() }
@@ -46,14 +46,14 @@ struct SellerStorefrontScreen: View {
       VStack(alignment: .leading, spacing: 0) {
         StoreImage(source: seller.coverURL, symbolScale: 0.25)
           .frame(height: 260)
-          .overlay { LinearGradient(colors: [.clear, Color.darkSlate], startPoint: .center, endPoint: .bottom) }
+          .overlay { LinearGradient(colors: [.clear, Color.appBackground], startPoint: .center, endPoint: .bottom) }
 
         VStack(alignment: .leading, spacing: 16) {
           StoreImage(source: seller.logoURL, symbolScale: 0.45)
             .frame(width: 96, height: 96)
             .clipShape(Circle())
             .padding(4)
-            .background(Circle().fill(Color.darkSlate))
+            .background(Circle().fill(Color.appBackground))
             .overlay(Circle().strokeBorder(LinearGradient.coral, lineWidth: 3))
             .shadow(color: .black.opacity(0.3), radius: 10, y: 6)
             .padding(.top, -70)
@@ -77,7 +77,7 @@ struct SellerStorefrontScreen: View {
             Text(seller.bio)
               .font(.system(.body, design: .serif))
               .italic()
-              .foregroundStyle(Color.secondaryText)
+              .foregroundStyle(Color.textSecondary)
               .fixedSize(horizontal: false, vertical: true)
           }
 
@@ -94,7 +94,7 @@ struct SellerStorefrontScreen: View {
 
           products
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, Spacing.screen)
         .padding(.bottom, 32)
       }
     }
@@ -110,13 +110,13 @@ struct SellerStorefrontScreen: View {
     }
     Label(seller.city, systemImage: "mappin.and.ellipse")
       .font(.caption)
-      .foregroundStyle(Color.secondaryText)
+      .foregroundStyle(Color.textSecondary)
     Label("\(seller.productCount) listings", systemImage: "square.grid.2x2")
       .font(.caption)
-      .foregroundStyle(Color.secondaryText)
+      .foregroundStyle(Color.textSecondary)
     Label("Since \(seller.createdAt.formatted(.dateTime.year()))", systemImage: "calendar")
       .font(.caption)
-      .foregroundStyle(Color.secondaryText)
+      .foregroundStyle(Color.textSecondary)
   }
 
   @ViewBuilder

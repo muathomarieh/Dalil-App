@@ -50,7 +50,7 @@ struct StoreHeader: View {
       Button(action: onCart) {
         GlassIconLabel(systemName: "bag")
           .overlay(alignment: .topTrailing) {
-            BadgeView(count: cartCount, backgroundColor: .orangePrime)
+            BadgeView(count: cartCount, backgroundColor: .accentBrand)
               .offset(x: 4, y: -4)
               .contentTransition(.numericText(value: Double(cartCount)))
           }
@@ -67,5 +67,5 @@ struct StoreHeader: View {
 #Preview {
   StoreHeader(cartCount: 3, isBusiness: true, isRestoring: false, onCart: {}, onOrders: {}, onSellerHub: {}, onRestore: {})
     .padding()
-    .background(Color.darkSlate)
+    .background(Color.appBackground)
 }

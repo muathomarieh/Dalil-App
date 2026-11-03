@@ -30,7 +30,7 @@ struct SellerOnboardingForm: View {
             .accessibilityAddTraits(.isHeader)
           Text("List handmade goods and real-world experiences for travellers exploring Jordan. Buyers pay through our payment partner; you ship or host.")
             .font(.subheadline)
-            .foregroundStyle(Color.secondaryText)
+            .foregroundStyle(Color.textSecondary)
         }
 
         VStack(alignment: .leading, spacing: 16) {
@@ -43,7 +43,7 @@ struct SellerOnboardingForm: View {
 
         Label("Digital items (AR tours, guides) are sold by Dalil only. You can list physical goods and experiences.", systemImage: "info.circle")
           .font(.caption)
-          .foregroundStyle(Color.secondaryText)
+          .foregroundStyle(Color.textSecondary)
 
         Button(action: onSubmit) {
           if isSaving { ProgressView().tint(.white) } else { Text("Open my store") }
@@ -51,7 +51,7 @@ struct SellerOnboardingForm: View {
         .buttonStyle(StoreCTAButtonStyle())
         .disabled(isSaving)
       }
-      .padding(20)
+      .padding(Spacing.screen)
     }
     .scrollDismissesKeyboard(.interactively)
   }

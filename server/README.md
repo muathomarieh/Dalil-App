@@ -1,7 +1,7 @@
 # Dalil Server
 
 Vapor 4 (Swift 6) + PostgreSQL + Fluent backend for the Dalil iOS app.
-The API contract is [`../docs/API.md`](../docs/API.md); this server implements §0–§6 (Store §7 is the next phase).
+The API contract is [`../docs/API.md`](../docs/API.md); this server implements all of it (§0–§7).
 
 ## Requirements
 
@@ -35,12 +35,26 @@ To reset the database: `swift run App migrate --revert --yes && swift run App mi
 | Email | Password | Type |
 |---|---|---|
 | `traveler@dalil.dev` | `DalilDemo123!` | Traveler (has 2 achievements and 1 post) |
-| `business@dalil.dev` | `DalilDemo123!` | Business |
+| `business@dalil.dev` | `DalilDemo123!` | Business — seller "Wadi Musa Silver Workshop" |
+| `madaba@dalil.dev` | `DalilDemo123!` | Business — seller "Madaba Mosaic Studio" |
+| `deadsea@dalil.dev` | `DalilDemo123!` | Business — seller "Dead Sea Cosmetics Co-op" |
+| `wadirum@dalil.dev` | `DalilDemo123!` | Business — seller "Wadi Rum Camp & Tours" |
 
 These exist only for local development. Never seed them into production (`seed --skip-demo-users`).
 
 Seeded content mirrors the iOS `SampleData`: Petra, The Siq and Dead Sea (stable ids
 `7782cc42-…`, `76211455-…`, `0e721471-…`), the Al-Khazneh AR experience, and 12 attraction achievements.
+
+Store seed (`Features/Store/StoreSeed.swift`, stable ids, prices in JOD minor units):
+- **Dalil digital items** (always seeded, also with `--skip-demo-users`): `com.dalil.ar.petra.premium`
+  (2.990), `com.dalil.guide.amman.food` (1.990), `com.dalil.cosmetic.frame.golden` (0.990),
+  `com.dalil.pro.monthly` (3.990, auto-renewable). The server price is display-only — the charged
+  price is whatever App Store Connect / the `.storekit` file says.
+- **Demo marketplace** (dev only): the four sellers above with 16 physical goods / experiences.
+- **Images** are iOS asset-catalog names (`petra5`, `petra6`, `gate_for_petra`, `DeadSea`, `Siq`,
+  `augmented-reality`), exactly like seeded places: the app should treat an image string that is not
+  an absolute URL as a bundled asset. Seller-created products must use upload URLs (`MEDIA_BASE_URL`).
+  Re-seeding updates content but never resets stock, so demo orders survive.
 
 ## Test
 
@@ -65,12 +79,12 @@ Sources/App
 │   ├── Database      FeatureModule registry, SQL helpers
 │   └── Commands      `seed`
 └── Features/<Feature>/{Models,Migrations,DTOs,Controllers,Services}
-    Auth · Users · Places (incl. AR) · Posts · Achievements · Uploads
+    Auth · Users · Places (incl. AR) · Posts · Achievements · Uploads · Store
 ```
 
 Each feature is a `FeatureModule` exposing its migrations and routes; `Features.all` lists them in
-dependency order. The Store (§7) is added as one more module (`Features/Store`, migrations named
-`2026_11_xx_09xx_*`) — `users.role` / `users.user_type` already distinguish Business sellers.
+dependency order. The Store lives in `Features/Store/{Models,Migrations,DTOs,Controllers,Services,Payments,AppStore}`
+with migrations `2026_11_03_09x0_*`.
 
 ## Implementation notes
 
@@ -91,6 +105,63 @@ dependency order. The Store (§7) is added as one more module (`Features/Store`,
 - **Account deletion** — `DELETE /v1/me` deletes the user row; every owned table references it with
   `ON DELETE CASCADE`.
 
+## Store (API.md §7)
+
+**Schema.** `seller_profiles` (one per Business user) · `products` (generated GIN `search_vector`;
+CHECKs enforce §7.1: `digital ⇔ seller_id IS NULL AND app_store_product_id IS NOT NULL`, non-digital ⇒
+seller and no IAP id, `stock` only on physical, `price_minor > 0`) · `cart_items` (PK `user_id, product_id`) ·
+`orders` (unique `(buyer_id, idempotency_key)` and `(payment_provider, payment_reference)`, `total = subtotal + shipping`) ·
+`order_items` (snapshot of title / image / unit price / kind; `product_id`, `seller_id` `ON DELETE SET NULL`) ·
+`order_fulfillments` — **the `SellerOrder`**: one row per `(order, seller)` with that seller's subtotal,
+status and tracking number; `orders.status` is the buyer-facing aggregate · `payment_events`
+(unique `(provider, event_id)`) · `entitlements` (unique `original_transaction_id`).
+
+**Browse.** Listings only show active products; `GET /products/:id` also returns inactive ones
+(`isActive: false`) so carts and order history can render them. Every `sort` has a stable keyset
+`(key, id)`; the cursor encodes the sort and the last key (reusing it with another sort → 400).
+`/store/home`: `featured` = non-digital by `rating × reviewCount`, `digital` by price, `experiences`
+newest, `souvenirs` = physical `souvenirs`+`crafts` newest, `topSellers` by `rating × reviewCount` (10 each).
+
+**Sellers.** `/me/seller/**` checks `users.user_type = Business` in the database (403 otherwise) and
+ownership on every product (403). `DELETE` is a soft delete. Sellers cannot list `digital` items or the
+Dalil-only categories `arTours`, `guides`, `subscription` (422). Currencies: `JOD`, `USD`, `EUR`.
+
+**Checkout** (`POST /me/orders`) — one transaction: lock the buyer's cart rows, re-check the
+idempotency key, lock the products `FOR UPDATE` in id order, validate (active, not digital, stock,
+single currency, address when anything physical), snapshot prices, decrement stock, insert order +
+items + one fulfillment per seller, clear the cart. Concurrent buyers of the last unit serialize on the
+product row (the loser gets 422); concurrent requests with the same key return the same order.
+Shipping is a flat fee per seller with physical goods (2.500 JOD / 3.50 USD / 3.50 EUR; experiences
+never ship). The provider payment is created **after** commit (no network I/O while rows are locked);
+if it fails the order stays `pendingPayment` and retrying with the same key creates it.
+
+**Order states.** `pendingPayment → paid` (payment), `pendingPayment → cancelled` (payment failed;
+stock restored). Seller, on their own slice: `paid → shipped | delivered | cancelled`,
+`shipped → delivered`; cancelling restores that slice's stock. The order becomes `cancelled` when all
+slices are, `delivered` / `shipped` when all live slices are, else `paid`. Every transition locks the
+order row first (order → fulfillment → products), so concurrent updates are serialized.
+
+**Payments.** `PaymentProvider` protocol (`createPayment`, `payment`, `confirm`, `parseWebhook`);
+a new provider is one file plus one line in `PaymentProviders.make`. `mock` (dev/test):
+`confirm-payment` marks the order paid (`providerReference: "fail"` simulates a decline → 402).
+Webhook `POST /v1/webhooks/payments/:provider`: the provider verifies the signature on the raw body
+(mock: header `X-Mock-Signature` = hex HMAC-SHA256 of the body with `PAYMENT_WEBHOOK_SECRET`; body
+`{"id","type":"payment.succeeded"|"payment.failed","reference"}`); the event row and its effect commit
+in one transaction, so redeliveries are no-ops (`{"received":true,"duplicate":true}`).
+
+**StoreKit 2** (`POST /me/entitlements/apple`). Verified with Apple's
+[`app-store-server-library-swift`](https://github.com/apple/app-store-server-library-swift)
+`SignedDataVerifier`: x5c chain validated (RFC 5280) up to **Apple Root CA - G3**
+(`Sources/App/Resources/AppleRootCA-G3.pem`, SHA-256-pinned at boot), Apple intermediate / receipt
+OIDs, ES256 signature, `bundleId == APPLE_BUNDLE_ID`, environment; OCSP revocation checks in
+production. Sandbox is always accepted (TestFlight / App Review), Production only when
+`APPLE_APP_APPLE_ID` is set, unsigned Xcode `.storekit` transactions only in development
+(`APPLE_ALLOW_XCODE_TRANSACTIONS`). The product id must map to an active digital product (422).
+Idempotent per `originalTransactionId`; newer renewals update `expires_at`, older replays never roll
+it back, revocations hide the entitlement; a purchase linked to another account → 409, and an
+`appAccountToken` (set it to the Dalil user id when purchasing) that is not the caller → 403.
+`GET /me/entitlements` and `isOwned` only count non-revoked, non-expired entitlements.
+
 ## Environment variables
 
 | Variable | Required in prod | Default (dev) | Purpose |
@@ -98,7 +169,7 @@ dependency order. The Store (§7) is added as one more module (`Features/Store`,
 | `DATABASE_URL` | yes | `postgres://$USER@localhost:5432/dalil_dev` | Postgres URL; `?tlsmode=require` etc. |
 | `DATABASE_URL_TEST` | — | `postgres://$USER@localhost:5432/dalil_test` | Used by `swift test` |
 | `JWT_SECRET` | yes (≥ 32 bytes) | insecure dev value | HS256 key; also derives the local-upload HMAC key |
-| `APPLE_BUNDLE_ID` | yes | `com.muath.Dalil` | Expected `aud` of Apple identity tokens |
+| `APPLE_BUNDLE_ID` | yes | `com.muath.Dalil` | Expected `aud` of Apple identity tokens and `bundleId` of StoreKit transactions |
 | `GOOGLE_CLIENT_ID` | yes | placeholder | Expected `aud` of Google ID tokens |
 | `PUBLIC_BASE_URL` | yes | `http://localhost:8080` | Origin used to build local upload URLs |
 | `STORAGE_DRIVER` | — | `local` | `local` or `s3` |
@@ -107,6 +178,10 @@ dependency order. The Store (§7) is added as one more module (`Features/Store`,
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | if `s3` | — | Bucket credentials |
 | `S3_REGION` | — | `auto` | SigV4 region (`auto` for R2) |
 | `BCRYPT_COST` | — | `12` (`4` in tests) | Password hashing cost |
+| `PAYMENT_PROVIDER` | yes (not `mock`) | `mock` | `mock` \| `tap` \| `hyperpay` \| `stripe` (only `mock` implemented; others fail at boot until added) |
+| `PAYMENT_WEBHOOK_SECRET` | yes (≥ 32 bytes) | insecure dev value | Verifies payment webhooks |
+| `APPLE_APP_APPLE_ID` | yes | — | Numeric App Store app id; needed to accept Production StoreKit transactions |
+| `APPLE_ALLOW_XCODE_TRANSACTIONS` | must be off | `true` in development, else `false` | Accept unsigned Xcode `.storekit` transactions |
 | `LOG_LEVEL` | — | `info` | Vapor log level |
 
 In `production` the server refuses to boot and lists every missing required variable.

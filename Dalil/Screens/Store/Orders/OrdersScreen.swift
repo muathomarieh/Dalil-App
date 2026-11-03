@@ -36,7 +36,7 @@ struct OrdersScreen: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(Color.darkSlate.ignoresSafeArea())
+    .background(Color.appBackground.ignoresSafeArea())
     .navigationTitle("My orders")
     .navigationBarTitleDisplayMode(.large)
     .task { await viewModel.load() }
@@ -51,10 +51,10 @@ struct OrdersScreen: View {
             .task { await viewModel.loadMoreIfNeeded(after: order) }
         }
         if viewModel.isLoadingMore {
-          ProgressView().tint(Color.orangePrime).padding()
+          ProgressView().tint(Color.accentBrand).padding()
         }
       }
-      .padding(20)
+      .padding(Spacing.screen)
     }
     .refreshable { await viewModel.load() }
   }

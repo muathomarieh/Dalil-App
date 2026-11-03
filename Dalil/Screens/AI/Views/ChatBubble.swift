@@ -1,12 +1,13 @@
 //
-//  LeftMessageBubble.swift
-//  CPGAA
+//  ChatBubble.swift
+//  Dalil
 //
 //  Created by Muath Omarieh on 06/02/2026.
 //
 
 import SwiftUI
 
+/// Rounded bubble with one square corner on the speaker's side.
 struct ChatBubbleShape: Shape {
   var isFromCurrentUser: Bool
   var cornerRadius: CGFloat = 20
@@ -96,50 +97,44 @@ struct ChatBubbleShape: Shape {
 }
 
 struct ChatBubble: View {
-  
+
   // MARK: - Properties
   let message: String
   let isFromCurrentUser: Bool
-  
+
   // MARK: - Body
   var body: some View {
-    HStack(alignment: .bottom, spacing: 0) {
+    HStack(alignment: .bottom, spacing: Spacing.xs) {
       if isFromCurrentUser {
-        Spacer()
+        Spacer(minLength: Spacing.xxxl)
       }
-      if !isFromCurrentUser {
-        ProfileImage(imageUrl: nil, diameter: 30)
-          .padding(.trailing, 8)
-      }
+
       Text(message)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .foregroundColor(.white)
-        .background(
-          ChatBubbleShape(isFromCurrentUser: isFromCurrentUser)
-            .fill(isFromCurrentUser ?
-                  LinearGradient.coral :
-                    LinearGradient(colors: [.gray],
-                                   startPoint: .topLeading,
-                                   endPoint: .bottomTrailing))
-        )
-      if isFromCurrentUser {
-        ProfileImage(imageUrl: nil, diameter: 30)
-          .padding(.leading, 8)
-      }
+        .padding(.horizontal, Spacing.md)
+        .padding(.vertical, Spacing.sm)
+        .foregroundStyle(isFromCurrentUser ? Color.white : Color.primary)
+        .background {
+          if isFromCurrentUser {
+            ChatBubbleShape(isFromCurrentUser: true).fill(LinearGradient.coral)
+          } else {
+            ChatBubbleShape(isFromCurrentUser: false).fill(Color(.secondarySystemBackground))
+          }
+        }
+        .accessibilityLabel(isFromCurrentUser ? "You: \(message)" : "Assistant: \(message)")
+
       if !isFromCurrentUser {
-        Spacer()
+        Spacer(minLength: Spacing.xxxl)
       }
     }
     .padding(.horizontal)
   }
 }
 
+// MARK: - Previews
 #Preview {
-  VStack(spacing: 16) {
-    ChatBubble(message: "Basic principles of a healthy diet: Balance: Make sure your diet contains all the essential macro and micronutrients in the correct proportions...", isFromCurrentUser: false)
-    
-    ChatBubble(message: "Tell me more about it, please", isFromCurrentUser: true)
+  VStack(spacing: Spacing.md) {
+    ChatBubble(message: "What should I eat in Amman?", isFromCurrentUser: true)
+    ChatBubble(message: "Try mansaf, Jordan's national dish of lamb cooked in jameed and served over rice.", isFromCurrentUser: false)
   }
   .padding(.vertical)
 }

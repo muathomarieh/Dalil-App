@@ -54,7 +54,7 @@ struct OrderConfirmationView: View {
             .accessibilityAddTraits(.isHeader)
           Text(message)
             .font(.subheadline)
-            .foregroundStyle(Color.secondaryText)
+            .foregroundStyle(Color.textSecondary)
             .multilineTextAlignment(.center)
         }
 

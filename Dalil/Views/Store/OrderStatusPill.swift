@@ -27,7 +27,7 @@ struct OrderStatusPill: View {
   private var tint: Color {
     switch status {
     case .pendingPayment: return .orange
-    case .paid: return .orangePrime
+    case .paid: return .accentBrand
     case .shipped: return .blue
     case .delivered: return .green
     case .cancelled, .refunded: return .secondary

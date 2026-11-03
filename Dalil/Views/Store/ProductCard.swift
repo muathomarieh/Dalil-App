@@ -36,7 +36,7 @@ struct ProductCard: View {
 
         Text(subtitle)
           .font(.caption)
-          .foregroundStyle(Color.secondaryText)
+          .foregroundStyle(Color.textSecondary)
           .lineLimit(1)
 
         ViewThatFits(in: .horizontal) {
@@ -81,7 +81,7 @@ struct ProductCard: View {
   private var priceText: some View {
     Text(priceString)
       .font(.subheadline.weight(.bold).monospacedDigit())
-      .foregroundStyle(Color.orangePrime)
+      .foregroundStyle(Color.accentBrand)
       .lineLimit(1)
   }
 
@@ -113,5 +113,5 @@ struct ProductCard: View {
     }
   }
   .padding()
-  .background(Color.darkSlate)
+  .background(Color.appBackground)
 }

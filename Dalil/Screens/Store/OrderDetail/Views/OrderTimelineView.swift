@@ -26,16 +26,16 @@ struct OrderTimelineView: View {
                 .frame(width: 32, height: 32)
               Image(systemName: isReached(step) ? step.symbolName : "circle")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(isReached(step) ? .white : Color.secondaryText)
+                .foregroundStyle(isReached(step) ? .white : Color.textSecondary)
             }
             .overlay {
               if step == status && !status.isTerminal {
-                Circle().strokeBorder(Color.orangePrime.opacity(0.4), lineWidth: 6).frame(width: 44, height: 44)
+                Circle().strokeBorder(Color.accentBrand.opacity(0.4), lineWidth: 6).frame(width: 44, height: 44)
               }
             }
             if index < steps.count - 1 {
               Rectangle()
-                .fill(isReached(steps[index + 1]) ? AnyShapeStyle(LinearGradient.coral) : AnyShapeStyle(Color.primary.opacity(0.12)))
+                .fill(isReached(steps[index + 1]) ? AnyShapeStyle(LinearGradient.coral) : AnyShapeStyle(Color.hairline))
                 .frame(width: 2, height: 30)
             }
           }
@@ -43,11 +43,11 @@ struct OrderTimelineView: View {
           VStack(alignment: .leading, spacing: 2) {
             Text(title(for: step))
               .font(.subheadline.weight(isReached(step) ? .semibold : .regular))
-              .foregroundStyle(isReached(step) ? .primary : Color.secondaryText)
+              .foregroundStyle(isReached(step) ? .primary : Color.textSecondary)
             if step == status {
               Text(caption)
                 .font(.caption)
-                .foregroundStyle(Color.secondaryText)
+                .foregroundStyle(Color.textSecondary)
             }
           }
           .padding(.top, 6)

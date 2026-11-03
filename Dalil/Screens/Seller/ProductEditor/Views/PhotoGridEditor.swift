@@ -32,11 +32,11 @@ struct PhotoGridEditor: View {
         Text("PHOTOS")
           .font(.caption.weight(.semibold))
           .tracking(0.6)
-          .foregroundStyle(Color.secondaryText)
+          .foregroundStyle(Color.textSecondary)
         Spacer()
         Text("\(existingImageURLs.count + newPhotos.count)/\(ProductDraft.maxImages)")
           .font(.caption.monospacedDigit())
-          .foregroundStyle(Color.secondaryText)
+          .foregroundStyle(Color.textSecondary)
       }
 
       LazyVGrid(columns: columns, spacing: 10) {
@@ -62,12 +62,12 @@ struct PhotoGridEditor: View {
                 Text("Add").font(.caption.weight(.semibold))
               }
             }
-            .foregroundStyle(Color.orangePrime)
+            .foregroundStyle(Color.accentBrand)
             .frame(maxWidth: .infinity)
             .aspectRatio(1, contentMode: .fit)
             .background(
               RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(Color.orangePrime.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
+                .strokeBorder(Color.accentBrand.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
             )
           }
           .accessibilityLabel("Add photos, \(remainingSlots) remaining")

@@ -1,6 +1,6 @@
 //
 //  DetailsScreen.swift
-//  CPGAA
+//  Dalil
 //
 //  Created by Muath Omarieh on 02/02/2026.
 //
@@ -8,48 +8,85 @@
 import SwiftUI
 
 struct DetailsScreen: View {
-  
+
   enum Section: String, Hashable, CaseIterable {
-    case About = "About"
-    case ARView = "AR View"
-    case More = "More"
+    case about = "About"
+    case arView = "AR View"
+    case more = "More"
   }
-  
-  // MARK: - Properties
-  let placeId: String
-  
+
   // MARK: - Private Properties
   @Environment(AppViewModel.self) private var appViewModel
-  @State private var selectedTab: Section = .About
-  @Namespace private var  animation
-  
+  @State private var viewModel: DetailsViewModel
+  @State private var selectedTab: Section = .about
+  @Namespace private var animation
+
+  // MARK: - Init
+  init(viewModel: DetailsViewModel) {
+    _viewModel = State(initialValue: viewModel)
+  }
+
   // MARK: - Body
   var body: some View {
-    
-    ZStack {
-      VStack(spacing: 0) {
-        PagingImageView()
-          .frame(height: 250)
-        
-        BottomSheetCard(selectedTab: $selectedTab, animation: animation) {
-          appViewModel.router.push(.arExperience(placeId: placeId))
+    Group {
+      if let place = viewModel.place {
+        VStack(spacing: 0) {
+          PagingImageView(images: place.images)
+            .frame(height: 300)
+
+          BottomSheetCard(
+            place: place,
+            selectedTab: $selectedTab,
+            animation: animation,
+            onStartAR: { appViewModel.router.push(.arExperience(placeId: place.id)) },
+            onStartChallenge: startChallenge
+          )
         }
+        .ignoresSafeArea(edges: .top)
+      } else if let errorMessage = viewModel.errorMessage {
+        ContentUnavailableView {
+          Label("Couldn't Load Place", systemImage: "mappin.slash")
+        } description: {
+          Text(errorMessage)
+        } actions: {
+          Button("Try Again") {
+            Task { await viewModel.reload() }
+          }
+          .tint(Color.accentBrand)
+        }
+      } else {
+        ProgressView()
       }
     }
-    .ignoresSafeArea()
-    
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(Color.appBackground.ignoresSafeArea())
+    .navigationTitle(viewModel.place?.name ?? "")
+    .navigationBarTitleDisplayMode(.inline)
+    .toolbarBackground(.hidden, for: .navigationBar)
+    .task {
+      await viewModel.load()
+    }
+  }
+
+  // MARK: - Actions
+  private func startChallenge() {
+    appViewModel.router.push(.addPost)
   }
 }
 
 // MARK: - Preview
 #Preview("Details Screen - Dark Mode") {
-  DetailsScreen(placeId: "petra")
-    .previewEnvironment()
-    .preferredColorScheme(.dark)
+  NavigationStack {
+    DetailsScreen(viewModel: PreviewContainer.make().makeDetailsViewModel(placeId: "petra"))
+  }
+  .previewEnvironment()
+  .preferredColorScheme(.dark)
 }
 
 #Preview("Details Screen - Light Mode") {
-  DetailsScreen(placeId: "petra")
-    .previewEnvironment()
-    .preferredColorScheme(.light)
+  NavigationStack {
+    DetailsScreen(viewModel: PreviewContainer.make().makeDetailsViewModel(placeId: "petra"))
+  }
+  .previewEnvironment()
+  .preferredColorScheme(.light)
 }

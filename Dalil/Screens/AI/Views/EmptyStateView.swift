@@ -1,6 +1,6 @@
 //
 //  EmptyStateView.swift
-//  CPGAA
+//  Dalil
 //
 //  Created by Muath Omarieh on 07/02/2026.
 //
@@ -21,6 +21,7 @@ struct EmptyStateView: View {
           )
           .frame(width: 260, height: 260)
           .blur(radius: 28)
+          .accessibilityHidden(true)
           .shadow(color: Color.blue.opacity(0.25), radius: 30, x: 0, y: 10)
         
         Image(.cute3DRobotJo)
@@ -28,17 +29,17 @@ struct EmptyStateView: View {
           .scaledToFit()
           .frame(width: 180, height: 180)
           .shadow(color: .black.opacity(0.25), radius: 1, x: 0, y: 10)
+          .accessibilityHidden(true)
       }
       
       VStack(spacing: 12) {
-        Text("Hi! I'm Fisca")
-          .font(.title2)
-          .fontWeight(.bold)
+        Text("Hi! I'm your Dalil guide")
+          .font(.title2.bold())
           .foregroundStyle(.primary)
         
-        Text("How can I help you today?")
+        Text("Ask me about places to visit, local food or the history behind a site.")
           .font(.subheadline)
-          .foregroundColor(.secondary)
+          .foregroundStyle(.secondary)
           .multilineTextAlignment(.center)
           .padding(.horizontal, 40)
       }
@@ -47,4 +48,9 @@ struct EmptyStateView: View {
     
   }
   
+}
+
+// MARK: - Previews
+#Preview {
+  EmptyStateView()
 }

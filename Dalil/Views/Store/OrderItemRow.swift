@@ -27,7 +27,7 @@ struct OrderItemRow: View {
           .lineLimit(2)
         Text("\(item.quantity) × \(Money(minorUnits: item.unitPriceMinor, currency: currency).formatted())")
           .font(.caption)
-          .foregroundStyle(Color.secondaryText)
+          .foregroundStyle(Color.textSecondary)
       }
       Spacer(minLength: 8)
       Text(Money(minorUnits: item.unitPriceMinor * item.quantity, currency: currency).formatted())

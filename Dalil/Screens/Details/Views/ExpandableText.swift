@@ -1,6 +1,6 @@
 //
 //  ExpandableText.swift
-//  CPGAA
+//  Dalil
 //
 //  Created by Muath Omarieh on 03/02/2026.
 //
@@ -15,7 +15,6 @@ struct ExpandableText: View {
   
   // MARK: - Private Properties
   @State private var isExpanded: Bool = false
-  @State private var isTruncated: Bool = false
   
   // MARK: - Body
   var body: some View {
@@ -28,11 +27,11 @@ struct ExpandableText: View {
         .lineLimit(isExpanded ? nil : lineLimit)
         .lineSpacing(6)
       
-      Button(action: {
+      Button {
         withAnimation(.easeInOut(duration: 0.3)) {
           isExpanded.toggle()
         }
-      }) {
+      } label: {
         HStack(spacing: 4) {
           Text(isExpanded ? "Read Less" : "Read More")
             .font(.subheadline)
@@ -43,13 +42,10 @@ struct ExpandableText: View {
             .font(.subheadline)
             .fontWeight(.semibold)
             .foregroundStyle(.primaryCoral)
-            .rotationEffect(.degrees(isExpanded ? 0 : 0))
-            .animation(.easeInOut(duration: 0.3), value: isExpanded)
         }
+        .frame(minHeight: Layout.minTapTarget)
       }
-      
     }
-    
   }
 }
 

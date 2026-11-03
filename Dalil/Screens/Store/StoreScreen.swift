@@ -13,10 +13,9 @@ struct StoreScreen: View {
 
   // MARK: - Private Properties
   @Environment(AppViewModel.self) private var appViewModel
+  @Environment(\.requestSignIn) private var requestSignIn
   @State private var viewModel: StoreViewModel
   @State private var isFilterSheetPresented = false
-  @State private var isSignInPresented = false
-  @State private var signInReason = ""
 
   private let gridColumns = [GridItem(.adaptive(minimum: 156, maximum: 260), spacing: 16, alignment: .top)]
 
@@ -35,12 +34,12 @@ struct StoreScreen: View {
           cartCount: viewModel.cartCount,
           isBusiness: appViewModel.user?.userType == .Business,
           isRestoring: viewModel.isRestoring,
-          onCart: { requireSignIn("Sign in to see your cart and check out.") { push(.cart) } },
-          onOrders: { requireSignIn("Sign in to track your orders.") { push(.orders) } },
-          onSellerHub: { push(.sellerHub) },
-          onRestore: { requireSignIn("Sign in so we can restore your Dalil purchases.") { Task { await viewModel.restorePurchases() } } }
+          onCart: { requireSignIn { push(.cart) } },
+          onOrders: { requireSignIn { push(.orders) } },
+          onSellerHub: { requireSignIn { push(.sellerHub) } },
+          onRestore: { requireSignIn { Task { await viewModel.restorePurchases() } } }
         )
-        .padding(.horizontal, 20)
+        .padding(.horizontal, Spacing.screen)
         .padding(.top, 12)
         .padding(.bottom, 16)
 
@@ -58,14 +57,14 @@ struct StoreScreen: View {
             onRefine: { isFilterSheetPresented = true }
           )
           .padding(.vertical, 10)
-          .background(Color.darkSlate.opacity(0.94))
+          .background(Color.appBackground.opacity(0.94))
         }
       }
       .padding(.bottom, 32)
     }
     .scrollIndicators(.hidden)
     .scrollDismissesKeyboard(.immediately)
-    .background(Color.darkSlate.ignoresSafeArea())
+    .background(Color.appBackground.ignoresSafeArea())
     .toolbar(.hidden, for: .navigationBar)
     .refreshable { await viewModel.load(isSignedIn: appViewModel.isAuthenticated) }
     .task {
@@ -80,7 +79,6 @@ struct StoreScreen: View {
     .sheet(isPresented: $isFilterSheetPresented) {
       StoreFilterSheet(refinements: viewModel.refinements, kind: viewModel.filter.kind) { viewModel.applyRefinements($0) }
     }
-    .signInPrompt(isPresented: $isSignInPresented, reason: signInReason)
     .alert("Store", isPresented: Binding(get: { viewModel.message != nil }, set: { if !$0 { viewModel.message = nil } })) {
       Button("OK", role: .cancel) {}
     } message: {
@@ -137,7 +135,7 @@ struct StoreScreen: View {
         StoreSectionTitle(eyebrow: "Only on Dalil", title: "Dalil Exclusives", actionTitle: "See all") {
           viewModel.filter = .digital
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, Spacing.screen)
 
         ScrollView(.horizontal) {
           LazyHStack(alignment: .top, spacing: 14) {
@@ -148,7 +146,7 @@ struct StoreScreen: View {
               .buttonStyle(PressableButtonStyle())
             }
           }
-          .padding(.horizontal, 20)
+          .padding(.horizontal, Spacing.screen)
           .padding(.vertical, 8)
         }
         .scrollIndicators(.hidden)
@@ -163,7 +161,7 @@ struct StoreScreen: View {
         StoreSectionTitle(eyebrow: "Book with locals", title: "Experiences near you", actionTitle: "See all") {
           viewModel.filter = .experiences
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, Spacing.screen)
 
         ScrollView(.horizontal) {
           LazyHStack(alignment: .top, spacing: 16) {
@@ -173,7 +171,7 @@ struct StoreScreen: View {
             }
           }
           .scrollTargetLayout()
-          .padding(.horizontal, 20)
+          .padding(.horizontal, Spacing.screen)
         }
         .scrollTargetBehavior(.viewAligned)
         .scrollIndicators(.hidden)
@@ -196,7 +194,7 @@ struct StoreScreen: View {
           }
         }
       }
-      .padding(.horizontal, 20)
+      .padding(.horizontal, Spacing.screen)
     }
   }
 
@@ -205,7 +203,7 @@ struct StoreScreen: View {
     if !viewModel.home.topSellers.isEmpty {
       VStack(alignment: .leading, spacing: 14) {
         StoreSectionTitle(eyebrow: "Meet the makers", title: "Top sellers")
-          .padding(.horizontal, 20)
+          .padding(.horizontal, Spacing.screen)
 
         ScrollView(.horizontal) {
           LazyHStack(alignment: .top, spacing: 12) {
@@ -214,7 +212,7 @@ struct StoreScreen: View {
                 .buttonStyle(PressableButtonStyle())
             }
           }
-          .padding(.horizontal, 20)
+          .padding(.horizontal, Spacing.screen)
         }
         .scrollIndicators(.hidden)
       }
@@ -234,7 +232,7 @@ struct StoreScreen: View {
           withAnimation(.snappy) { viewModel.clearBrowsing() }
         }
         .font(.subheadline.weight(.semibold))
-        .foregroundStyle(Color.orangePrime)
+        .foregroundStyle(Color.accentBrand)
       }
 
       switch viewModel.resultsState {
@@ -261,11 +259,11 @@ struct StoreScreen: View {
           }
         }
         if viewModel.isLoadingMore {
-          ProgressView().tint(Color.orangePrime).frame(maxWidth: .infinity).padding()
+          ProgressView().tint(Color.accentBrand).frame(maxWidth: .infinity).padding()
         }
       }
     }
-    .padding(.horizontal, 20)
+    .padding(.horizontal, Spacing.screen)
     .padding(.top, 8)
   }
 
@@ -281,10 +279,10 @@ struct StoreScreen: View {
     appViewModel.router.push(route)
   }
 
-  private func requireSignIn(_ reason: String, then action: () -> Void) {
+  /// Account actions (cart, orders, purchases, seller hub) ask for sign-in first.
+  private func requireSignIn(then action: () -> Void) {
     guard appViewModel.isAuthenticated else {
-      signInReason = reason
-      isSignInPresented = true
+      requestSignIn()
       return
     }
     action()

@@ -25,7 +25,7 @@ struct SellerOrderCard: View {
           Text(order.number).font(.headline.monospaced())
           Text("\(order.buyer.displayName) · \(order.createdAt.formatted(.relative(presentation: .named)))")
             .font(.caption)
-            .foregroundStyle(Color.secondaryText)
+            .foregroundStyle(Color.textSecondary)
         }
         Spacer(minLength: 8)
         OrderStatusPill(status: order.status)
@@ -39,18 +39,18 @@ struct SellerOrderCard: View {
         Label {
           VStack(alignment: .leading, spacing: 2) {
             Text(address.fullName).font(.subheadline.weight(.semibold))
-            Text(address.singleLine).font(.caption).foregroundStyle(Color.secondaryText)
-            Text(address.phone).font(.caption).foregroundStyle(Color.secondaryText)
+            Text(address.singleLine).font(.caption).foregroundStyle(Color.textSecondary)
+            Text(address.phone).font(.caption).foregroundStyle(Color.textSecondary)
           }
         } icon: {
-          Image(systemName: "shippingbox.fill").foregroundStyle(Color.orangePrime)
+          Image(systemName: "shippingbox.fill").foregroundStyle(Color.accentBrand)
         }
       }
 
       if let tracking = order.trackingNumber {
         Label("Tracking \(tracking)", systemImage: "barcode.viewfinder")
           .font(.caption.monospaced())
-          .foregroundStyle(Color.secondaryText)
+          .foregroundStyle(Color.textSecondary)
           .textSelection(.enabled)
       }
 
@@ -69,7 +69,7 @@ struct SellerOrderCard: View {
     .overlay {
       if isUpdating {
         RoundedRectangle(cornerRadius: 22).fill(.ultraThinMaterial)
-        ProgressView().tint(Color.orangePrime)
+        ProgressView().tint(Color.accentBrand)
       }
     }
   }
@@ -96,7 +96,7 @@ struct SellerOrderCard: View {
     if order.allowedTransitions.contains(.cancelled) {
       Button(role: .destructive, action: onCancel) { Text("Cancel") }
         .font(.subheadline.weight(.semibold))
-        .frame(minHeight: 44)
+        .frame(minHeight: Layout.minTapTarget)
         .padding(.horizontal, 8)
     }
   }

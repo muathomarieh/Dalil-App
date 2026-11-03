@@ -1,6 +1,6 @@
 //
-//  ContentView.swift
-//  CPGAA
+//  CommunityScreen.swift
+//  Dalil
 //
 //  Created by Muath Omarieh on 09/01/2026.
 //
@@ -8,199 +8,173 @@
 import SwiftUI
 
 struct CommunityScreen: View {
-  
+
   // MARK: - Private Properties
   @Environment(AppViewModel.self) private var appViewModel
-  @State private var selectedCategory: CommunityCategories = .Trending
-  @State private var isSearching: Bool = false
-  @State private var searchText: String = ""
-  @Namespace var searchAnimation
-  
-  let leftColumn: [TravelPost] = [
-    TravelPost(
-      type: .photo(url: "https://images.unsplash.com/photo-1544015759-83e0dd35ebfb?q=80&w=600&auto=format&fit=crop"),
-      title: "Floating feeling is surreal 🌊", quote: "quote",
-      authorName: "Lima K.",
-      authorImage: "person.circle.fill",
-      decoration: .tape,
-      location: "DEAD SEA",
-      tags: [],
-      backDescription: "The salt concentration here is 34%, making you float effortlessly. We stayed at the Kempinski and went for a mud bath at sunset."
-    ),
-    TravelPost(
-      type: .photo(url: "https://images.unsplash.com/photo-1579606863001-c88c22272e50?q=80&w=600&auto=format&fit=crop"), // Petra
-      title: "The Treasury at dawn", quote: "quote",
-      authorName: "Mike T.",
-      authorImage: "mustache.fill",
-      decoration: .pin(color: .blue),
-      location: "Petra",
-      tags: [],
-      backDescription: "Arrived at 6 AM to beat the crowds. The light hitting the Al-Khazneh is magical. Make sure to wear comfortable shoes for the hike up."
-    ),
-    TravelPost(
-      type: .photo(url: "https://images.unsplash.com/photo-1544015759-83e0dd35ebfb?q=80&w=600&auto=format&fit=crop"),
-      title: "Floating feeling is surreal 🌊", quote: "quote",
-      authorName: "Lima K.",
-      authorImage: "person.circle.fill",
-      decoration: .tape,
-      location: "DEAD SEA",
-      tags: [],
-      backDescription: "The salt concentration here is 34%, making you float effortlessly. We stayed at the Kempinski and went for a mud bath at sunset."
-    ),
-    TravelPost(
-      type: .photo(url: "https://images.unsplash.com/photo-1579606863001-c88c22272e50?q=80&w=600&auto=format&fit=crop"), // Petra
-      title: "The Treasury at dawn", quote: "quote",
-      authorName: "Mike T.",
-      authorImage: "mustache.fill",
-      decoration: .pin(color: .blue),
-      location: "Petra",
-      tags: [],
-      backDescription: "Arrived at 6 AM to beat the crowds. The light hitting the Al-Khazneh is magical. Make sure to wear comfortable shoes for the hike up."
-    ),
-  ]
-  
-  let rightColumn: [TravelPost] = [
-    TravelPost(
-      type: .photo(url: "https://images.unsplash.com/photo-1626804475297-411d863b5285?q=80&w=600&auto=format&fit=crop"), // Food
-      title: "Best Mansaf in Amman!", quote: "quote",
-      authorName: "John D.",
-      authorImage: "person.crop.circle",
-      decoration: .pin(color: .green),
-      location: "Amman",
-      tags: ["Foodie", "Local"],
-      backDescription: "Mansaf is the national dish of Jordan. Lamb cooked in fermented dried yogurt (jameed) and served with rice. Absolutely delicious."
-    ),
-    TravelPost(
-      type: .quote(text: "Spent the night under a billion stars. The Bedouin tea was sweet and the silence was golden. Highly recommend the bubble tent experience!"),
-      title: nil, quote: "quote",
-      authorName: "Alex M.",
-      authorImage: "person.fill",
-      decoration: .pin(color: .purple),
-      location: "Wadi Rum",
-      tags: [],
-      backDescription: "We booked a bubble tent in Wadi Rum. It gets cold at night, so bring layers! The jeep tour in the morning was the highlight."
-    ),
-    TravelPost(
-      type: .quote(text: "Spent the night under a billion stars. The Bedouin tea was sweet and the silence was golden. Highly recommend the bubble tent experience!"),
-      title: nil, quote: "quote",
-      authorName: "Alex M.",
-      authorImage: "person.fill",
-      decoration: .pin(color: .purple),
-      location: "Wadi Rum",
-      tags: [],
-      backDescription: "We booked a bubble tent in Wadi Rum. It gets cold at night, so bring layers! The jeep tour in the morning was the highlight."
-    ),
-    TravelPost(
-      type: .photo(url: "https://images.unsplash.com/photo-1626804475297-411d863b5285?q=80&w=600&auto=format&fit=crop"), // Food
-      title: "Best Mansaf in Amman!", quote: "quote",
-      authorName: "John D.",
-      authorImage: "person.crop.circle",
-      decoration: .pin(color: .green),
-      location: "Amman",
-      tags: ["Foodie", "Local"],
-      backDescription: "Mansaf is the national dish of Jordan. Lamb cooked in fermented dried yogurt (jameed) and served with rice. Absolutely delicious."
-    ),
-    TravelPost(
-      type: .quote(text: "Spent the night under a billion stars. The Bedouin tea was sweet and the silence was golden. Highly recommend the bubble tent experience!"),
-      title: nil, quote: "quote",
-      authorName: "Alex M.",
-      authorImage: "person.fill",
-      decoration: .pin(color: .purple),
-      location: "Wadi Rum",
-      tags: [],
-      backDescription: "We booked a bubble tent in Wadi Rum. It gets cold at night, so bring layers! The jeep tour in the morning was the highlight."
-    ),
-    TravelPost(
-      type: .quote(text: "Spent the night under a billion stars. The Bedouin tea was sweet and the silence was golden. Highly recommend the bubble tent experience!"),
-      title: nil, quote: "quote",
-      authorName: "Alex M.",
-      authorImage: "person.fill",
-      decoration: .pin(color: .purple),
-      location: "Wadi Rum",
-      tags: [],
-      backDescription: "We booked a bubble tent in Wadi Rum. It gets cold at night, so bring layers! The jeep tour in the morning was the highlight."
-    )
-  ]
-  
+  @Environment(\.requestSignIn) private var requestSignIn
+  @State private var viewModel: CommunityViewModel
+  @State private var isSearching = false
+  @Namespace private var searchAnimation
+
+  // MARK: - Init
+  init(viewModel: CommunityViewModel) {
+    _viewModel = State(initialValue: viewModel)
+  }
+
   // MARK: - Body
   var body: some View {
-    ZStack {
-      VStack(spacing: 0) {
-        
-        
-        TopBarView(userImageUrl: appViewModel.user?.avatarURL, hasNotifications: true, isSearching: $isSearching, searchAnimation: searchAnimation) {
-          /// Notification
-          
-        } onProfileTap: {
-          appViewModel.router.push(.profile)
-        }
-        
-        if isSearching {
-          SearchBar(text: $searchText)
+    @Bindable var viewModel = viewModel
+
+    VStack(spacing: 0) {
+      TopBarView(
+        userImageUrl: appViewModel.user?.avatarURL,
+        isSearching: $isSearching,
+        searchAnimation: searchAnimation,
+        onProfileTap: { appViewModel.router.push(.profile) }
+      )
+
+      if isSearching {
+        HStack(spacing: Spacing.sm) {
+          SearchBar(text: $viewModel.searchText, prompt: "Search posts, places or people")
             .matchedGeometryEffect(id: "SearchBar", in: searchAnimation)
+          Button("Cancel") {
+            withAnimation(.easeInOut) {
+              viewModel.searchText = ""
+              isSearching = false
+            }
+          }
+          .tint(Color.accentBrand)
+        }
+        .padding(.horizontal, Spacing.md)
+        .padding(.bottom, Spacing.xs)
+      }
+
+      CategoriesView(selectedCategory: Binding(
+        get: { viewModel.selectedCategory },
+        set: { category in Task { await viewModel.selectCategory(category) } }
+      ))
+
+      content
+    }
+    .background(Color.appBackground.ignoresSafeArea())
+    .overlay(alignment: .bottomTrailing) {
+      FloatingButtonView(accessibilityLabel: "New post") {
+        if appViewModel.isAuthenticated {
+          appViewModel.router.push(.addPost)
+        } else {
+          requestSignIn()
+        }
+      }
+      .padding(Spacing.xl)
+    }
+    .task {
+      // Runs on every appearance, so a post created in AddPost shows up on return.
+      await viewModel.refresh()
+    }
+    .alert("Something Went Wrong", isPresented: Binding(
+      get: { viewModel.errorMessage != nil },
+      set: { if !$0 { viewModel.errorMessage = nil } }
+    )) {
+      Button("OK", role: .cancel) {}
+    } message: {
+      Text(viewModel.errorMessage ?? "")
+    }
+  }
+
+  // MARK: - Content
+  @ViewBuilder
+  private var content: some View {
+    if viewModel.isLoading && viewModel.posts.isEmpty {
+      ProgressView()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    } else if let loadError = viewModel.loadError {
+      ContentUnavailableView {
+        Label("Couldn't Load Posts", systemImage: "wifi.exclamationmark")
+      } description: {
+        Text(loadError)
+      } actions: {
+        Button("Try Again") {
+          Task { await viewModel.refresh() }
+        }
+        .tint(Color.accentBrand)
+      }
+    } else if viewModel.visiblePosts.isEmpty {
+      if viewModel.searchText.isEmpty {
+        ContentUnavailableView(
+          "No Stories Yet",
+          systemImage: "text.bubble",
+          description: Text("Be the first to share a moment from \(viewModel.selectedCategory.rawValue.lowercased()) Jordan.")
+        )
+      } else {
+        ContentUnavailableView.search(text: viewModel.searchText)
+      }
+    } else {
+      feed
+    }
+  }
+
+  private var feed: some View {
+    ScrollView {
+      LazyVStack(spacing: Spacing.xl) {
+        ForEach(viewModel.visiblePosts) { post in
+          card(for: post)
+            .task {
+              await viewModel.loadMoreIfNeeded(after: post)
+            }
+        }
+
+        if viewModel.isLoadingMore {
+          ProgressView()
             .padding()
         }
-        
-        CategoriesView(selectedCategory: $selectedCategory)
-        
-        ScrollView {
-          HStack(alignment: .top, spacing: 16) {
-            
-            LazyVStack(spacing: 24) {
-              ForEach(leftColumn) { post in
-                renderFlippableCard(post)
-              }
-            }
-            
-//            LazyVStack(spacing: 24) {
-//              ForEach(rightColumn) { post in
-//                renderFlippableCard(post)
-//              }
-//            }
-          }
-          .padding()
-        }
-        .scrollIndicators(.hidden)
       }
-      
-      FloatingButtonView {
-        appViewModel.router.push(.addPost)
-      }
-      .padding(24)
-      .padding(.bottom, 20)
+      .padding(Spacing.md)
+      // Room for the floating button.
+      .padding(.bottom, 80)
     }
-    .background(Color.darkSlate.edgesIgnoringSafeArea(.all))
-    
+    .scrollIndicators(.hidden)
+    .refreshable {
+      await viewModel.refresh()
+    }
   }
-  
-  @ViewBuilder
-  func renderFlippableCard(_ post: TravelPost) -> some View {
+
+  // MARK: - Cards
+  private func card(for post: Post) -> some View {
     FlippableCardView(decoration: post.decoration) {
-      renderFrontContent(post)
+      if post.imageURLs.isEmpty {
+        QuotePostView(post: post, onLike: { like(post) }, onVisit: visitAction(for: post))
+      } else {
+        PhotoPostView(post: post, onLike: { like(post) })
+      }
     } back: {
-      QuotePostView(post: post)
+      CardBackView(post: post, onVisit: visitAction(for: post))
     }
   }
-  
-  @ViewBuilder
-  func renderFrontContent(_ post: TravelPost) -> some View {
-    switch post.type {
-    case .photo(let url):
-      PhotoPostView(post: post, url: url)
-    case .quote(let text):
-      QuotePostView(post: post)
+
+  // MARK: - Actions
+  private func like(_ post: Post) {
+    guard appViewModel.isAuthenticated else {
+      requestSignIn()
+      return
     }
+    Task { await viewModel.toggleLike(post) }
+  }
+
+  private func visitAction(for post: Post) -> (() -> Void)? {
+    guard let placeId = post.placeId else { return nil }
+    return { appViewModel.router.push(.detail(placeId: placeId)) }
   }
 }
 
 // MARK: - Previews
 #Preview("CommunityScreen - Dark Mode") {
-  CommunityScreen()
+  CommunityScreen(viewModel: PreviewContainer.make().makeCommunityViewModel())
     .preferredColorScheme(.dark)
     .previewEnvironment()
 }
+
 #Preview("CommunityScreen - Light Mode") {
-  CommunityScreen()
+  CommunityScreen(viewModel: PreviewContainer.make().makeCommunityViewModel())
     .preferredColorScheme(.light)
     .previewEnvironment()
 }

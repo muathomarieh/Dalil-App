@@ -32,8 +32,8 @@ struct QuantityStepper: View {
         .disabled(value >= range.upperBound)
     }
     .padding(.horizontal, 4)
-    .background(Capsule().fill(Color.primary.opacity(0.06)))
-    .overlay(Capsule().strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
+    .background(Capsule().fill(Color.subtleFill))
+    .overlay(Capsule().strokeBorder(Color.hairline, lineWidth: 1))
     .sensoryFeedback(.selection, trigger: value)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("Quantity")
@@ -53,11 +53,11 @@ struct QuantityStepper: View {
     } label: {
       Image(systemName: systemName)
         .font(.subheadline.weight(.bold))
-        .frame(width: 40, height: 40)
+        .frame(width: Layout.minTapTarget, height: Layout.minTapTarget)
         .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .foregroundStyle(Color.orangePrime)
+    .foregroundStyle(Color.accentBrand)
   }
 }
 

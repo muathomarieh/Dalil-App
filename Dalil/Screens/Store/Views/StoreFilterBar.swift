@@ -25,7 +25,7 @@ struct StoreFilterBar: View {
       HStack(spacing: 10) {
         HStack(spacing: 10) {
           Image(systemName: "magnifyingglass")
-            .foregroundStyle(Color.secondaryText)
+            .foregroundStyle(Color.textSecondary)
           TextField("Search crafts, tours, guides…", text: $searchText)
             .focused($isSearchFocused)
             .submitLabel(.search)
@@ -34,7 +34,7 @@ struct StoreFilterBar: View {
             Button {
               searchText = ""
             } label: {
-              Image(systemName: "xmark.circle.fill").foregroundStyle(Color.secondaryText)
+              Image(systemName: "xmark.circle.fill").foregroundStyle(Color.textSecondary)
             }
             .accessibilityLabel("Clear search")
           }
@@ -46,7 +46,7 @@ struct StoreFilterBar: View {
         Button(action: onRefine) {
           GlassIconLabel(systemName: "slider.horizontal.3", size: 48)
             .overlay(alignment: .topTrailing) {
-              BadgeView(count: refinementCount, backgroundColor: .orangePrime)
+              BadgeView(count: refinementCount, backgroundColor: .accentBrand)
                 .offset(x: 2, y: -2)
             }
         }
@@ -54,7 +54,7 @@ struct StoreFilterBar: View {
         .accessibilityLabel("Sort and filter")
         .accessibilityValue(refinementCount == 0 ? "" : "\(refinementCount) active")
       }
-      .padding(.horizontal, 20)
+      .padding(.horizontal, Spacing.screen)
 
       ScrollView(.horizontal) {
         HStack(spacing: 8) {
@@ -62,7 +62,7 @@ struct StoreFilterBar: View {
             chip(option)
           }
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, Spacing.screen)
         .padding(.vertical, 2)
       }
       .scrollIndicators(.hidden)
@@ -103,5 +103,5 @@ struct StoreFilterBar: View {
   @Previewable @State var text = ""
   @Previewable @State var filter = StoreFilter.all
   StoreFilterBar(searchText: $text, filter: $filter, refinementCount: 1, onRefine: {})
-    .background(Color.darkSlate)
+    .background(Color.appBackground)
 }

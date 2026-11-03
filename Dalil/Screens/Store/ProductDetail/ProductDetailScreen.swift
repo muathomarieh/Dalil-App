@@ -13,8 +13,8 @@ struct ProductDetailScreen: View {
 
   // MARK: - Private Properties
   @Environment(AppViewModel.self) private var appViewModel
+  @Environment(\.requestSignIn) private var requestSignIn
   @State private var viewModel: ProductDetailViewModel
-  @State private var isSignInPresented = false
   @State private var showsAddedConfirmation = false
 
   // MARK: - Init
@@ -37,7 +37,7 @@ struct ProductDetailScreen: View {
           .frame(maxHeight: .infinity)
       }
     }
-    .background(Color.darkSlate.ignoresSafeArea())
+    .background(Color.appBackground.ignoresSafeArea())
     .navigationBarTitleDisplayMode(.inline)
     .toolbarBackground(.hidden, for: .navigationBar)
     .toolbar {
@@ -47,7 +47,7 @@ struct ProductDetailScreen: View {
         } label: {
           Image(systemName: "bag")
             .overlay(alignment: .topTrailing) {
-              BadgeView(count: viewModel.cartCount, backgroundColor: .orangePrime)
+              BadgeView(count: viewModel.cartCount, backgroundColor: .accentBrand)
                 .offset(x: 10, y: -10)
             }
         }
@@ -58,7 +58,6 @@ struct ProductDetailScreen: View {
     .task { await viewModel.load() }
     .sensoryFeedback(.success, trigger: viewModel.addedToCartCount)
     .sensoryFeedback(.success, trigger: viewModel.purchaseCount)
-    .signInPrompt(isPresented: $isSignInPresented, reason: signInReason)
     .alert("Store", isPresented: Binding(get: { viewModel.message != nil }, set: { if !$0 { viewModel.message = nil } })) {
       Button("OK", role: .cancel) {}
     } message: {
@@ -93,11 +92,11 @@ struct ProductDetailScreen: View {
           }
           paymentNote(product)
         }
-        .padding(20)
+        .padding(Spacing.screen)
         .padding(.top, 8)
         .background(
           UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32, style: .continuous)
-            .fill(Color.darkSlate)
+            .fill(Color.appBackground)
         )
         .offset(y: -32)
         .padding(.bottom, -32)
@@ -138,7 +137,7 @@ struct ProductDetailScreen: View {
     if let city = product.city {
       Label(city, systemImage: "mappin.and.ellipse")
         .font(.caption)
-        .foregroundStyle(Color.secondaryText)
+        .foregroundStyle(Color.textSecondary)
     }
     if viewModel.isOwned {
       OwnedBadge()
@@ -183,7 +182,7 @@ struct ProductDetailScreen: View {
         if viewModel.quantityInCart > 0 {
           Text("\(viewModel.quantityInCart) already in your cart")
             .font(.caption)
-            .foregroundStyle(Color.secondaryText)
+            .foregroundStyle(Color.textSecondary)
         }
       }
       Spacer()
@@ -199,7 +198,7 @@ struct ProductDetailScreen: View {
         .foregroundStyle(LinearGradient.coral)
       Text(title)
         .font(.caption)
-        .foregroundStyle(Color.secondaryText)
+        .foregroundStyle(Color.textSecondary)
       Text(value)
         .font(.subheadline.weight(.semibold))
         .fixedSize(horizontal: false, vertical: true)
@@ -214,7 +213,7 @@ struct ProductDetailScreen: View {
     Label {
       Text(text).font(.subheadline)
     } icon: {
-      Image(systemName: symbol).foregroundStyle(Color.orangePrime)
+      Image(systemName: symbol).foregroundStyle(Color.accentBrand)
     }
   }
 
@@ -224,16 +223,16 @@ struct ProductDetailScreen: View {
       if product.isSubscription {
         Text("Dalil Pro renews automatically each month at the price shown unless cancelled at least 24 hours before the end of the period. Payment is charged to your Apple Account. Manage or cancel in Settings › Apple Account › Subscriptions.")
           .font(.caption)
-          .foregroundStyle(Color.secondaryText)
+          .foregroundStyle(Color.textSecondary)
       } else {
         Label("Purchased through the App Store with your Apple Account.", systemImage: "apple.logo")
           .font(.caption)
-          .foregroundStyle(Color.secondaryText)
+          .foregroundStyle(Color.textSecondary)
       }
     } else {
       Label("Paid securely at checkout to the seller through our payment partner.", systemImage: "lock.shield")
         .font(.caption)
-        .foregroundStyle(Color.secondaryText)
+        .foregroundStyle(Color.textSecondary)
     }
   }
 
@@ -270,15 +269,9 @@ struct ProductDetailScreen: View {
 
   // MARK: - Helpers
 
-  private var signInReason: String {
-    viewModel.product?.isDigital == true
-      ? "Purchases are linked to your Dalil account so you can restore them on any device."
-      : "Sign in to save items to your cart and check out."
-  }
-
   private func requireSignIn(_ action: () -> Void) {
     guard appViewModel.isAuthenticated else {
-      isSignInPresented = true
+      requestSignIn()
       return
     }
     action()

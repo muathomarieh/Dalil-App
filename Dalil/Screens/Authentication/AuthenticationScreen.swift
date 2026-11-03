@@ -1,6 +1,6 @@
 //
 //  AuthenticationScreen.swift
-//  CPGAA
+//  Dalil
 //
 //  Created by Muath Omarieh on 27/01/2026.
 //
@@ -8,136 +8,115 @@
 import SwiftUI
 
 struct AuthenticationScreen: View {
-  
+
   // MARK: - Private Properties
   @State private var authViewModel: AuthViewModel
-  
-  @State private var showPassword: Bool = false
-  @Namespace var animation
-  @Environment(\.colorScheme) var colorScheme
-  
+  @Environment(\.dismiss) private var dismiss
+
   // MARK: - Init
   init(viewModel: AuthViewModel) {
     _authViewModel = State(initialValue: viewModel)
   }
-  
+
   // MARK: - Body
   var body: some View {
     @Bindable var authViewModel = authViewModel
-    
-    ZStack {
-      Color.darkSlate.ignoresSafeArea()
-      
-      VStack(spacing: 20) {
-        
+
+    ScrollView {
+      VStack(spacing: Spacing.lg) {
         Header()
-        
-        //AuthenticationStateView(selectedState: $selectedState)
-        
+
         // MARK: - Login & Register
         VStack(spacing: 0) {
-          
-          AuthenticationTabView(selectedTab: $authViewModel.selectedTap)
-          
+          AuthenticationTabView(selectedTab: $authViewModel.selectedTab)
+
           Divider()
-            .padding(.top, 8)
-            .opacity(0.3)
-          
-          VStack(alignment: .leading, spacing: 20) {
-            
-            if authViewModel.selectedTap == .register {
-              VStack(alignment: .leading, spacing: 8) {
-                Text("USER NAME")
-                  .font(.system(size: 12, weight: .semibold))
-                  .foregroundStyle(.secondary)
-                  .tracking(0.5)
-                
-                AppTextField(type: .name, placeholder: "Muath Omarieh", text: $authViewModel.displayName)
-                
+            .padding(.top, Spacing.xs)
+
+          VStack(alignment: .leading, spacing: Spacing.lg) {
+            if authViewModel.selectedTab == .register {
+              field("Display Name") {
+                AppTextField(type: .name, placeholder: "Your name", text: $authViewModel.displayName)
               }
             }
-            
-            /// Email & UserName Field
-            VStack(alignment: .leading, spacing: 8) {
-              Text("EMAIL OR USERNAME")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .tracking(0.5)
-              
-              AppTextField(type: .email, placeholder: "name@journey.com", text: $authViewModel.email)
-              
+
+            field("Email") {
+              AppTextField(type: .email, placeholder: "name@example.com", text: $authViewModel.email)
             }
-            
-            /// Password Field
-            VStack(alignment: .leading, spacing: 8) {
-              HStack {
-                Text("PASSWORD")
-                  .font(.system(size: 12, weight: .semibold))
-                  .foregroundStyle(.secondary)
-                  .tracking(0.5)
-                
-                Spacer()
-                
-                Button(action: {}) {
-                  Text("Forgot?")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Color.primaryCoral)
-                }
-              }
-              
-              AppTextField(type: .password, placeholder: "123456", text: $authViewModel.password)
-              
+
+            field("Password") {
+              AppTextField(type: .password, placeholder: "Password", text: $authViewModel.password)
             }
-            
+
+            if let errorMessage = authViewModel.errorMessage {
+              Label(errorMessage, systemImage: "exclamationmark.circle.fill")
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(.red)
+                .accessibilityAddTraits(.updatesFrequently)
+            }
+
             Button {
-              Task {
-                await authViewModel.signWithEmail()
-              }
+              Task { await authViewModel.signWithEmail() }
             } label: {
-              HStack {
-                Text("Sign In")
-                Image(systemName: "arrow.right")
+              if authViewModel.isLoading {
+                ProgressView().tint(.white)
+              } else {
+                Label(authViewModel.selectedTab == .login ? "Sign In" : "Create Account", systemImage: "arrow.right")
+                  .labelStyle(.titleTrailingIcon)
               }
             }
             .buttonStyle(RoundedGradientButtonStyle())
-            
+            .disabled(authViewModel.isLoading)
           }
-          .padding(24)
+          .padding(Spacing.xl)
         }
         .background(
-          ZStack {
-            RoundedRectangle(cornerRadius: 24)
-              .fill(colorScheme == .dark ? Color.white.opacity(0.05) : Color.white.opacity(0.7))
-            RoundedRectangle(cornerRadius: 24)
-              .stroke(style: StrokeStyle(lineWidth: 0.5))
-              .fill(Color.secondary)
-          }
+          RoundedRectangle(cornerRadius: Radius.xl)
+            .fill(Color.surface)
         )
-        .padding(.horizontal, 20)
-        
+        .overlay(
+          RoundedRectangle(cornerRadius: Radius.xl)
+            .stroke(Color.hairline, lineWidth: 0.5)
+        )
+        .padding(.horizontal, Spacing.screen)
+
         // MARK: - Quick Access
-        QuikAccessView {
-          Task {
-            await authViewModel.signInWithGoogle()
-          }
+        QuickAccessView {
+          Task { await authViewModel.signInWithGoogle() }
         } appleSignIn: {
-          // Apple
-        } XSignIn: {
-          // X
+          Task { await authViewModel.signInWithApple() }
         }
-        
       }
     }
-    
+    .scrollDismissesKeyboard(.interactively)
+    .background(Color.appBackground.ignoresSafeArea())
+    .overlay(alignment: .topLeading) {
+      Button {
+        dismiss()
+      } label: {
+        Image(systemName: "chevron.left")
+          .font(.headline)
+          .foregroundStyle(Color.textPrimary)
+          .frame(width: Layout.minTapTarget, height: Layout.minTapTarget)
+      }
+      .accessibilityLabel("Back")
+      .padding(.horizontal, Spacing.xs)
+    }
+    .animation(.default, value: authViewModel.selectedTab)
+    .animation(.default, value: authViewModel.errorMessage)
+  }
+
+  // MARK: - Helpers
+  private func field<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+    VStack(alignment: .leading, spacing: Spacing.xs) {
+      Text(title)
+        .overlineStyle()
+      content()
+    }
   }
 }
-
-
-
 
 // MARK: - Previews
 #Preview {
   AuthenticationScreen(viewModel: PreviewContainer.make().makeAuthViewModel(selectedUserType: .Traveler))
 }
-
-

@@ -1,6 +1,6 @@
 //
 //  MainScreen.swift
-//  CPGAA
+//  Dalil
 //
 //  Created by Muath Omarieh on 01/02/2026.
 //
@@ -8,45 +8,35 @@
 import SwiftUI
 
 struct MainScreen: View {
-  
+
+  // MARK: - Private Properties
   @Environment(AppViewModel.self) private var appVM
   @Environment(AppContainer.self) private var container
-  
+
   // MARK: - Body
   var body: some View {
     @Bindable var appVM = appVM
-    
+
     TabView(selection: $appVM.selectedTap) {
-      
-      Tab(value: .home) {
+      Tab("Explore", systemImage: "house.fill", value: .home) {
         HomeExplorerScreen(viewModel: container.makeHomeViewModel())
-      } label: {
-        Image(systemName: "house.fill")
-        
       }
-      
-      Tab(value: .community) {
-        CommunityScreen()
-      } label: {
-        Image(systemName: "person.3.fill")
+
+      Tab("Community", systemImage: "person.3.fill", value: .community) {
+        CommunityScreen(viewModel: container.makeCommunityViewModel())
       }
-      
-      Tab(value: .store) {
+
+      Tab("Store", systemImage: "storefront.fill", value: .store) {
         StoreScreen(viewModel: container.makeStoreViewModel())
-      } label: {
-        Image(systemName: "storefront.fill")
       }
-      
-      Tab(value: .profile) {
-        ProfileScreen()
-      } label: {
-        Image(systemName: "person.fill")
+
+      Tab("Profile", systemImage: "person.fill", value: .profile) {
+        ProfileScreen(viewModel: container.makeProfileViewModel())
       }
-      
     }
-    .tint(.orangePrime)
+    .tint(Color.accentBrand)
     .tabBarMinimizeBehavior(.onScrollDown)
-    
+    .toolbar(.hidden, for: .navigationBar)
   }
 }
 
@@ -57,6 +47,5 @@ struct MainScreen: View {
 }
 
 enum NavTabs: Hashable {
-  case home, community, store, profile, search
+  case home, community, store, profile
 }
-

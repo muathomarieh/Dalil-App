@@ -38,7 +38,7 @@ struct SellerOrdersScreen: View {
       }
       .frame(maxHeight: .infinity)
     }
-    .background(Color.darkSlate.ignoresSafeArea())
+    .background(Color.appBackground.ignoresSafeArea())
     .navigationTitle("Orders")
     .navigationBarTitleDisplayMode(.inline)
     .task { await viewModel.load() }
@@ -96,7 +96,7 @@ struct SellerOrdersScreen: View {
           .accessibilityAddTraits(isSelected ? .isSelected : [])
         }
       }
-      .padding(.horizontal, 20)
+      .padding(.horizontal, Spacing.screen)
       .padding(.vertical, 10)
     }
     .scrollIndicators(.hidden)
@@ -119,10 +119,10 @@ struct SellerOrdersScreen: View {
           .task { await viewModel.loadMoreIfNeeded(after: order) }
         }
         if viewModel.isLoadingMore {
-          ProgressView().tint(Color.orangePrime).padding()
+          ProgressView().tint(Color.accentBrand).padding()
         }
       }
-      .padding(20)
+      .padding(Spacing.screen)
     }
     .refreshable { await viewModel.load() }
   }

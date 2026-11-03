@@ -39,7 +39,7 @@ struct CartScreen: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(Color.darkSlate.ignoresSafeArea())
+    .background(Color.appBackground.ignoresSafeArea())
     .navigationTitle("Your bag")
     .navigationBarTitleDisplayMode(.large)
     .task { await viewModel.load() }
@@ -99,7 +99,7 @@ struct CartScreen: View {
         }
       }
       .buttonStyle(StoreCTAButtonStyle())
-      .padding(.horizontal, 20)
+      .padding(.horizontal, Spacing.screen)
       .padding(.vertical, 10)
       .background(.bar)
       .accessibilityLabel("Checkout, subtotal \(viewModel.cart.subtotal.formatted())")
@@ -128,7 +128,7 @@ struct CartScreen: View {
       Spacer()
       Text(value)
         .font(isEmphasized ? .headline.monospacedDigit() : .subheadline)
-        .foregroundStyle(isEmphasized ? .primary : Color.secondaryText)
+        .foregroundStyle(isEmphasized ? .primary : Color.textSecondary)
         .multilineTextAlignment(.trailing)
     }
     .accessibilityElement(children: .combine)

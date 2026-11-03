@@ -40,7 +40,7 @@ struct SellerHubScreen: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(Color.darkSlate.ignoresSafeArea())
+    .background(Color.appBackground.ignoresSafeArea())
     .navigationTitle("Seller hub")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
@@ -120,7 +120,7 @@ struct SellerHubScreen: View {
           }
         }
       }
-      .padding(20)
+      .padding(Spacing.screen)
     }
     .refreshable { await viewModel.load() }
   }
@@ -141,12 +141,12 @@ struct SellerHubScreen: View {
         }
         Text(profile.isVerified ? "Verified seller · \(profile.city)" : "Verification pending · \(profile.city)")
           .font(.caption)
-          .foregroundStyle(Color.secondaryText)
+          .foregroundStyle(Color.textSecondary)
       }
       Spacer()
       Text("View shop")
         .font(.caption.weight(.semibold))
-        .foregroundStyle(Color.orangePrime)
+        .foregroundStyle(Color.accentBrand)
     }
     .padding(16)
     .storeCard(cornerRadius: 22)

@@ -20,7 +20,7 @@ struct OrderCard: View {
             .foregroundStyle(.primary)
           Text(order.createdAt.formatted(date: .abbreviated, time: .shortened))
             .font(.caption)
-            .foregroundStyle(Color.secondaryText)
+            .foregroundStyle(Color.textSecondary)
         }
         Spacer(minLength: 8)
         OrderStatusPill(status: order.status)
@@ -37,13 +37,13 @@ struct OrderCard: View {
           Text("+\(order.items.count - 4)")
             .font(.caption.weight(.bold))
             .frame(width: 52, height: 52)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(0.08)))
+            .background(RoundedRectangle(cornerRadius: 12).fill(Color.subtleFill))
         }
         Spacer()
         VStack(alignment: .trailing, spacing: 2) {
           Text("\(order.itemCount) item\(order.itemCount == 1 ? "" : "s")")
             .font(.caption)
-            .foregroundStyle(Color.secondaryText)
+            .foregroundStyle(Color.textSecondary)
           Text(order.total.formatted())
             .font(.headline.monospacedDigit())
             .foregroundStyle(.primary)

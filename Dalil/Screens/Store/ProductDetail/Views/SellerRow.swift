@@ -22,7 +22,7 @@ struct SellerRow: View {
         .overlay(Circle().strokeBorder(LinearGradient.coral, lineWidth: 2))
 
       VStack(alignment: .leading, spacing: 3) {
-        Eyebrow(text: "Sold by", color: Color.secondaryText)
+        Eyebrow(text: "Sold by", color: Color.textSecondary)
         HStack(spacing: 6) {
           Text(seller.storeName)
             .font(.headline)
@@ -36,10 +36,10 @@ struct SellerRow: View {
 
       Text("Visit shop")
         .font(.subheadline.weight(.semibold))
-        .foregroundStyle(Color.orangePrime)
+        .foregroundStyle(Color.accentBrand)
       Image(systemName: "chevron.right")
         .font(.caption.weight(.bold))
-        .foregroundStyle(Color.orangePrime)
+        .foregroundStyle(Color.accentBrand)
     }
     .padding(16)
     .storeCard(cornerRadius: 20)

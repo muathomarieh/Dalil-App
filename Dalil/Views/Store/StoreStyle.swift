@@ -8,7 +8,7 @@
 import SwiftUI
 
 // Typography and small building blocks shared by the Store and Seller screens.
-// Editorial serif for display text, system for UI; orangePrime accent on dark slate.
+// Editorial serif for display text, system for UI; `accentBrand` on `appBackground` (see Utils/DesignSystem.swift).
 
 extension Font {
   /// Serif display face for screen and section titles.
@@ -22,7 +22,7 @@ extension Font {
 /// Small uppercase label above titles ("DALIL EXCLUSIVES").
 struct Eyebrow: View {
   let text: String
-  var color: Color = .orangePrime
+  var color: Color = .accentBrand
 
   var body: some View {
     Text(text.uppercased())
@@ -56,7 +56,7 @@ struct StoreSectionTitle: View {
       if let actionTitle, let action {
         Button(actionTitle, action: action)
           .font(.subheadline.weight(.semibold))
-          .foregroundStyle(Color.orangePrime)
+          .foregroundStyle(Color.accentBrand)
       }
     }
   }
@@ -72,14 +72,14 @@ struct RatingLabel: View {
   var body: some View {
     HStack(spacing: 3) {
       Image(systemName: "star.fill")
-        .foregroundStyle(Color.orangePrime)
+        .foregroundStyle(Color.accentBrand)
         .imageScale(.small)
       Text(rating, format: .number.precision(.fractionLength(1)))
         .fontWeight(.semibold)
         .foregroundStyle(.primary)
       if !compact {
-        Text("(\(Double(reviewCount).formattedKMB()))")
-          .foregroundStyle(Color.secondaryText)
+        Text("(\(reviewCount.formatted(.number.notation(.compactName))))")
+          .foregroundStyle(Color.textSecondary)
       }
     }
     .font(.caption)
@@ -94,7 +94,7 @@ struct VerifiedSeal: View {
   var body: some View {
     Image(systemName: "checkmark.seal.fill")
       .symbolRenderingMode(.palette)
-      .foregroundStyle(.white, Color.orangePrime)
+      .foregroundStyle(.white, Color.accentBrand)
       .accessibilityLabel("Verified seller")
   }
 }
@@ -152,7 +152,7 @@ struct StoreCTAButtonStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .font(.headline)
-      .foregroundStyle(prominent ? .white : Color.orangePrime)
+      .foregroundStyle(prominent ? .white : Color.accentBrand)
       .multilineTextAlignment(.center)
       .frame(maxWidth: .infinity, minHeight: 52)
       .padding(.horizontal, 16)
@@ -161,7 +161,7 @@ struct StoreCTAButtonStyle: ButtonStyle {
           Capsule().fill(LinearGradient.coral)
             .shadow(color: Color.primaryGradientEnd.opacity(isEnabled ? 0.35 : 0), radius: 12, y: 6)
         } else {
-          Capsule().strokeBorder(Color.orangePrime.opacity(0.7), lineWidth: 1.5)
+          Capsule().strokeBorder(Color.accentBrand.opacity(0.7), lineWidth: 1.5)
         }
       }
       .opacity(isEnabled ? (configuration.isPressed ? 0.9 : 1) : 0.45)

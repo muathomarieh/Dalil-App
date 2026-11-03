@@ -36,7 +36,7 @@ struct AddressForm: View {
         Text("🇯🇴").accessibilityHidden(true)
         Text("Delivering within Jordan")
           .font(.subheadline)
-          .foregroundStyle(Color.secondaryText)
+          .foregroundStyle(Color.textSecondary)
       }
     }
   }

@@ -29,7 +29,7 @@ struct CartLineRow: View {
           .lineLimit(3)
         Text(detail)
           .font(.caption)
-          .foregroundStyle(Color.secondaryText)
+          .foregroundStyle(Color.textSecondary)
 
         let layout = dynamicTypeSize.isAccessibilitySize
           ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))

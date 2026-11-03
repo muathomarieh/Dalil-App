@@ -27,7 +27,7 @@ struct TopSellerBubble: View {
           if seller.isVerified {
             VerifiedSeal()
               .font(.title3)
-              .background(Circle().fill(Color.darkSlate).padding(2))
+              .background(Circle().fill(Color.appBackground).padding(2))
           }
         }
 
@@ -39,7 +39,7 @@ struct TopSellerBubble: View {
           .multilineTextAlignment(.center)
         Text(seller.city)
           .font(.caption2)
-          .foregroundStyle(Color.secondaryText)
+          .foregroundStyle(Color.textSecondary)
       }
     }
     .frame(width: diameter + 26)
@@ -55,5 +55,5 @@ struct TopSellerBubble: View {
     ForEach(CommerceSampleData.sellers.prefix(3)) { TopSellerBubble(seller: $0) }
   }
   .padding()
-  .background(Color.darkSlate)
+  .background(Color.appBackground)
 }

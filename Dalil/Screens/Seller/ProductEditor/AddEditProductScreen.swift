@@ -40,7 +40,7 @@ struct AddEditProductScreen: View {
           Text("WHAT ARE YOU LISTING?")
             .font(.caption.weight(.semibold))
             .tracking(0.6)
-            .foregroundStyle(Color.secondaryText)
+            .foregroundStyle(Color.textSecondary)
           Picker("Kind", selection: $viewModel.kind) {
             ForEach(ProductKind.sellerKinds) { kind in
               Label(kind == .physical ? "Physical item" : "Experience", systemImage: kind.symbolName).tag(kind)
@@ -66,7 +66,7 @@ struct AddEditProductScreen: View {
 
         if viewModel.kind == .physical {
           Toggle("Made to order (no stock limit)", isOn: $viewModel.hasUnlimitedStock)
-            .tint(Color.orangePrime)
+            .tint(Color.accentBrand)
             .font(.subheadline)
         }
 
@@ -75,7 +75,7 @@ struct AddEditProductScreen: View {
 
         Label("Buyers pay at checkout through our payment partner. Digital items can't be listed by sellers.", systemImage: "info.circle")
           .font(.caption)
-          .foregroundStyle(Color.secondaryText)
+          .foregroundStyle(Color.textSecondary)
 
         if viewModel.isEditing {
           Button(viewModel.isActive ? "Hide this listing" : "Show this listing again", role: viewModel.isActive ? .destructive : nil) {
@@ -89,10 +89,10 @@ struct AddEditProductScreen: View {
           .frame(maxWidth: .infinity)
         }
       }
-      .padding(20)
+      .padding(Spacing.screen)
     }
     .scrollDismissesKeyboard(.interactively)
-    .background(Color.darkSlate.ignoresSafeArea())
+    .background(Color.appBackground.ignoresSafeArea())
     .navigationTitle(viewModel.isEditing ? "Edit listing" : "New listing")
     .navigationBarTitleDisplayMode(.inline)
     .safeAreaInset(edge: .bottom) {
@@ -103,12 +103,12 @@ struct AddEditProductScreen: View {
       }
       .buttonStyle(StoreCTAButtonStyle())
       .disabled(viewModel.isSaving || viewModel.isLoading)
-      .padding(.horizontal, 20)
+      .padding(.horizontal, Spacing.screen)
       .padding(.vertical, 10)
       .background(.bar)
     }
     .overlay {
-      if viewModel.isLoading { ProgressView().controlSize(.large).tint(Color.orangePrime) }
+      if viewModel.isLoading { ProgressView().controlSize(.large).tint(Color.accentBrand) }
     }
     .task { await viewModel.load() }
     .onChange(of: viewModel.didFinish) { _, finished in

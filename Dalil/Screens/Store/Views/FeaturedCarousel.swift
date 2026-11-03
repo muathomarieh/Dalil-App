@@ -53,7 +53,7 @@ struct FeaturedCarousel: View {
       ForEach(products) { product in
         let isCurrent = product.id == (currentId ?? products.first?.id)
         Capsule()
-          .fill(isCurrent ? Color.orangePrime : Color.primary.opacity(0.2))
+          .fill(isCurrent ? Color.accentBrand : Color.primary.opacity(0.2))
           .frame(width: isCurrent ? 20 : 6, height: 6)
       }
     }
@@ -125,7 +125,7 @@ private struct FeaturedCard: View {
       }
       .padding(.top, 4)
     }
-    .padding(20)
+    .padding(Spacing.screen)
   }
 
   private var subtitle: String {
@@ -141,5 +141,5 @@ private struct FeaturedCard: View {
 // MARK: - Previews
 #Preview {
   FeaturedCarousel(products: Array(CommerceSampleData.products.prefix(3)), displayPrice: { _ in nil }, isOwned: { _ in false }, onSelect: { _ in })
-    .background(Color.darkSlate)
+    .background(Color.appBackground)
 }

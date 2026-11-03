@@ -45,15 +45,15 @@ struct ExperienceCard: View {
           .multilineTextAlignment(.leading)
         Text(product.seller?.storeName ?? "")
           .font(.caption)
-          .foregroundStyle(Color.secondaryText)
+          .foregroundStyle(Color.textSecondary)
           .lineLimit(1)
         HStack(spacing: 4) {
           Text(product.price.formatted())
             .font(.subheadline.weight(.bold).monospacedDigit())
-            .foregroundStyle(Color.orangePrime)
+            .foregroundStyle(Color.accentBrand)
           Text("/ person")
             .font(.caption)
-            .foregroundStyle(Color.secondaryText)
+            .foregroundStyle(Color.textSecondary)
         }
       }
       .padding(.horizontal, 4)
@@ -69,5 +69,5 @@ struct ExperienceCard: View {
 #Preview {
   ExperienceCard(product: CommerceSampleData.products[0])
     .padding()
-    .background(Color.darkSlate)
+    .background(Color.appBackground)
 }

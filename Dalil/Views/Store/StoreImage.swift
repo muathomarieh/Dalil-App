@@ -44,7 +44,7 @@ struct StoreImage: View {
         case .failure:
           StoreArtwork(palette: .dune, symbol: "photo", symbolScale: symbolScale)
         default:
-          Color.primary.opacity(0.06)
+          Color.subtleFill
             .overlay { ProgressView() }
         }
       }

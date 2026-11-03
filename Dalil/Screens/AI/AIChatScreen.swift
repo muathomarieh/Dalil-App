@@ -1,61 +1,56 @@
 //
 //  AIChatScreen.swift
-//  CPGAA
+//  Dalil
 //
 //  Created by Muath Omarieh on 06/02/2026.
 //
 
 import SwiftUI
 
-struct ChatMassege: Identifiable {
-  var id: UUID = UUID()
-  var text: String
-  var isFromCurrentUser: Bool
-}
-
+/// Not linked from the app yet: it waits for an AI service (Phase 3).
 struct AIChatScreen: View {
-  
+
   // MARK: - Private Properties
-  @State private var messages: [ChatMassege] = [
-    ChatMassege(text: "Hey! How can I help you today?", isFromCurrentUser: false),
-    ChatMassege(text: "Give me a quick summary of yesterday's sales.", isFromCurrentUser: true),
-    ChatMassege(text: "Sure — yesterday you had 124 orders totaling $3,482. Top product was the Eco Bottle.", isFromCurrentUser: false),
-    ChatMassege(text: "Nice. Can you draft a short update for the team?", isFromCurrentUser: true),
-    ChatMassege(text: "Draft: Yesterday we processed 124 orders for $3,482 in revenue. The Eco Bottle led sales. 📈", isFromCurrentUser: false)
-  ]
-  
-  @State private var message: String = ""
-  
+  @State private var viewModel: AIChatViewModel
+  @Environment(\.dismiss) private var dismiss
+
+  // MARK: - Init
+  init(viewModel: AIChatViewModel) {
+    _viewModel = State(initialValue: viewModel)
+  }
+
   // MARK: - Body
   var body: some View {
-    ZStack {
-      Color.darkSlate.ignoresSafeArea()
-      
-      if messages.isEmpty {
+    @Bindable var viewModel = viewModel
+
+    VStack(spacing: 0) {
+      AIChatScreenHeader(onBack: { dismiss() }, onNewChat: viewModel.startNewChat)
+
+      if viewModel.messages.isEmpty {
         EmptyStateView()
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else {
         ScrollView {
-          LazyVStack(spacing: 16) {
-            ForEach(messages) { message in
+          LazyVStack(spacing: Spacing.md) {
+            ForEach(viewModel.messages) { message in
               ChatBubble(message: message.text, isFromCurrentUser: message.isFromCurrentUser)
             }
           }
-          .padding(.top, 120)
-          .padding(.bottom, 100)
+          .padding(.vertical, Spacing.md)
         }
+        .defaultScrollAnchor(.bottom)
+        .scrollDismissesKeyboard(.interactively)
       }
-      
-      VStack {
-        Spacer()
-        AITextField(text: $message)
-      }
-      
-      AIChatScreenHeader()
     }
+    .safeAreaInset(edge: .bottom) {
+      AITextField(text: $viewModel.draft, isSendEnabled: viewModel.canSend, onSend: viewModel.send)
+    }
+    .background(Color.appBackground.ignoresSafeArea())
+    .toolbar(.hidden, for: .navigationBar)
   }
-
 }
 
+// MARK: - Previews
 #Preview {
-  AIChatScreen()
+  AIChatScreen(viewModel: PreviewContainer.make().makeAIChatViewModel())
 }

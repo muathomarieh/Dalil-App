@@ -58,17 +58,25 @@ enum StoreArtPalette: String, CaseIterable {
 
   private var stops: [Color] {
     switch self {
-    case .silver: return [Color(hex: "1E2430"), Color(hex: "4A5568"), Color(hex: "9AA7B8"), Color(hex: "D9DEE6")]
-    case .mosaic: return [Color(hex: "5C1F14"), Color(hex: "C8553D"), Color(hex: "1F6F78"), Color(hex: "F2A65A")]
-    case .sea: return [Color(hex: "072A40"), Color(hex: "0E7C86"), Color(hex: "6EC5C9"), Color(hex: "E3F4F1")]
-    case .dune: return [Color(hex: "3D1E6D"), Color(hex: "C8553D"), Color(hex: "F28F3B"), Color(hex: "FFD5A5")]
-    case .night: return [Color(hex: "070B1F"), Color(hex: "1B2A6B"), Color(hex: "5B3E96"), Color(hex: "E0B1CB")]
-    case .spice: return [Color(hex: "4A1F08"), Color(hex: "B5541C"), Color(hex: "E9A23B"), Color(hex: "F6D57A")]
-    case .loom: return [Color(hex: "3A0B24"), Color(hex: "9E2A2B"), Color(hex: "2B3A67"), Color(hex: "E09F3E")]
-    case .aurora: return [Color(hex: "120E2B"), Color(hex: "4B1D8F"), Color(hex: "EE6710"), Color(hex: "FF7F50")]
-    case .gold: return [Color(hex: "2E2008"), Color(hex: "8A6A1F"), Color(hex: "E8C468"), Color(hex: "FFF1C1")]
-    case .rose: return [Color(hex: "4A1820"), Color(hex: "B5525C"), Color(hex: "E8A598"), Color(hex: "F7D6C9")]
+    case .silver: return [rgb(0x1E2430), rgb(0x4A5568), rgb(0x9AA7B8), rgb(0xD9DEE6)]
+    case .mosaic: return [rgb(0x5C1F14), rgb(0xC8553D), rgb(0x1F6F78), rgb(0xF2A65A)]
+    case .sea: return [rgb(0x072A40), rgb(0x0E7C86), rgb(0x6EC5C9), rgb(0xE3F4F1)]
+    case .dune: return [rgb(0x3D1E6D), rgb(0xC8553D), rgb(0xF28F3B), rgb(0xFFD5A5)]
+    case .night: return [rgb(0x070B1F), rgb(0x1B2A6B), rgb(0x5B3E96), rgb(0xE0B1CB)]
+    case .spice: return [rgb(0x4A1F08), rgb(0xB5541C), rgb(0xE9A23B), rgb(0xF6D57A)]
+    case .loom: return [rgb(0x3A0B24), rgb(0x9E2A2B), rgb(0x2B3A67), rgb(0xE09F3E)]
+    case .aurora: return [rgb(0x120E2B), rgb(0x4B1D8F), rgb(0xEE6710), rgb(0xFF7F50)]
+    case .gold: return [rgb(0x2E2008), rgb(0x8A6A1F), rgb(0xE8C468), rgb(0xFFF1C1)]
+    case .rose: return [rgb(0x4A1820), rgb(0xB5525C), rgb(0xE8A598), rgb(0xF7D6C9)]
     }
+  }
+
+  private func rgb(_ value: UInt32) -> Color {
+    Color(
+      red: Double((value >> 16) & 0xFF) / 255,
+      green: Double((value >> 8) & 0xFF) / 255,
+      blue: Double(value & 0xFF) / 255
+    )
   }
 
   /// Nine colours for a 3×3 mesh: dark top-left, light bottom-right.

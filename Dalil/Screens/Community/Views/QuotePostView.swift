@@ -1,144 +1,98 @@
 //
 //  QuotePostView.swift
-//  CPGAA
+//  Dalil
 //
 //  Created by Muath Omarieh on 09/01/2026.
 //
 
 import SwiftUI
 
+/// Card front for a text-only post.
 struct QuotePostView: View {
-  
+
   // MARK: - Properties
-  let post: TravelPost
-  
+  let post: Post
+  let onLike: () -> Void
+  /// `nil` when the post isn't linked to a place.
+  let onVisit: (() -> Void)?
+
   // MARK: - Body
   var body: some View {
-    
-    VStack(alignment: .leading, spacing: 12) {
-      
-      HStack {
-        ProfileImage(
-          imageUrl: nil,
-          level: nil,
-          diameter: 34
-        )
-        VStack(alignment: .leading, spacing: 0) {
-          Text(post.authorName)
-            .font(.subheadline)
-            .fontWeight(.bold)
-          Text("Explorer Lvl 5")
-            .font(.caption2)
-            .padding(2)
-            .background(Color.purple.opacity(0.1))
-            .foregroundColor(.purple)
-            .cornerRadius(4)
+    VStack(alignment: .leading, spacing: Spacing.sm) {
+      HStack(spacing: Spacing.xs) {
+        ProfileImage(imageUrl: post.author.avatarURL, diameter: 36)
+          .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(post.author.displayName)
+            .font(.subheadline.bold())
+            .foregroundStyle(.primary)
+          Text("Explorer · Level \(post.author.level)")
+            .font(.caption2.weight(.semibold))
+            .padding(.horizontal, Spacing.xxs)
+            .padding(.vertical, 2)
+            .background(Color.purple.opacity(0.12))
+            .foregroundStyle(.purple)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.xs))
         }
       }
-      
-      Text(post.quote)
-        .customTextStyle()
-        
-      HStack {
-        Image(systemName: "calendar")
-        Text("Oct 20")
-        if let loc = post.location {
-          Image(systemName: "mappin.and.ellipse")
-          Text(loc)
-        }
+      .accessibilityElement(children: .combine)
+
+      if let title = post.title {
+        Text(title)
+          .font(.cardTitle)
+          .foregroundStyle(.primary)
       }
-      .font(.caption)
-      .foregroundColor(.gray)
-      .padding(.vertical, 4)
-      
-      Button(action: {}) {
-        HStack {
-          Text("Visit This")
-          Spacer()
-          Image(systemName: "plus")
+
+      Text(post.text)
+        .quoteTextStyle()
+
+      HashtagsRow(hashtags: post.hashtags)
+
+      PostMetaRow(post: post)
+
+      HStack {
+        if let onVisit {
+          Button(action: onVisit) {
+            Label("Visit \(post.placeName ?? "This Place")", systemImage: "arrow.right")
+              .labelStyle(.titleTrailingIcon)
+              .font(.footnote.weight(.bold))
+              .padding(.horizontal, Spacing.md)
+              .frame(minHeight: Layout.minTapTarget)
+              .background(Color.button, in: Capsule())
+              .foregroundStyle(.white)
+          }
+          .buttonStyle(PressableButtonStyle())
         }
-        .font(.footnote.weight(.bold))
-        .padding(.vertical, 10)
-        .padding(.horizontal, 16)
-        .background(Color.button)
-        .foregroundColor(.white)
-        .cornerRadius(25)
+        Spacer(minLength: Spacing.xs)
+        LikeButton(isLiked: post.likedByMe, count: post.likesCount, action: onLike)
       }
     }
-    .padding(16)
-    
+    .padding(Spacing.md)
+  }
+}
+
+/// Date and location line.
+struct PostMetaRow: View {
+
+  // MARK: - Properties
+  let post: Post
+
+  // MARK: - Body
+  var body: some View {
+    HStack(spacing: Spacing.sm) {
+      Label(post.createdAt.formatted(.relative(presentation: .named)), systemImage: "calendar")
+      if let location = post.location ?? post.placeName {
+        Label(location, systemImage: "mappin.and.ellipse")
+          .lineLimit(1)
+      }
+    }
+    .font(.caption)
+    .foregroundStyle(.secondary)
   }
 }
 
 // MARK: - Previews
-#Preview("FlippableCardView - Dark Mode") {
-  Group {
-    let samplePost = TravelPost(
-      type: .quote(text: "A short quote to show on the front."),
-      title: "Sample Title",
-      quote: "Front: Tap to flip me!",
-      authorName: "Preview User",
-      authorImage: "person.circle",
-      decoration: .pin(color: .red),
-      location: "Preview City",
-      tags: ["Preview", "Sample"],
-      backDescription: "This is the back of the card. Add more detailed information or trip notes here for preview purposes."
-    )
-
-    ZStack {
-      Color.darkSlate.ignoresSafeArea()
-      VStack(spacing: 24) {
-        FlippableCardView(decoration: .pin(color: .red)) {
-          QuotePostView(post: samplePost)
-        } back: {
-          CardBackView(post: samplePost)
-        }
-        .padding()
-
-        FlippableCardView(decoration: .tape) {
-          PhotoPostView(post: samplePost, url: "https://images.unsplash.com/photo-1544015759-83e0dd35ebfb?q=80&w=600&auto=format&fit=crop")
-        } back: {
-          QuotePostView(post: samplePost)
-        }
-        .padding()
-      }
-    }
-    .preferredColorScheme(.dark)
-  }
-}
-
-#Preview("FlippableCardView - Light Mode") {
-  Group {
-    let samplePost = TravelPost(
-      type: .quote(text: "A short quote to show on the front."),
-      title: "Sample Title",
-      quote: "Front: Tap to flip me!",
-      authorName: "Preview User",
-      authorImage: "person.circle",
-      decoration: .pin(color: .red),
-      location: "Preview City",
-      tags: ["Preview", "Sample"],
-      backDescription: "This is the back of the card. Add more detailed information or trip notes here for preview purposes."
-    )
-
-    ZStack {
-      Color.darkSlate.ignoresSafeArea()
-      VStack(spacing: 24) {
-        FlippableCardView(decoration: .pin(color: .red)) {
-          QuotePostView(post: samplePost)
-        } back: {
-          CardBackView(post: samplePost)
-        }
-        .padding()
-
-        FlippableCardView(decoration: .tape) {
-          PhotoPostView(post: samplePost, url: "https://images.unsplash.com/photo-1544015759-83e0dd35ebfb?q=80&w=600&auto=format&fit=crop")
-        } back: {
-          QuotePostView(post: samplePost)
-        }
-        .padding()
-      }
-    }
-    .preferredColorScheme(.light)
-  }
+#Preview {
+  QuotePostView(post: SampleData.posts[0], onLike: {}, onVisit: {})
+    .padding()
 }

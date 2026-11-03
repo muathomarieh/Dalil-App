@@ -30,7 +30,7 @@ struct SellerStatTile: View {
         .contentTransition(.numericText())
       Text(title)
         .font(.caption)
-        .foregroundStyle(isHighlighted ? .white.opacity(0.85) : Color.secondaryText)
+        .foregroundStyle(isHighlighted ? .white.opacity(0.85) : Color.textSecondary)
         .fixedSize(horizontal: false, vertical: true)
     }
     .padding(16)

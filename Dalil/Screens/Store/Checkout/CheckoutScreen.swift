@@ -42,7 +42,7 @@ struct CheckoutScreen: View {
       }
     }
     .animation(.snappy, value: viewModel.phase)
-    .background(Color.darkSlate.ignoresSafeArea())
+    .background(Color.appBackground.ignoresSafeArea())
     .navigationTitle(isConfirmed ? "" : "Checkout")
     .navigationBarTitleDisplayMode(.inline)
     .navigationBarBackButtonHidden(isConfirmed || isAwaitingPayment)
@@ -70,7 +70,7 @@ struct CheckoutScreen: View {
         } else {
           Label("Experiences only — no delivery needed. Your hosts will contact you with meeting details.", systemImage: "figure.hiking")
             .font(.subheadline)
-            .foregroundStyle(Color.secondaryText)
+            .foregroundStyle(Color.textSecondary)
             .padding(16)
             .storeCard(cornerRadius: 18)
         }
@@ -93,9 +93,9 @@ struct CheckoutScreen: View {
 
         Label("Payments are processed by our licensed payment partner. Dalil never stores your card.", systemImage: "lock.shield.fill")
           .font(.caption)
-          .foregroundStyle(Color.secondaryText)
+          .foregroundStyle(Color.textSecondary)
       }
-      .padding(20)
+      .padding(Spacing.screen)
     }
     .scrollDismissesKeyboard(.interactively)
     .safeAreaInset(edge: .bottom) { primaryButton }
@@ -115,12 +115,12 @@ struct CheckoutScreen: View {
     HStack(spacing: 6) {
       Text("\(number)")
         .font(.caption.weight(.bold))
-        .foregroundStyle(active ? .white : Color.secondaryText)
+        .foregroundStyle(active ? .white : Color.textSecondary)
         .frame(width: 24, height: 24)
         .background(Circle().fill(active ? AnyShapeStyle(LinearGradient.coral) : AnyShapeStyle(Color.primary.opacity(0.1))))
       Text(title)
         .font(.caption.weight(.semibold))
-        .foregroundStyle(active ? .primary : Color.secondaryText)
+        .foregroundStyle(active ? .primary : Color.textSecondary)
     }
   }
 
@@ -144,18 +144,18 @@ struct CheckoutScreen: View {
             .font(.title2)
             .foregroundStyle(LinearGradient.coral)
             .frame(width: 48, height: 48)
-            .background(Circle().fill(Color.orangePrime.opacity(0.12)))
+            .background(Circle().fill(Color.accentBrand.opacity(0.12)))
           VStack(alignment: .leading, spacing: 2) {
             Text("Test payment").font(.headline)
             Text("Provider: \(result.payment.provider) · no real charge")
               .font(.caption)
-              .foregroundStyle(Color.secondaryText)
+              .foregroundStyle(Color.textSecondary)
           }
           Spacer()
         }
         Text("Order \(result.order.number) is reserved for you. Card payments with our partner are coming soon.")
           .font(.subheadline)
-          .foregroundStyle(Color.secondaryText)
+          .foregroundStyle(Color.textSecondary)
         if let address = result.order.shippingAddress {
           Label(address.singleLine, systemImage: "shippingbox")
             .font(.subheadline)
@@ -182,7 +182,7 @@ struct CheckoutScreen: View {
     }
     .buttonStyle(StoreCTAButtonStyle())
     .disabled(viewModel.isWorking || viewModel.cart.isEmpty)
-    .padding(.horizontal, 20)
+    .padding(.horizontal, Spacing.screen)
     .padding(.vertical, 10)
     .background(.bar)
   }
@@ -212,7 +212,7 @@ struct CheckoutScreen: View {
       Spacer()
       Text(value)
         .font(emphasized ? .headline.monospacedDigit() : .subheadline.monospacedDigit())
-        .foregroundStyle(emphasized ? .primary : Color.secondaryText)
+        .foregroundStyle(emphasized ? .primary : Color.textSecondary)
     }
     .accessibilityElement(children: .combine)
   }

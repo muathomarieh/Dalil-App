@@ -1,6 +1,6 @@
 //
 //  BottomSheetCard.swift
-//  CPGAA
+//  Dalil
 //
 //  Created by Muath Omarieh on 03/02/2026.
 //
@@ -8,44 +8,44 @@
 import SwiftUI
 
 struct BottomSheetCard: View {
-  
+
   // MARK: - Properties
+  let place: Place
   @Binding var selectedTab: DetailsScreen.Section
   var animation: Namespace.ID
   var onStartAR: () -> Void = {}
-  
+  var onStartChallenge: () -> Void = {}
+
   // MARK: - Body
   var body: some View {
-    
-    ZStack {
-      Rectangle()
-        .foregroundStyle(.darkSlate)
-        .clipShape(RoundedRectangle(cornerRadius: 20))
-        .ignoresSafeArea()
-      
-      VStack(alignment: .leading, spacing: 20) {
-        TitleAndRatingRow()
-        InfoCardsRow()
-        
-        SectionsBar(selectedTab: $selectedTab, animation: animation)
-        VStack(spacing: 0) {
-          Divider()
-          
-          switch selectedTab {
-          case .About:
-            AboutSectionView()
-          case .ARView:
-            ARSectionView(onStart: onStartAR)
-          case .More:
-            EmptyView()
-          }
-          
+    VStack(alignment: .leading, spacing: Spacing.lg) {
+      TitleAndRatingRow(place: place)
+      InfoCardsRow(place: place)
+
+      SectionsBar(selectedTab: $selectedTab, animation: animation)
+
+      VStack(spacing: 0) {
+        Divider()
+
+        switch selectedTab {
+        case .about:
+          AboutSectionView(place: place, onStartChallenge: onStartChallenge)
+        case .arView:
+          ARSectionView(onStart: onStartAR)
+        case .more:
+          MoreSectionView(place: place)
         }
       }
-      .padding(.horizontal, 20)
-      .padding(.top, 24)
     }
-    .offset(y: -20)
+    .padding(.horizontal, Spacing.screen)
+    .padding(.top, Spacing.xl)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    .background(
+      UnevenRoundedRectangle(topLeadingRadius: Radius.lg, topTrailingRadius: Radius.lg)
+        .fill(Color.appBackground)
+        .ignoresSafeArea(edges: .bottom)
+    )
+    .offset(y: -Spacing.lg)
+    .padding(.bottom, -Spacing.lg)
   }
-  
 }

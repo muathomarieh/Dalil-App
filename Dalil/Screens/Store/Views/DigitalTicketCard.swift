@@ -32,7 +32,7 @@ struct DigitalTicketCard: View {
       perforation
 
       VStack(alignment: .leading, spacing: 6) {
-        Eyebrow(text: product.category.title, color: Color.secondaryText)
+        Eyebrow(text: product.category.title, color: Color.textSecondary)
         Text(product.title)
           .font(.headline)
           .foregroundStyle(.primary)
@@ -47,12 +47,12 @@ struct DigitalTicketCard: View {
           } else {
             Text(priceText)
               .font(.subheadline.weight(.bold).monospacedDigit())
-              .foregroundStyle(Color.orangePrime)
+              .foregroundStyle(Color.accentBrand)
           }
           Spacer()
           Image(systemName: "chevron.right")
             .font(.caption.weight(.bold))
-            .foregroundStyle(Color.secondaryText)
+            .foregroundStyle(Color.textSecondary)
         }
       }
       .padding(14)
@@ -62,7 +62,7 @@ struct DigitalTicketCard: View {
     .clipShape(TicketShape(notchY: artHeight, notchRadius: 10))
     .overlay(
       TicketShape(notchY: artHeight, notchRadius: 10)
-        .stroke(Color.primary.opacity(0.12), lineWidth: 1)
+        .stroke(Color.hairline, lineWidth: 1)
     )
     .shadow(color: .black.opacity(0.18), radius: 12, y: 6)
     .accessibilityElement(children: .ignore)
@@ -114,5 +114,5 @@ private struct Line: Shape {
     DigitalTicketCard(product: CommerceSampleData.products.first { $0.isDigital }!, price: nil, isOwned: true)
   }
   .padding()
-  .background(Color.darkSlate)
+  .background(Color.appBackground)
 }

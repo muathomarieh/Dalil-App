@@ -29,17 +29,17 @@ struct SellerProductRow: View {
         HStack(spacing: 8) {
           Text(product.price.formatted())
             .font(.caption.weight(.bold).monospacedDigit())
-            .foregroundStyle(Color.orangePrime)
-          Text("·").foregroundStyle(Color.secondaryText)
+            .foregroundStyle(Color.accentBrand)
+          Text("·").foregroundStyle(Color.textSecondary)
           Text(stockText)
             .font(.caption)
-            .foregroundStyle(product.isSoldOut ? .red : Color.secondaryText)
+            .foregroundStyle(product.isSoldOut ? .red : Color.textSecondary)
         }
       }
       Spacer(minLength: 8)
       Image(systemName: "chevron.right")
         .font(.caption.weight(.bold))
-        .foregroundStyle(Color.secondaryText)
+        .foregroundStyle(Color.textSecondary)
     }
     .padding(12)
     .storeCard(cornerRadius: 18)

@@ -5,13 +5,13 @@ import Vapor
 /// content (translated from the iOS `SampleData` / profile placeholders) and two dev accounts.
 struct SeedCommand: AsyncCommand {
     struct Signature: CommandSignature {
-        @Flag(name: "skip-demo-users", help: "Only seed reference content (places, AR, achievements).")
+        @Flag(name: "skip-demo-users", help: "Only seed reference content (places, AR, achievements, digital products).")
         var skipDemoUsers: Bool
 
         init() {}
     }
 
-    var help: String { "Seeds places, AR experiences, achievements and dev demo users." }
+    var help: String { "Seeds places, AR experiences, achievements, Dalil digital products and dev demo users / sellers." }
 
     func run(using context: CommandContext, signature: Signature) async throws {
         let app = context.application
@@ -42,11 +42,15 @@ enum SeedData {
             for place in places() { try await upsert(place, on: db) }
             for experience in arExperiences() { try await upsert(experience, on: db) }
             for achievement in achievements() { try await upsert(achievement, on: db) }
+            try await StoreSeed.seedDigital(on: db)
         }
         guard includeDemoUsers else { return }
 
         let traveler = try await ensureUser(demoTraveler, on: db, passwords: passwords)
         _ = try await ensureUser(demoBusiness, on: db, passwords: passwords)
+        try await db.transaction { db in
+            try await StoreSeed.seedMarketplace(on: db, passwords: passwords)
+        }
 
         let travelerID = try traveler.requireID()
         for slug in ["petra", "dead-sea"] {
@@ -192,7 +196,7 @@ enum SeedData {
         try await existing.save(on: db)
     }
 
-    private static func ensureUser(_ demo: DemoUser, on db: any Database, passwords: AsyncPasswordHasher) async throws -> User {
+    static func ensureUser(_ demo: DemoUser, on db: any Database, passwords: AsyncPasswordHasher) async throws -> User {
         if let existing = try await User.find(email: demo.email, on: db) { return existing }
         let user = User(
             email: demo.email,

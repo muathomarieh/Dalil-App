@@ -41,7 +41,7 @@ struct ProductPurchaseBar: View {
         if let caption {
           Text(caption)
             .font(.caption)
-            .foregroundStyle(Color.secondaryText)
+            .foregroundStyle(Color.textSecondary)
         }
       }
       .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil, alignment: .leading)
@@ -60,7 +60,7 @@ struct ProductPurchaseBar: View {
       .buttonStyle(StoreCTAButtonStyle(prominent: isProminent))
       .disabled(!isEnabled || isWorking)
     }
-    .padding(.horizontal, 20)
+    .padding(.horizontal, Spacing.screen)
     .padding(.vertical, 14)
     .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
     .padding(.horizontal, 12)
