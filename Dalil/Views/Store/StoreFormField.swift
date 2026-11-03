@@ -103,6 +103,7 @@ struct StoreFormPicker<Value: Hashable>: View {
             .strokeBorder(error == nil ? Color.hairline : Color.red.opacity(0.8), lineWidth: 1)
         )
       }
+      .tint(.primary)
       .accessibilityLabel(label)
       .accessibilityValue(title(selection))
 

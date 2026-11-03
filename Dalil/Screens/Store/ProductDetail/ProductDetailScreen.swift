@@ -165,7 +165,7 @@ struct ProductDetailScreen: View {
 
     case .digital:
       VStack(alignment: .leading, spacing: 12) {
-        digitalPoint("arrow.down.circle.fill", "Instant access, yours to keep\(product.isSubscription ? " while subscribed" : "")")
+        digitalPoint("arrow.down.circle.fill", product.isSubscription ? "Unlocks every premium tour and guide" : "Instant access, yours to keep")
         digitalPoint("wifi.slash", "Works offline once downloaded")
         digitalPoint("person.2.fill", "Restore anytime on your devices")
       }

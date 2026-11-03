@@ -126,7 +126,7 @@ struct SellerStorefrontScreen: View {
     } else {
       LazyVGrid(columns: columns, spacing: 22) {
         ForEach(viewModel.products) { product in
-          Button { appViewModel.router.push(.product(id: product.id)) } label: { ProductCard(product: product) }
+          Button { appViewModel.router.push(.product(id: product.id)) } label: { ProductCard(product: product, showsSeller: false) }
             .buttonStyle(PressableButtonStyle())
             .task { await viewModel.loadMoreIfNeeded(after: product) }
         }

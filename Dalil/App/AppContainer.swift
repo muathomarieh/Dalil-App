@@ -90,6 +90,9 @@ final class AppContainer {
     let userRepository = InMemoryUserRepository(store: store)
     let uploadRepository = InMemoryUploadRepository()
     let commerceStore = CommerceSampleData.makeStore(base: store)
+    #if DEBUG
+    StoreDemoLaunch.seedCartIfRequested(commerceStore)
+    #endif
 
     return AppContainer(
       authService: InMemoryAuthService(store: store, credentials: [

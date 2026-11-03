@@ -54,22 +54,11 @@ struct PhotoGridEditor: View {
         }
         if remainingSlots > 0 {
           PhotosPicker(selection: $pickerItems, maxSelectionCount: remainingSlots, matching: .images) {
-            VStack(spacing: 6) {
-              if isLoadingPhotos {
-                ProgressView()
-              } else {
-                Image(systemName: "camera.fill").font(.title3)
-                Text("Add").font(.caption.weight(.semibold))
-              }
-            }
-            .foregroundStyle(Color.accentBrand)
-            .frame(maxWidth: .infinity)
-            .aspectRatio(1, contentMode: .fit)
-            .background(
-              RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(Color.accentBrand.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
-            )
+            Color.clear
+              .aspectRatio(1, contentMode: .fit)
+              .overlay { addTileLabel }
           }
+          .buttonStyle(.plain)
           .accessibilityLabel("Add photos, \(remainingSlots) remaining")
         }
       }
@@ -87,6 +76,24 @@ struct PhotoGridEditor: View {
   }
 
   // MARK: - Subviews
+
+  private var addTileLabel: some View {
+    VStack(spacing: 6) {
+      if isLoadingPhotos {
+        ProgressView()
+      } else {
+        Image(systemName: "camera.fill").font(.title3)
+        Text("Add").font(.caption.weight(.semibold))
+      }
+    }
+    .foregroundStyle(Color.accentBrand)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(
+      RoundedRectangle(cornerRadius: 16, style: .continuous)
+        .strokeBorder(Color.accentBrand.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
+    )
+    .contentShape(Rectangle())
+  }
 
   private func tile<Content: View>(isCover: Bool, onRemove: @escaping () -> Void, @ViewBuilder content: () -> Content) -> some View {
     Color.clear

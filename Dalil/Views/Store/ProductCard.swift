@@ -15,6 +15,8 @@ struct ProductCard: View {
   var isOwned = false
   /// App Store price for digital items, when known.
   var displayPrice: String? = nil
+  /// Hide the maker's name where it's implied (their own storefront).
+  var showsSeller = true
 
   // MARK: - Body
   var body: some View {
@@ -94,7 +96,7 @@ struct ProductCard: View {
 
   private var subtitle: String {
     if product.isDigital { return "By Dalil" }
-    return [product.seller?.storeName, product.city].compactMap { $0 }.joined(separator: " · ")
+    return [showsSeller ? product.seller?.storeName : nil, product.city].compactMap { $0 }.joined(separator: " · ")
   }
 
   private var accessibilityText: String {

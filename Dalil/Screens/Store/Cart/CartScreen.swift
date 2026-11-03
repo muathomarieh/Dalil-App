@@ -22,7 +22,9 @@ struct CartScreen: View {
   // MARK: - Body
   var body: some View {
     Group {
-      if viewModel.isLoading {
+      if !appViewModel.isAuthenticated {
+        SignInPromptView(title: "Sign in to see your bag", message: "Your bag is saved to your Dalil account, so it follows you across devices.")
+      } else if viewModel.isLoading {
         StoreStateView(kind: .loading("Fetching your bag…"))
       } else if let error = viewModel.loadError {
         StoreStateView(kind: .error(message: error), actionTitle: "Try again") { Task { await viewModel.load() } }
@@ -42,7 +44,9 @@ struct CartScreen: View {
     .background(Color.appBackground.ignoresSafeArea())
     .navigationTitle("Your bag")
     .navigationBarTitleDisplayMode(.large)
-    .task { await viewModel.load() }
+    .task(id: appViewModel.isAuthenticated) {
+      if appViewModel.isAuthenticated { await viewModel.load() }
+    }
     .sensoryFeedback(.impact(weight: .light), trigger: viewModel.removalCount)
     .alert("Cart", isPresented: Binding(get: { viewModel.message != nil }, set: { if !$0 { viewModel.message = nil } })) {
       Button("OK", role: .cancel) {}
@@ -95,7 +99,7 @@ struct CartScreen: View {
         HStack {
           Text("Checkout")
           Spacer()
-          Text(viewModel.cart.subtotal.formatted()).monospacedDigit()
+          Text(viewModel.cart.subtotal.formatted()).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
         }
       }
       .buttonStyle(StoreCTAButtonStyle())

@@ -45,7 +45,7 @@ nonisolated enum CommerceSampleData {
   static let deadSeaCoop = SellerProfile(
     id: "seller-dead-sea-coop", userId: "user-dead-sea-coop", storeName: "Ghor Women's Mineral Co-op",
     bio: "A women-run cooperative crafting mud, salt and olive-oil care products on the shores of the Dead Sea.",
-    logoURL: "art:sea:drop.fill", coverURL: "DeadSea", city: "Dead Sea",
+    logoURL: "art:sea:drop.fill", coverURL: "art:sea:water.waves", city: "Dead Sea",
     rating: 4.7, reviewCount: 341, isVerified: true, productCount: 0, createdAt: Date(timeIntervalSinceNow: -260 * day)
   )
   static let rumCamp = SellerProfile(
@@ -107,7 +107,7 @@ nonisolated enum CommerceSampleData {
             40_000, ["art:spice:frying.pan.fill"], ammanTaste, stock: nil, city: "Amman", rating: 4.9, reviews: 51, age: 50),
     product("exp-dead-sea-ritual", .experience, .tours, "Dead Sea Float & Mud Ritual",
             "Float 430 m below sea level, then a guided mineral-mud ritual at our co-op's beach hut. Towels, fresh-water shower and a take-home salt scrub included.",
-            25_000, ["DeadSea", "art:sea:drop.fill"], deadSeaCoop, stock: nil, placeId: "dead-sea", city: "Dead Sea", rating: 4.7, reviews: 140, age: 22),
+            25_000, ["art:sea:water.waves", "art:sea:drop.fill"], deadSeaCoop, stock: nil, placeId: "dead-sea", city: "Dead Sea", rating: 4.7, reviews: 140, age: 22),
 
     // Souvenirs & crafts
     product("phys-sun-pendant", .physical, .crafts, "Nabataean Sun Pendant",
@@ -115,7 +115,7 @@ nonisolated enum CommerceSampleData {
             38_500, ["petra6", "art:silver:sun.max.fill"], silverHouse, stock: 7, city: "Petra", rating: 4.9, reviews: 86, age: 3),
     product("phys-treasury-cuff", .physical, .crafts, "Hand-hammered Treasury Cuff",
             "A wide sterling cuff with the columns of Al-Khazneh chased in relief. Adjustable; fits most wrists.",
-            64_000, ["art:silver:circle.circle.fill", "petra6"], silverHouse, stock: 3, city: "Petra", rating: 5.0, reviews: 21, age: 18),
+            64_000, ["art:silver:seal.fill", "petra6"], silverHouse, stock: 3, city: "Petra", rating: 5.0, reviews: 21, age: 18),
     product("phys-filigree-earrings", .physical, .crafts, "Rose City Filigree Earrings",
             "Delicate silver filigree drops with a rose-sandstone bead. Hypoallergenic hooks.",
             24_750, ["art:silver:sparkle", "art:rose:sparkle"], silverHouse, stock: 12, city: "Petra", rating: 4.8, reviews: 44, age: 6),
@@ -127,7 +127,7 @@ nonisolated enum CommerceSampleData {
             18_500, ["art:mosaic:bird.fill"], mosaicStudio, stock: 20, city: "Madaba", rating: 4.7, reviews: 59, age: 28),
     product("phys-mud-mask", .physical, .cosmetics, "Black Mineral Mud Mask, 250 g",
             "Pure Dead Sea mud enriched with olive oil from the Jordan Valley. Deep-cleansing, gentle enough for weekly use.",
-            9_900, ["DeadSea", "art:sea:drop.fill"], deadSeaCoop, stock: 40, city: "Dead Sea", rating: 4.6, reviews: 210, age: 5),
+            9_900, ["art:sea:water.waves", "art:sea:drop.fill"], deadSeaCoop, stock: 40, city: "Dead Sea", rating: 4.6, reviews: 210, age: 5),
     product("phys-bath-salts", .physical, .cosmetics, "Mineral Bath Salt Trio",
             "Lavender, rosemary and unscented Dead Sea salts in recycled glass jars, 3 × 200 g.",
             14_500, ["art:sea:sparkles"], deadSeaCoop, stock: 25, city: "Dead Sea", rating: 4.7, reviews: 132, age: 11),

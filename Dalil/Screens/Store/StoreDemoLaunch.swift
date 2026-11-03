@@ -10,6 +10,7 @@ import Foundation
 
 /// DEBUG-only launch hooks for demos and screenshots of the in-memory Store, e.g.
 /// `SIMCTL_CHILD_DALIL_DEMO_USER=seller SIMCTL_CHILD_DALIL_DEMO_ROUTE=product:exp-rum-sunset xcrun simctl launch …`.
+/// - `DALIL_DEMO_CART`: `1` — prefills the cart.
 /// - `DALIL_DEMO_USER`: `traveler` | `seller` — signs that sample user in.
 /// - `DALIL_DEMO_ROUTE`: `store` | `product:<id>` | `seller:<id>` | `cart` | `checkout` | `orders` | `order:<id>` | `hub` | `editor` | `sellerOrders`.
 enum StoreDemoLaunch {
@@ -23,6 +24,17 @@ enum StoreDemoLaunch {
     case "seller": store.currentUserId = CommerceSampleData.businessUser.id
     default: break
     }
+  }
+
+  /// `DALIL_DEMO_CART=1` fills the signed-in user's cart with a few sample lines.
+  @MainActor
+  static func seedCartIfRequested(_ store: InMemoryCommerceStore) {
+    guard environment["DALIL_DEMO_CART"] == "1", let userId = store.currentUserId else { return }
+    store.carts[userId] = [
+      .init(productId: "phys-sun-pendant", quantity: 1),
+      .init(productId: "phys-mud-mask", quantity: 2),
+      .init(productId: "exp-rum-sunset", quantity: 2)
+    ]
   }
 
   /// Demo routes are pushed only once per launch.
