@@ -1,0 +1,69 @@
+//
+//  QuantityStepper.swift
+//  Dalil
+//
+//  Created by Muath Omarieh on 03/11/2026.
+//
+
+import SwiftUI
+
+/// Compact − value + capsule. Adjustable for VoiceOver (swipe up / down).
+struct QuantityStepper: View {
+
+  // MARK: - Properties
+  let value: Int
+  var range: ClosedRange<Int> = 1...10
+  /// e.g. "guests" for experiences.
+  var unit: String = "items"
+  let onChange: (Int) -> Void
+
+  // MARK: - Body
+  var body: some View {
+    HStack(spacing: 0) {
+      stepButton(systemName: value <= range.lowerBound && range.lowerBound == 0 ? "trash" : "minus", delta: -1)
+        .disabled(value <= range.lowerBound)
+
+      Text("\(value)")
+        .font(.body.weight(.semibold).monospacedDigit())
+        .frame(minWidth: 32)
+        .contentTransition(.numericText(value: Double(value)))
+
+      stepButton(systemName: "plus", delta: 1)
+        .disabled(value >= range.upperBound)
+    }
+    .padding(.horizontal, 4)
+    .background(Capsule().fill(Color.primary.opacity(0.06)))
+    .overlay(Capsule().strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
+    .sensoryFeedback(.selection, trigger: value)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("Quantity")
+    .accessibilityValue("\(value) \(unit)")
+    .accessibilityAdjustableAction { direction in
+      switch direction {
+      case .increment where value < range.upperBound: onChange(value + 1)
+      case .decrement where value > range.lowerBound: onChange(value - 1)
+      default: break
+      }
+    }
+  }
+
+  private func stepButton(systemName: String, delta: Int) -> some View {
+    Button {
+      withAnimation(.snappy) { onChange(value + delta) }
+    } label: {
+      Image(systemName: systemName)
+        .font(.subheadline.weight(.bold))
+        .frame(width: 40, height: 40)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .foregroundStyle(Color.orangePrime)
+  }
+}
+
+// MARK: - Previews
+#Preview {
+  @Previewable @State var quantity = 2
+  QuantityStepper(value: quantity, range: 0...5) { quantity = $0 }
+    .padding()
+}

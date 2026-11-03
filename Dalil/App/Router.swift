@@ -31,6 +31,20 @@ enum Route: Hashable {
   case settings
   case profile
   case  addPost
+
+  // MARK: - Store (docs/API.md §7)
+  case product(id: String)
+  case sellerStorefront(sellerId: String)
+  case cart
+  case checkout
+  case orders
+  case orderDetail(orderId: String)
+
+  // MARK: - Seller hub (Business users)
+  case sellerHub
+  /// `nil` creates a new listing.
+  case productEditor(productId: String?)
+  case sellerOrders
 }
  
 

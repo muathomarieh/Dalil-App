@@ -12,6 +12,13 @@ enum PreviewContainer {
   static func make() -> AppContainer {
     .preview()
   }
+
+  /// Signed in as the sample Business seller (owner of "Nabataean Silver House"), for seller hub previews.
+  static func makeSeller() -> AppContainer {
+    let store = SampleData.makeStore(signedIn: false)
+    store.currentUserId = CommerceSampleData.businessUser.id
+    return .inMemory(store: store)
+  }
 }
 
 extension View {

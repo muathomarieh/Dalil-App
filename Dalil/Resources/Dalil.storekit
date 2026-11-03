@@ -1,0 +1,146 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locales" : [
+          {
+            "locale" : "en_US",
+            "policyText" : "",
+            "policyURL" : ""
+          }
+        ],
+        "policyType" : "privacyPolicy"
+      }
+    ]
+  },
+  "identifier" : "4D1A7C2E",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "6.99",
+      "familyShareable" : true,
+      "internalID" : "6743210001",
+      "localizations" : [
+        {
+          "description" : "Eight life-size AR reconstructions of Petra with expert narration.",
+          "displayName" : "Petra Premium AR Tour",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.dalil.ar.petra.premium",
+      "referenceName" : "Petra Premium AR Tour",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : true,
+      "internalID" : "6743210002",
+      "localizations" : [
+        {
+          "description" : "Chariot races and the Oval Plaza brought back to life in AR.",
+          "displayName" : "Jerash Time Travel AR",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.dalil.ar.jerash.premium",
+      "referenceName" : "Jerash Time Travel AR",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "3.99",
+      "familyShareable" : true,
+      "internalID" : "6743210003",
+      "localizations" : [
+        {
+          "description" : "62 hand-picked food spots across Amman, offline.",
+          "displayName" : "Amman Food Guide",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.dalil.guide.amman.food",
+      "referenceName" : "Amman Food Guide",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "2.99",
+      "familyShareable" : true,
+      "internalID" : "6743210004",
+      "localizations" : [
+        {
+          "description" : "Name the stars of the Wadi Rum sky.",
+          "displayName" : "Wadi Rum Night Sky Guide",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.dalil.guide.wadirum.nightsky",
+      "referenceName" : "Wadi Rum Night Sky Guide",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "6743210005",
+      "localizations" : [
+        {
+          "description" : "A gold Nabataean frame for your Dalil profile.",
+          "displayName" : "Golden Explorer Frame",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.dalil.frame.golden.explorer",
+      "referenceName" : "Golden Explorer Profile Frame",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21543001",
+      "localizations" : [
+
+      ],
+      "name" : "Dalil Pro",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "4.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6743210010",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Every premium AR tour and city guide, offline maps, early access.",
+              "displayName" : "Dalil Pro",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.dalil.pro.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Dalil Pro Monthly",
+          "subscriptionGroupID" : "21543001",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

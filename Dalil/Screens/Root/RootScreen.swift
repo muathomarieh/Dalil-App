@@ -41,6 +41,24 @@ struct RootScreen: View {
                 ProfileScreen()
               case .addPost:
                 AddPostScreen()
+              case .product(let id):
+                ProductDetailScreen(viewModel: container.makeProductDetailViewModel(productId: id))
+              case .sellerStorefront(let sellerId):
+                SellerStorefrontScreen(viewModel: container.makeSellerStorefrontViewModel(sellerId: sellerId))
+              case .cart:
+                CartScreen(viewModel: container.makeCartViewModel())
+              case .checkout:
+                CheckoutScreen(viewModel: container.makeCheckoutViewModel(defaultFullName: appViewModel.user?.displayName))
+              case .orders:
+                OrdersScreen(viewModel: container.makeOrdersViewModel())
+              case .orderDetail(let orderId):
+                OrderDetailScreen(viewModel: container.makeOrderDetailViewModel(orderId: orderId))
+              case .sellerHub:
+                SellerHubScreen(viewModel: container.makeSellerHubViewModel())
+              case .productEditor(let productId):
+                AddEditProductScreen(viewModel: container.makeProductEditorViewModel(productId: productId))
+              case .sellerOrders:
+                SellerOrdersScreen(viewModel: container.makeSellerOrdersViewModel())
               }
             }
         }

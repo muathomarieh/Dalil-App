@@ -22,6 +22,7 @@ final class AppContainer {
   let arExperienceService: ARExperienceServiceProtocol
   let arModelLoader: ARModelLoaderProtocol
   let arCapabilities: ARCapabilityProviding
+  let commerce: CommerceServices
 
   /// `true` when backed by our server, `false` for in-memory data.
   let isUsingAPI: Bool
@@ -35,6 +36,7 @@ final class AppContainer {
        arExperienceService: ARExperienceServiceProtocol,
        arModelLoader: ARModelLoaderProtocol,
        arCapabilities: ARCapabilityProviding,
+       commerce: CommerceServices,
        isUsingAPI: Bool) {
     self.authService = authService
     self.userService = userService
@@ -44,6 +46,7 @@ final class AppContainer {
     self.arExperienceService = arExperienceService
     self.arModelLoader = arModelLoader
     self.arCapabilities = arCapabilities
+    self.commerce = commerce
     self.isUsingAPI = isUsingAPI
   }
 
@@ -68,22 +71,31 @@ final class AppContainer {
       arExperienceService: ARExperienceService(repository: APIARExperienceRepository(client: client)),
       arModelLoader: ARModelLoader(),
       arCapabilities: ARKitCapabilityProvider(),
+      commerce: .api(client: client, uploads: uploadRepository, appStore: StoreKitClient()),
       isUsingAPI: true
     )
   }
 
   /// Everything in memory over sample content, signed out.
   static func inMemory() -> AppContainer {
-    inMemory(store: SampleData.makeStore(signedIn: false))
+    let store = SampleData.makeStore(signedIn: false)
+    #if DEBUG
+    StoreDemoLaunch.signInIfRequested(store: store)
+    #endif
+    return inMemory(store: store, appStore: StoreKitClient())
   }
 
-  /// Everything in memory over one shared `store`.
-  static func inMemory(store: InMemoryStore) -> AppContainer {
+  /// Everything in memory over one shared `store`. `appStore` defaults to the simulated App Store (`PreviewAppStoreClient`).
+  static func inMemory(store: InMemoryStore, appStore: AppStoreClientProtocol? = nil) -> AppContainer {
     let userRepository = InMemoryUserRepository(store: store)
     let uploadRepository = InMemoryUploadRepository()
+    let commerceStore = CommerceSampleData.makeStore(base: store)
 
     return AppContainer(
-      authService: InMemoryAuthService(store: store, credentials: [SampleData.traveler.email: SampleData.travelerPassword]),
+      authService: InMemoryAuthService(store: store, credentials: [
+        SampleData.traveler.email: SampleData.travelerPassword,
+        CommerceSampleData.businessUser.email: CommerceSampleData.businessPassword
+      ]),
       userService: UserService(repository: userRepository, uploads: uploadRepository),
       placeService: PlaceService(repository: InMemoryPlaceRepository(store: store)),
       postService: PostService(repository: InMemoryPostRepository(store: store), uploads: uploadRepository),
@@ -91,6 +103,7 @@ final class AppContainer {
       arExperienceService: ARExperienceService(repository: InMemoryARExperienceRepository(store: store)),
       arModelLoader: ARModelLoader(),
       arCapabilities: ARKitCapabilityProvider(),
+      commerce: .inMemory(store: commerceStore, uploads: uploadRepository, appStore: appStore ?? PreviewAppStoreClient()),
       isUsingAPI: false
     )
   }
@@ -103,7 +116,11 @@ final class AppContainer {
   // MARK: - ViewModel Factories
 
   func makeAppViewModel() -> AppViewModel {
-    AppViewModel(authService: authService, userService: userService, achievementService: achievementService)
+    let viewModel = AppViewModel(authService: authService, userService: userService, achievementService: achievementService)
+    #if DEBUG
+    if StoreDemoLaunch.opensStore { viewModel.selectedTap = .store }
+    #endif
+    return viewModel
   }
 
   func makeAuthViewModel(selectedUserType: UserType? = nil) -> AuthViewModel {

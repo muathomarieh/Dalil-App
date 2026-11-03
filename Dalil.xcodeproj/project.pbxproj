@@ -43,6 +43,7 @@
 				Config/Secrets.xcconfig,
 				Config/Secrets.xcconfig.example,
 				Info.plist,
+				Resources/Dalil.storekit,
 			);
 			target = EB922BC42F0F9A6A006BCDAC /* Dalil */;
 		};

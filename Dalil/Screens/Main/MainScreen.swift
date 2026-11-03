@@ -32,7 +32,7 @@ struct MainScreen: View {
       }
       
       Tab(value: .store) {
-        StoreScreen()
+        StoreScreen(viewModel: container.makeStoreViewModel())
       } label: {
         Image(systemName: "storefront.fill")
       }
