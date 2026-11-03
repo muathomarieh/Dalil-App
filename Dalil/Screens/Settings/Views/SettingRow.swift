@@ -7,67 +7,60 @@
 
 import SwiftUI
 
-struct SettingRow: View {
-  
+/// Icon + title row with an optional trailing accessory (picker, toggle) or chevron.
+struct SettingRow<Accessory: View>: View {
+
   // MARK: - Properties
   let icon: String
   let title: String
-  var value: String?
-  var textColor: Color
-  let accent: Color
-  var showChevron: Bool
-  var onLanguageChange: ((String) -> Void)? = nil
-  let languages = ["English", "Arabic"]
-  
-  // MARK: - Private Properties
-  @State private var selectedLanguage: String
-  
-  
-  init(icon: String, title: String, value: String? = nil, textColor: Color = .primary, accent: Color = .orangePrime, showChevron: Bool = true, onLanguageChange: ((String) -> Void)? = nil) {
-    self.icon = icon
-    self.title = title
-    self.value = value
-    self.textColor = textColor
-    self.accent = accent
-    self.showChevron = showChevron
-    self.selectedLanguage = value ?? "English"
-    self.onLanguageChange = onLanguageChange
-  }
-  
+  var textColor: Color = .primary
+  var accent: Color = .accentBrand
+  var showsChevron: Bool = false
+  @ViewBuilder var accessory: () -> Accessory
+
   // MARK: - Body
   var body: some View {
-    
-    HStack(spacing: 15) {
-      ZStack {
-        Circle().fill(.mediumSlate).frame(width: 38, height: 38)
-        Image(systemName: icon).foregroundColor(accent)
-      }
-      
+    HStack(spacing: Spacing.md) {
+      SettingIcon(systemName: icon, accent: accent)
+
       Text(title)
-        .font(.system(size: 17, weight: .medium))
-        .foregroundColor(textColor)
-      
-      Spacer()
-      
-      if let onLanguageChange = onLanguageChange {
-        Picker("Language", selection: $selectedLanguage) {
-          ForEach(languages, id: \.self) { language in
-            Text(language).tag(language)
-          }
-        }
-        .pickerStyle(.segmented)
-        .onChange(of: selectedLanguage) { oldValue, newValue in
-          onLanguageChange(newValue)
-        }
-      } else if showChevron {
+        .font(.body.weight(.medium))
+        .foregroundStyle(textColor)
+
+      Spacer(minLength: Spacing.xs)
+
+      accessory()
+
+      if showsChevron {
         Image(systemName: "chevron.right")
-          .font(.system(size: 14, weight: .bold))
-          .foregroundColor(.gray.opacity(0.5))
+          .font(.footnote.bold())
+          .foregroundStyle(.tertiary)
+          .accessibilityHidden(true)
       }
-      
     }
-    .padding(.vertical, 14)
-    .padding(.horizontal, 16)
-    
+    .padding(.vertical, Spacing.sm)
+    .padding(.horizontal, Spacing.md)
+    .frame(minHeight: Layout.minTapTarget)
+    .contentShape(.rect)
+  }
+}
+
+extension SettingRow where Accessory == EmptyView {
+  init(icon: String, title: String, textColor: Color = .primary, accent: Color = .accentBrand, showsChevron: Bool = false) {
+    self.init(icon: icon, title: title, textColor: textColor, accent: accent, showsChevron: showsChevron) { EmptyView() }
+  }
+}
+
+/// Tinted circular icon used by settings rows.
+struct SettingIcon: View {
+  let systemName: String
+  var accent: Color = .accentBrand
+
+  var body: some View {
+    Image(systemName: systemName)
+      .foregroundStyle(accent)
+      .frame(width: 38, height: 38)
+      .background(Circle().fill(Color.mediumSlate))
+      .accessibilityHidden(true)
   }
 }

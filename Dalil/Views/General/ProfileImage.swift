@@ -1,6 +1,6 @@
 //
 //  ProfileImage.swift
-//  CPGAA
+//  Dalil
 //
 //  Created by Muath Omarieh on 29/01/2026.
 //
@@ -69,12 +69,14 @@ struct ProfileImage: View {
           .background(
             Capsule().fill(LinearGradient.coral)
           )
-          .shadow(color: Color(red: 0.85, green: 0.58, blue: 0.58).opacity(0.25), radius: max(4, diameter * 0.06), x: 0, y: max(2, diameter * 0.02))
+          .shadow(color: Color.primaryCoral.opacity(0.25), radius: max(4, diameter * 0.06), x: 0, y: max(2, diameter * 0.02))
           .offset(y: ringWidth / 2)
         }
       }
       .frame(width: diameter, height: diameter)
     }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(level.map { "Profile photo, level \($0)" } ?? "Profile photo")
   }
   
   private var placeholderView: some View {

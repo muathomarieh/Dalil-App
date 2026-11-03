@@ -23,7 +23,7 @@ final class AuthViewModel {
   var password = ""
   var displayName = ""
   var selectedUserType: UserType?
-  var selectedTap: AuthTab = .login
+  var selectedTab: AuthTab = .login
 
   // MARK: - Dependencies
   private let authService: AuthServiceProtocol
@@ -48,6 +48,11 @@ final class AuthViewModel {
   }
 
   // MARK: - Apple Sign In
+  /// TODO: - Phase 3: run `ASAuthorizationController`, then call `signInWithApple(identityToken:displayName:)`.
+  func signInWithApple() async {
+    errorMessage = "Sign in with Apple is coming soon."
+  }
+
   /// Called with the credential from `ASAuthorizationAppleIDCredential` (UI flow lands in Phase 3).
   func signInWithApple(identityToken: String, displayName: String?) async {
     await authenticate {
@@ -57,7 +62,7 @@ final class AuthViewModel {
 
   // MARK: - Email/Password Sign In/Up
   func signWithEmail() async {
-    switch selectedTap {
+    switch selectedTab {
     case .login:
       await signInWithEmail()
     case .register:

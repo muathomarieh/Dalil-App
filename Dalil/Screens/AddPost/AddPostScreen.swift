@@ -14,118 +14,89 @@ struct AddPostScreen: View {
   @Environment(AppViewModel.self) private var appVM
   @Environment(\.dismiss) private var dismiss
   @FocusState private var focusedField: Field?
+  @State private var viewModel: AddPostViewModel
 
-  @State private var selectedItems: [PhotosPickerItem] = []
-  @State private var selectedImages: [UIImage] = []
-  @State private var postTitle: String = ""
-  @State private var postText: String = ""
-  @State private var location: String = ""
-  @State private var locationDraft: String = ""
-  @State private var category: CommunityCategories = .personal
-  @State private var isLocationAlertPresented: Bool = false
-  @State private var isDiscardDialogPresented: Bool = false
-
-  private let maxCharacters = 500
-  private let maxImages = 4
+  @State private var pickerItems: [PhotosPickerItem] = []
+  /// Decoded previews, index-aligned with `viewModel.images`.
+  @State private var thumbnails: [UIImage] = []
+  @State private var locationDraft = ""
+  @State private var isLocationAlertPresented = false
+  @State private var isDiscardDialogPresented = false
 
   private enum Field {
     case title, body
   }
 
-  private var trimmedText: String {
-    postText.trimmingCharacters(in: .whitespacesAndNewlines)
-  }
-
-  private var canPost: Bool {
-    (!trimmedText.isEmpty || !selectedImages.isEmpty) && postText.count <= maxCharacters
-  }
-
-  private var hasDraft: Bool {
-    !postTitle.isEmpty || !postText.isEmpty || !selectedImages.isEmpty || !location.isEmpty
-  }
-
-  /// Hashtags parsed from the post text, e.g. "#Petra" -> "Petra"
-  private var hashtags: [String] {
-    let words = postText.split(whereSeparator: { $0.isWhitespace })
-    var seen = Set<String>()
-    return words.compactMap { word -> String? in
-      guard word.hasPrefix("#") else { return nil }
-      let tag = word.dropFirst().filter { $0.isLetter || $0.isNumber || $0 == "_" }
-      guard !tag.isEmpty, seen.insert(tag.lowercased()).inserted else { return nil }
-      return String(tag)
-    }
+  // MARK: - Init
+  init(viewModel: AddPostViewModel) {
+    _viewModel = State(initialValue: viewModel)
   }
 
   // MARK: - Body
   var body: some View {
+    @Bindable var viewModel = viewModel
 
-    ZStack {
-      Color.darkSlate.ignoresSafeArea()
+    VStack(spacing: 0) {
+      topBar
 
-      VStack(spacing: 0) {
-        topBar
+      Divider()
 
-        Divider()
+      ScrollView {
+        HStack(alignment: .top, spacing: Spacing.sm) {
+          ProfileImage(imageUrl: appVM.user?.avatarURL, diameter: Layout.minTapTarget)
+            .accessibilityHidden(true)
 
-        ScrollView {
-          HStack(alignment: .top, spacing: 12) {
-            ProfileImage(
-              imageUrl: appVM.user?.avatarURL,
-              level: nil,
-              diameter: 44
-            )
+          VStack(alignment: .leading, spacing: 10) {
+            authorHeader
+            composer
 
-            VStack(alignment: .leading, spacing: 10) {
-              authorHeader
-              composer
+            if !viewModel.hashtags.isEmpty {
+              HashtagsRow(hashtags: viewModel.hashtags)
+            }
 
-              if !hashtags.isEmpty {
-                hashtagsRow
-              }
+            if !thumbnails.isEmpty {
+              imagesGrid
+            }
 
-              if !selectedImages.isEmpty {
-                imagesGrid
-              }
-
-              if !location.isEmpty {
-                locationChip
-              }
+            if !viewModel.location.isEmpty {
+              locationChip
             }
           }
-          .padding(16)
         }
-        .scrollDismissesKeyboard(.interactively)
+        .padding(Spacing.md)
       }
+      .scrollDismissesKeyboard(.interactively)
     }
+    .background(Color.appBackground.ignoresSafeArea())
     .toolbar(.hidden, for: .navigationBar)
     .safeAreaInset(edge: .bottom) {
       bottomToolbar
     }
+    .disabled(viewModel.isSubmitting)
+    .interactiveDismissDisabled(viewModel.hasDraft)
     .onAppear {
       focusedField = .body
     }
-    .onChange(of: selectedItems) { _, newItems in
-      Task {
-        var images: [UIImage] = []
-        for item in newItems {
-          if let data = try? await item.loadTransferable(type: Data.self),
-             let image = UIImage(data: data) {
-            images.append(image)
-          }
-        }
-        withAnimation {
-          selectedImages = images
-        }
-      }
+    .onChange(of: pickerItems) { _, items in
+      guard !items.isEmpty else { return }
+      Task { await addPhotos(from: items) }
     }
     .alert("Add Location", isPresented: $isLocationAlertPresented) {
       TextField("Where are you?", text: $locationDraft)
       Button("Cancel", role: .cancel) {}
       Button("Add") {
         withAnimation {
-          location = locationDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+          viewModel.location = locationDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         }
       }
+    }
+    .alert("Couldn't Post", isPresented: Binding(
+      get: { viewModel.errorMessage != nil },
+      set: { if !$0 { viewModel.errorMessage = nil } }
+    )) {
+      Button("OK", role: .cancel) {}
+    } message: {
+      Text(viewModel.errorMessage ?? "")
     }
     .confirmationDialog("Discard this post?", isPresented: $isDiscardDialogPresented, titleVisibility: .visible) {
       Button("Discard", role: .destructive) { dismiss() }
@@ -137,114 +108,108 @@ struct AddPostScreen: View {
   private var topBar: some View {
     HStack {
       Button("Cancel") {
-        if hasDraft {
+        if viewModel.hasDraft {
           isDiscardDialogPresented = true
         } else {
           dismiss()
         }
       }
       .foregroundStyle(Color.primary)
+      .frame(minHeight: Layout.minTapTarget)
 
       Spacer()
 
       Text("New Post")
         .font(.headline)
+        .accessibilityAddTraits(.isHeader)
 
       Spacer()
 
       Button {
-        submitPost()
+        Task {
+          if await viewModel.submit() { dismiss() }
+        }
       } label: {
-        Text("Post")
-          .font(.subheadline.bold())
-          .foregroundStyle(.white)
-          .padding(.horizontal, 18)
-          .padding(.vertical, 8)
-          .background(LinearGradient.coral)
-          .clipShape(Capsule())
-          .opacity(canPost ? 1 : 0.4)
+        Group {
+          if viewModel.isSubmitting {
+            ProgressView().tint(.white)
+          } else {
+            Text("Post")
+          }
+        }
+        .font(.subheadline.bold())
+        .foregroundStyle(.white)
+        .padding(.horizontal, 18)
+        .padding(.vertical, Spacing.xs)
+        .background(LinearGradient.coral)
+        .clipShape(Capsule())
+        .opacity(viewModel.canPost || viewModel.isSubmitting ? 1 : 0.4)
+        .frame(minHeight: Layout.minTapTarget)
       }
-      .disabled(!canPost)
+      .disabled(!viewModel.canPost)
+      .accessibilityLabel(viewModel.isSubmitting ? "Posting" : "Post")
     }
-    .padding(.horizontal, 16)
-    .padding(.vertical, 10)
+    .padding(.horizontal, Spacing.md)
+    .padding(.vertical, Spacing.xxs)
   }
 
   // MARK: - Author Header
   private var authorHeader: some View {
     VStack(alignment: .leading, spacing: 6) {
-      Text(appVM.user?.displayName ?? "Anonymous")
+      Text(appVM.user?.displayName ?? "Traveler")
         .font(.subheadline.bold())
 
-      /// Audience / category selector, like Facebook's "Public" chip
+      /// Category selector, like Facebook's "Public" chip
       Menu {
-        Picker("Category", selection: $category) {
+        Picker("Category", selection: $viewModel.category) {
           ForEach(CommunityCategories.allCases) { category in
             Label(category.rawValue.capitalized, systemImage: category.icon)
               .tag(category)
           }
         }
       } label: {
-        HStack(spacing: 4) {
-          Image(systemName: category.icon)
-          Text(category.rawValue.capitalized)
+        HStack(spacing: Spacing.xxs) {
+          Image(systemName: viewModel.category.icon)
+          Text(viewModel.category.rawValue.capitalized)
           Image(systemName: "chevron.down")
             .font(.caption2.bold())
         }
         .font(.caption.weight(.semibold))
-        .foregroundStyle(Color.orangePrime)
+        .foregroundStyle(Color.accentBrand)
         .padding(.horizontal, 10)
-        .padding(.vertical, 4)
-        .overlay(
-          Capsule()
-            .stroke(Color.orangePrime.opacity(0.6), lineWidth: 1)
-        )
+        .padding(.vertical, Spacing.xxs)
+        .overlay(Capsule().stroke(Color.accentBrand.opacity(0.6), lineWidth: 1))
       }
+      .accessibilityLabel("Category")
+      .accessibilityValue(viewModel.category.rawValue.capitalized)
     }
   }
 
   // MARK: - Composer
   private var composer: some View {
     VStack(alignment: .leading, spacing: 6) {
-      TextField("Title (optional)", text: $postTitle)
+      TextField("Title (optional)", text: $viewModel.title)
         .font(.headline)
         .focused($focusedField, equals: .title)
         .submitLabel(.next)
         .onSubmit { focusedField = .body }
 
-      TextField("Share your travel moment...", text: $postText, axis: .vertical)
+      TextField("Share your travel moment...", text: $viewModel.text, axis: .vertical)
         .font(.body)
         .lineLimit(3...)
         .focused($focusedField, equals: .body)
     }
   }
 
-  // MARK: - Hashtags
-  private var hashtagsRow: some View {
-    ScrollView(.horizontal, showsIndicators: false) {
-      HStack {
-        ForEach(hashtags, id: \.self) { tag in
-          Text("#\(tag)")
-            .font(.caption2)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(Color.orange.opacity(0.15))
-            .foregroundColor(.orange)
-            .clipShape(RoundedRectangle(cornerRadius: 4))
-        }
-      }
-    }
-  }
-
   // MARK: - Images
   private var imagesGrid: some View {
-    let columns = [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
-    let height: CGFloat = selectedImages.count == 1 ? 260 : 150
+    let isSingle = thumbnails.count == 1
+    let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: isSingle ? 1 : 2)
 
-    return LazyVGrid(columns: selectedImages.count == 1 ? [GridItem(.flexible())] : columns, spacing: 6) {
-      ForEach(Array(selectedImages.enumerated()), id: \.offset) { index, image in
+    return LazyVGrid(columns: columns, spacing: 6) {
+      ForEach(Array(thumbnails.enumerated()), id: \.offset) { index, image in
         Color.clear
-          .frame(height: height)
+          .frame(height: isSingle ? 260 : 150)
           .overlay {
             Image(uiImage: image)
               .resizable()
@@ -259,11 +224,14 @@ struct AddPostScreen: View {
                 .font(.caption.bold())
                 .foregroundStyle(.white)
                 .padding(6)
-                .background(.black.opacity(0.6))
-                .clipShape(Circle())
+                .background(.black.opacity(0.6), in: Circle())
+                .frame(width: Layout.minTapTarget, height: Layout.minTapTarget)
+                .contentShape(.rect)
             }
-            .padding(6)
+            .accessibilityLabel("Remove photo \(index + 1)")
           }
+          .accessibilityElement(children: .contain)
+          .accessibilityLabel("Photo \(index + 1)")
       }
     }
   }
@@ -272,20 +240,20 @@ struct AddPostScreen: View {
   private var locationChip: some View {
     HStack(spacing: 6) {
       Image(systemName: "mappin.and.ellipse")
-      Text(location)
+      Text(viewModel.location)
         .lineLimit(1)
       Button {
-        withAnimation { location = "" }
+        withAnimation { viewModel.location = "" }
       } label: {
         Image(systemName: "xmark.circle.fill")
       }
+      .accessibilityLabel("Remove location")
     }
     .font(.caption)
-    .foregroundStyle(.gray)
+    .foregroundStyle(.secondary)
     .padding(.horizontal, 10)
     .padding(.vertical, 6)
-    .background(Color.primary.opacity(0.08))
-    .clipShape(Capsule())
+    .background(Color.subtleFill, in: Capsule())
   }
 
   // MARK: - Bottom Toolbar
@@ -293,48 +261,58 @@ struct AddPostScreen: View {
     VStack(spacing: 0) {
       Divider()
 
-      HStack(spacing: 22) {
+      HStack(spacing: Spacing.xs) {
         PhotosPicker(
-          selection: $selectedItems,
-          maxSelectionCount: maxImages,
+          selection: $pickerItems,
+          maxSelectionCount: max(viewModel.remainingImageSlots, 1),
           matching: .images
         ) {
-          Image(systemName: "photo.on.rectangle")
+          toolbarIcon("photo.on.rectangle")
         }
+        .disabled(viewModel.remainingImageSlots == 0)
+        .accessibilityLabel("Add photos")
 
         Button {
-          locationDraft = location
+          locationDraft = viewModel.location
           isLocationAlertPresented = true
         } label: {
-          Image(systemName: "mappin.and.ellipse")
+          toolbarIcon("mappin.and.ellipse")
         }
+        .accessibilityLabel("Add location")
 
         Button {
-          insertHashtag()
+          viewModel.insertHashtag()
+          focusedField = .body
         } label: {
-          Image(systemName: "number")
+          toolbarIcon("number")
         }
+        .accessibilityLabel("Add hashtag")
 
         Spacer()
 
         characterCounter
       }
-      .font(.title3)
-      .foregroundStyle(Color.orangePrime)
-      .padding(.horizontal, 16)
-      .padding(.vertical, 12)
+      .foregroundStyle(Color.accentBrand)
+      .padding(.horizontal, Spacing.xs)
+      .padding(.vertical, Spacing.xxs)
     }
-    .background(Color.darkSlate)
+    .background(Color.appBackground)
+  }
+
+  private func toolbarIcon(_ name: String) -> some View {
+    Image(systemName: name)
+      .font(.title3)
+      .frame(width: Layout.minTapTarget, height: Layout.minTapTarget)
   }
 
   private var characterCounter: some View {
-    let progress = min(Double(postText.count) / Double(maxCharacters), 1)
-    let remaining = maxCharacters - postText.count
-    let ringColor: Color = remaining < 0 ? .red : (remaining <= 20 ? .orange : .orangePrime)
+    let remaining = viewModel.remainingCharacters
+    let progress = min(Double(viewModel.text.count) / Double(viewModel.maxCharacters), 1)
+    let ringColor: Color = remaining < 0 ? .red : (remaining <= 20 ? .orange : .accentBrand)
 
     return ZStack {
       Circle()
-        .stroke(Color.gray.opacity(0.3), lineWidth: 2.5)
+        .stroke(Color.subtleFill, lineWidth: 2.5)
       Circle()
         .trim(from: 0, to: progress)
         .stroke(ringColor, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
@@ -342,41 +320,75 @@ struct AddPostScreen: View {
 
       if remaining <= 20 {
         Text("\(remaining)")
-          .font(.system(size: 10, weight: .semibold))
+          .font(.caption2.weight(.semibold))
+          .minimumScaleFactor(0.6)
           .foregroundStyle(ringColor)
       }
     }
-    .frame(width: 26, height: 26)
-    .animation(.easeInOut(duration: 0.15), value: postText.count)
+    .frame(width: 28, height: 28)
+    .padding(.trailing, Spacing.xs)
+    .animation(.easeInOut(duration: 0.15), value: viewModel.text.count)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("Characters remaining")
+    .accessibilityValue("\(remaining)")
   }
 
   // MARK: - Actions
-  private func insertHashtag() {
-    if !postText.isEmpty && !(postText.last?.isWhitespace ?? true) {
-      postText += " "
-    }
-    postText += "#"
-    focusedField = .body
-  }
-
   private func removeImage(at index: Int) {
     withAnimation {
-      selectedImages.remove(at: index)
-      if selectedItems.indices.contains(index) {
-        selectedItems.remove(at: index)
+      viewModel.removeImage(at: index)
+      if thumbnails.indices.contains(index) {
+        thumbnails.remove(at: index)
       }
     }
   }
 
-  private func submitPost() {
-    // TODO: - Upload images and create the post via PostService once the backend is ready
-    dismiss()
+  /// Loads picked photos, downsizes them to JPEG and hands them to the ViewModel.
+  private func addPhotos(from items: [PhotosPickerItem]) async {
+    var uploads: [ImageUpload] = []
+    var previews: [UIImage] = []
+    for item in items {
+      guard let data = try? await item.loadTransferable(type: Data.self),
+            let encoded = await ImageEncoder.jpegUpload(from: data) else { continue }
+      uploads.append(encoded.upload)
+      previews.append(encoded.preview)
+    }
+    pickerItems = []
+
+    let before = viewModel.images.count
+    viewModel.addImages(uploads)
+    let added = viewModel.images.count - before
+    withAnimation {
+      thumbnails.append(contentsOf: previews.prefix(added))
+    }
+  }
+}
+
+// MARK: - Image Encoding
+/// Downscales photos so uploads stay well under the 10 MB limit.
+/// Runs off the main actor: resizing a 48 MP photo would otherwise stall the UI.
+private nonisolated enum ImageEncoder {
+  static let maxDimension: CGFloat = 2048
+
+  @concurrent
+  static func jpegUpload(from data: Data) async -> (upload: ImageUpload, preview: UIImage)? {
+    guard let image = UIImage(data: data) else { return nil }
+    let longest = max(image.size.width, image.size.height)
+    let scale = min(1, maxDimension / max(longest, 1))
+    let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+    let format = UIGraphicsImageRendererFormat.default()
+    format.scale = 1
+    let resized = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+      image.draw(in: CGRect(origin: .zero, size: size))
+    }
+    guard let data = resized.jpegData(compressionQuality: 0.8) else { return nil }
+    return (ImageUpload(data: data, contentType: .jpeg), resized)
   }
 }
 
 // MARK: - Previews
 #Preview {
-  AddPostScreen()
+  AddPostScreen(viewModel: PreviewContainer.make().makeAddPostViewModel())
     .previewEnvironment()
     .preferredColorScheme(.dark)
 }

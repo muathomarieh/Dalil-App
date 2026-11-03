@@ -1,6 +1,6 @@
 //
 //  WelcomeView.swift
-//  CPGAA
+//  Dalil
 //
 //  Created by Muath Omarieh on 31/01/2026.
 //
@@ -8,101 +8,109 @@
 import SwiftUI
 
 struct WelcomeView: View {
-  
+
   // MARK: - Private Properties
   @Environment(AppContainer.self) private var container
+  @Environment(\.dismiss) private var dismiss
   @State private var userType: UserType?
-  
+
   // MARK: - Body
   var body: some View {
-    
     ZStack {
-      
       ImageBackGroundView(image: .gateForPetra)
       LinearGradient.gradientOverlay.ignoresSafeArea()
-      
-      VStack(spacing: 0) {
-        Spacer(minLength: 64) // Top padding
-        
-        VStack(spacing: 24) {
-          Circle()
-            .fill(.button)
-            .frame(width: 64, height: 64)
-            .shadow(color: Color.orangePrime.opacity(0.3), radius: 8)
-            .overlay(
-              Image(systemName: "location.north.circle.fill")
-                .font(.system(size: 32))
-                .foregroundColor(.white)
-            )
-          
-          VStack(spacing: 8) {
-            Text("Dalil")
-              .font(.system(size: 24))
-              .fontWeight(.bold)
-              .italic()
-              .tracking(2)
-              .textCase(.uppercase)
-              .foregroundColor(.white)
-            
-            Rectangle()
-              .fill(Color.orangePrime)
-              .frame(width: 48, height: 2)
+
+      ScrollView {
+        VStack(spacing: 0) {
+          logo
+            .padding(.top, Spacing.xxxl)
+            .padding(.bottom, Spacing.xxl)
+
+          Spacer(minLength: Spacing.xxl)
+
+          VStack(alignment: .leading, spacing: Spacing.xl) {
+            Text("Experience\nthe Story")
+              .font(.largeTitle.bold())
+              .accessibilityAddTraits(.isHeader)
+
+            Text("Discover the living heritage and untold narratives of local communities. Journey through history like a local, not just a visitor.")
+              .font(.title3.weight(.light))
+              .opacity(0.9)
+              .lineSpacing(4)
           }
-        }
-        .padding(.bottom, 40)
-        
-        Spacer()
-        
-        VStack(alignment: .leading, spacing: 24) {
-          Text("""
-               Experience
-               the Story
-               """)
-          .font(.largeTitle.bold())
-          .fontWeight(.semibold)
-          .foregroundColor(.white)
-          .lineLimit(2)
-          .multilineTextAlignment(.leading)
-          
-          Text("Discover the living heritage and untold narratives of local communities. Journey through history like a local, not just a visitor.")
-            .font(.system(size: 18, weight: .light))
-            .foregroundColor(.white.opacity(0.9))
-            .lineSpacing(4)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.bottom, 48)
-        
-        VStack(spacing: 16) {
-          Button {
-            userType = .Traveler
-          } label: {
-            HStack {
-              Text("Sign in as Traveler")
-              Image(systemName: "arrow.right")
+          .foregroundStyle(.white)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.bottom, Spacing.xxxl)
+
+          VStack(spacing: Spacing.md) {
+            Button {
+              userType = .Traveler
+            } label: {
+              Label("Continue as Traveler", systemImage: "arrow.right")
+                .labelStyle(.titleTrailingIcon)
+            }
+
+            Button {
+              userType = .Business
+            } label: {
+              Label("Continue as Business", systemImage: "arrow.right")
+                .labelStyle(.titleTrailingIcon)
             }
           }
           .buttonStyle(RoundedGradientButtonStyle())
-          
-          Button {
-            userType = .Business
-          } label: {
-            HStack {
-              Text("Sign in as Business")
-              Image(systemName: "arrow.right")
-            }
-          }
-          .buttonStyle(RoundedGradientButtonStyle())
+          .padding(.bottom, Spacing.xxxl)
         }
-        
-        Spacer(minLength: 48)
-        
+        .padding(.horizontal, Spacing.xxl)
+        .containerRelativeFrame(.vertical, alignment: .top) { length, _ in length }
       }
-      .padding(.horizontal, 32)
+      .scrollBounceBehavior(.basedOnSize)
+    }
+    .overlay(alignment: .topTrailing) {
+      Button {
+        dismiss()
+      } label: {
+        Image(systemName: "xmark")
+          .font(.headline)
+          .foregroundStyle(.white)
+          .frame(width: Layout.minTapTarget, height: Layout.minTapTarget)
+          .background(.black.opacity(0.3), in: Circle())
+      }
+      .accessibilityLabel("Close")
+      .padding(.horizontal, Spacing.md)
     }
     .fullScreenCover(item: $userType) { userType in
       AuthenticationScreen(viewModel: container.makeAuthViewModel(selectedUserType: userType))
     }
-    
+  }
+
+  // MARK: - Logo
+  private var logo: some View {
+    VStack(spacing: Spacing.xl) {
+      Circle()
+        .fill(Color.button)
+        .frame(width: 64, height: 64)
+        .shadow(color: Color.accentBrand.opacity(0.3), radius: 8)
+        .overlay(
+          Image(systemName: "location.north.circle.fill")
+            .font(.largeTitle)
+            .foregroundStyle(.white)
+        )
+
+      VStack(spacing: Spacing.xs) {
+        Text("Dalil")
+          .font(.title2.bold())
+          .italic()
+          .tracking(2)
+          .textCase(.uppercase)
+          .foregroundStyle(.white)
+
+        Rectangle()
+          .fill(Color.accentBrand)
+          .frame(width: 48, height: 2)
+      }
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("Dalil")
   }
 }
 

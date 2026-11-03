@@ -1,6 +1,6 @@
 //
 //  PhotoChallengeCard.swift
-//  CPGAA
+//  Dalil
 //
 //  Created by Muath Omarieh on 03/02/2026.
 //
@@ -8,49 +8,51 @@
 import SwiftUI
 
 struct PhotoChallengeCard: View {
-  
+
+  // MARK: - Properties
+  var onStart: () -> Void = {}
+
   // MARK: - Body
   var body: some View {
-    
-    ZStack(alignment: .topTrailing) {
-      
-      VStack(alignment: .leading, spacing: 16) {
-        Text("Photo Challange")
-          .font(.headline)
-          .fontWeight(.bold)
+    Button(action: onStart) {
+      VStack(alignment: .leading, spacing: Spacing.sm) {
+        Text("Photo Challenge")
+          .font(.cardTitle)
           .foregroundStyle(.primary)
-        Text("Capture the beauty of the desert and share it with us!")
-          .font(.subheadline)
-          .fontWeight(.medium)
+        Text("Capture the beauty of this place and share it with the community!")
+          .font(.subheadline.weight(.medium))
           .foregroundStyle(.secondary)
-        
-        HStack {
-          Text("Start Challenge")
-          Image(systemName: "arrow.right")
-        }
-        .foregroundStyle(.orangePrime)
-        
+          .padding(.trailing, 72)
+          .fixedSize(horizontal: false, vertical: true)
+
+        Label("Start Challenge", systemImage: "arrow.right")
+          .labelStyle(.titleTrailingIcon)
+          .font(.subheadline.weight(.semibold))
+          .foregroundStyle(Color.accentBrand)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding()
       .glassMorphism()
-      
-      Image(.camera)
-        .resizable()
-        .frame(width: 100, height: 100)
-        .offset(x: -30, y: -40)
-        .rotationEffect(.degrees(15))
+      .overlay(alignment: .topTrailing) {
+        Image(.camera)
+          .resizable()
+          .frame(width: 80, height: 80)
+          .rotationEffect(.degrees(15))
+          .offset(x: -Spacing.md, y: -Spacing.xl)
+          .accessibilityHidden(true)
+      }
     }
-    
+    .buttonStyle(PressableButtonStyle())
+    .multilineTextAlignment(.leading)
+    .padding(.top, Spacing.md)
   }
 }
 
 // MARK: - Previews
 #Preview {
   ZStack {
-    Color.darkSlate.ignoresSafeArea()
+    Color.appBackground.ignoresSafeArea()
     PhotoChallengeCard()
       .padding()
   }
-  
 }

@@ -1,6 +1,6 @@
 //
 //  TitleAndRatingRow.swift
-//  CPGAA
+//  Dalil
 //
 //  Created by Muath Omarieh on 03/02/2026.
 //
@@ -8,37 +8,36 @@
 import SwiftUI
 
 struct TitleAndRatingRow: View {
-  
+
+  // MARK: - Properties
+  let place: Place
+
   // MARK: - Body
   var body: some View {
-    
     VStack(alignment: .leading, spacing: 6) {
-      Text("Petra - The Rose City")
+      Text("\(place.name) - \(place.subtitle)")
+        .font(.screenTitle)
         .foregroundStyle(.primary)
-        .font(.title)
-        .fontWeight(.bold)
-      
-      HStack(spacing: 4) {
+        .accessibilityAddTraits(.isHeader)
+
+      HStack(spacing: Spacing.xxs) {
         Image(systemName: "star.fill")
-          .foregroundColor(.orange)
-        Text("4.8")
+          .foregroundStyle(.orange)
+        Text(place.rating, format: .number.precision(.fractionLength(1)))
           .font(.headline)
-          .fontWeight(.bold)
           .foregroundStyle(.primary)
-        
-        Text("(12K reviews)")
-          .foregroundStyle(.secondary)
+        Text("(\(place.reviewCount.compactFormatted) reviews) · \(place.category.title)")
           .font(.subheadline)
-        Text("·")
           .foregroundStyle(.secondary)
-          .font(.subheadline)
-        Text("Historical Site")
-          .foregroundStyle(.secondary)
-          .font(.subheadline)
-        
-        Spacer()
       }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("Rated \(place.rating.formatted(.number.precision(.fractionLength(1)))) from \(place.reviewCount) reviews, \(place.category.title)")
     }
-    
   }
+}
+
+// MARK: - Previews
+#Preview {
+  TitleAndRatingRow(place: SampleData.places[0])
+    .padding()
 }

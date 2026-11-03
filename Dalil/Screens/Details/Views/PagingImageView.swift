@@ -1,60 +1,63 @@
 //
 //  PagingImageView.swift
-//  CPGAA
+//  Dalil
 //
 //  Created by Muath Omarieh on 02/02/2026.
 //
 
 import SwiftUI
 
+/// Swipeable photo gallery with page dots.
 struct PagingImageView: View {
-  
+
   // MARK: - Properties
-  let imageNames: [ImageResource] = [.petra5, .gateForPetra, .petra6]
-  
+  /// Bundled asset names or URLs.
+  let images: [String]
+
   // MARK: - Private Properties
   @State private var currentID: Int? = 0
-  
+
   // MARK: - Body
   var body: some View {
-    
-    ZStack(alignment: .bottom) {
-      ScrollView(.horizontal) {
-        LazyHStack(spacing: 0) {
-          ForEach(Array(imageNames.enumerated()), id: \.offset) { index, name in
-            Image(name)
-              .resizable()
-              .scaledToFill()
-              .containerRelativeFrame(.horizontal)
-              .clipped()
+    ScrollView(.horizontal) {
+      LazyHStack(spacing: 0) {
+        ForEach(images.indices, id: \.self) { index in
+          PlaceImage(source: images[index])
+            .containerRelativeFrame(.horizontal)
+            .id(index)
+        }
+      }
+      .scrollTargetLayout()
+    }
+    .scrollIndicators(.hidden)
+    .scrollTargetBehavior(.paging)
+    .scrollPosition(id: $currentID)
+    .overlay(alignment: .bottom) {
+      if images.count > 1 {
+        HStack(spacing: Spacing.xs) {
+          ForEach(images.indices, id: \.self) { index in
+            Circle()
+              .frame(width: 8, height: 8)
+              .foregroundStyle(currentID == index ? .white : .white.opacity(0.5))
           }
         }
-        .scrollTargetLayout()
+        .padding(.horizontal, Spacing.sm)
+        .padding(.vertical, 6)
+        .background(.black.opacity(0.25), in: Capsule())
+        .padding(.bottom, Spacing.xxl + Spacing.md)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Photo \((currentID ?? 0) + 1) of \(images.count)")
       }
-      .scrollIndicators(.hidden)
-      .scrollTargetBehavior(.paging)
-      .scrollPosition(id: $currentID)
-      .ignoresSafeArea()
-      
-      // Page Indicator
-      HStack(spacing: 8) {
-        ForEach(Array(imageNames.enumerated()), id: \.offset) { index, _ in
-          Circle()
-            .frame(width: 10, height: 10)
-            .foregroundStyle(currentID == index ? .white : .white.opacity(0.6))
-        }
-      }
-      .padding(.bottom, 56)
     }
-    .frame(height: 300)
-    
+    .accessibilityElement(children: .contain)
   }
 }
 
 // MARK: - Previews
 #Preview {
   VStack {
-    PagingImageView()
+    PagingImageView(images: ["petra5", "gate_for_petra", "petra6"])
+      .frame(height: 300)
     Spacer()
   }
 }
