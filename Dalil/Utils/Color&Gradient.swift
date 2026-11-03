@@ -58,7 +58,14 @@ extension LinearGradient {
     endPoint: .bottom
   )
   
-  
+  static let borderGradient = LinearGradient(
+    colors: [
+      Color.primary.opacity(0.7),
+      Color.primary.opacity(0.2),
+    ],
+    startPoint: .topLeading,
+    endPoint: .bottomTrailing
+  )
   
 }
 

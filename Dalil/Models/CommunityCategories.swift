@@ -14,7 +14,7 @@ enum CommunityCategories: String, Hashable, CaseIterable, Identifiable {
     switch self {
     case .Trending: return "chart.bar"
     case .Historical: return "globe"
-    case .food: return "utensils.on.plate"
+    case .food: return "fork.knife"
     case .culture: return "book"
     case .adventure: return "airplane"
     case .personal: return "person.crop.circle"

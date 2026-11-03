@@ -11,6 +11,7 @@ struct CollectedAchievementsCard: View {
   
   @Environment(\.colorScheme) var colorScheme
   
+  // MARK: - Private Properties
   private let attractionNames = [
     "Petra", "Dead Sea", "Jerash", "Wadi Rum", "Aqaba", "Amman Citadel",
     "Mount Nebo", "Madaba", "Dana Biosphere Reserve", "Ajloun Castle",
@@ -62,7 +63,7 @@ struct CollectedAchievementsCard: View {
       ScrollView {
         LazyVGrid(columns: columns, spacing: 20) {
           ForEach(collectedAchievements) { achievement in
-            StampView(achievement: achievement)
+            AchievementView(achievement: achievement)
           }
         }
         .padding(.top)

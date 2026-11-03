@@ -1,7 +1,16 @@
+//
+//  UserModel.swift
+//  Dalil
+//
+//  Created by Muath Omarieh on 09/02/2026.
+//
+
+import SwiftUI
+
 struct UserModel: Identifiable, Codable {
-  @DocumentID var id: String?
+  var id: String?
   let email: String
-  let userType: UserType // traveler or business
+  let userType: UserType
   var displayName: String
   var bio: String
   var avatarURL: String?
@@ -11,18 +20,10 @@ struct UserModel: Identifiable, Codable {
   var updatedAt: Date
   var achievementsIDs: [String]
   var likedPostIDs: [String]
-}
-
-enum AuthTab: String, CaseIterable, Identifiable {
-  case login = "Login"
-  case register = "Register"
-  var id: String { rawValue }
-}
-
-enum UserType:  String, CaseIterable, Identifiable, Codable {
-  case Traveler
-  case Business
-  var id: String { rawValue }
+  
+  var viewID: String {
+    id ?? UUID().uuidString
+  }
 }
 
 struct UserStats: Codable {
@@ -39,5 +40,21 @@ struct UserSettings: Codable {
   var pushNotifications: Bool
   var locationSharing: Bool
   var language: String
-  var theme: String
+  var isDarkTheme: Bool
 }
+
+enum AuthTab: String, CaseIterable, Identifiable {
+  case login = "Login"
+  case register = "Register"
+  var id: String { rawValue }
+}
+
+enum UserType:  String, CaseIterable, Identifiable, Codable {
+  case Traveler
+  case Business
+  var id: String { rawValue }
+}
+
+
+
+

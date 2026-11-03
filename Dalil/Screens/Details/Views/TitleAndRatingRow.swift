@@ -11,6 +11,7 @@ struct TitleAndRatingRow: View {
   
   // MARK: - Body
   var body: some View {
+    
     VStack(alignment: .leading, spacing: 6) {
       Text("Petra - The Rose City")
         .foregroundStyle(.primary)
@@ -38,5 +39,6 @@ struct TitleAndRatingRow: View {
         Spacer()
       }
     }
+    
   }
 }

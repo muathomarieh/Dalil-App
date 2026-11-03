@@ -3,8 +3,8 @@ import SwiftUI
 struct HomeExplorerScreen: View {
   
   // MARK: - Private Properties
-  @State private var viewModel = CitiesExplorerViewModel()
-  @State private var selectedCity: City?
+  @Environment(AppViewModel.self) private var appViewModel
+  @State private var homeViewModel: HomeViewModel = DependencyContainer.shared.makeHomeViewModel()
   @State private var searchText = ""
   
   // MARK: - Body
@@ -41,11 +41,12 @@ struct HomeExplorerScreen: View {
             
             /// Cities List
             LazyVStack(spacing: 16) {
-              ForEach(viewModel.filteredCities) { city in
+              ForEach(homeViewModel.filteredPlaces) { place in
                 Button {
-                  selectedCity = city
+                  guard let placeId = place.id else { return }
+                  appViewModel.router.push(.detail(placeId: placeId))
                 } label: {
-                  CityCard(city: city)
+                  CityCard(place: place)
                 }
                 .buttonStyle(PressableButtonStyle())
               }
@@ -61,6 +62,9 @@ struct HomeExplorerScreen: View {
       
     }
     .ignoresSafeArea()
+    .task {
+      await homeViewModel.loadData()
+    }
     
   }
 }
@@ -68,4 +72,5 @@ struct HomeExplorerScreen: View {
 // MARK: - Preview
 #Preview {
   HomeExplorerScreen()
+    .environment(DependencyContainer.shared.makeAppViewModel())
 }

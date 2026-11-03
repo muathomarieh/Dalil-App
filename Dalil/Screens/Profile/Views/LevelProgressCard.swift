@@ -9,17 +9,21 @@ import SwiftUI
 
 struct LevelProgressCard: View {
   
+  // MARK: - Properties
+  let stats: UserStats
+  
   // MARK: - Body
   var body: some View {
+    
     VStack(alignment: .leading, spacing: 16) {
       HStack(alignment: .top) {
-        Text("Level 3 Explorer")
+        Text("Level \(stats.level) Explorer")
           .font(.system(size: 20, weight: .semibold))
           .foregroundColor(Color.primary)
         
         Spacer()
         HStack(spacing: 2) {
-          Text("750/1000")
+          Text("\(stats.currentXP)/1000")
             .font(.system(size: 18, weight: .semibold))
             .foregroundColor(Color.primary)
           
@@ -29,7 +33,7 @@ struct LevelProgressCard: View {
         }
         
       }
-      Text("250 XP to unlock \"Desert Master\" title")
+      Text("\(1000 - stats.currentXP) XP to unlock \"Desert Master\" title")
         .font(.system(size: 14, weight: .regular))
         .foregroundColor(Color.secondary)
       
@@ -45,17 +49,18 @@ struct LevelProgressCard: View {
             .fill(
               LinearGradient.coral
             )
-            .frame(width: geometry.size.width * 0.75, height: 12)
+            .frame(width: geometry.size.width * (CGFloat(stats.currentXP) / 1000.0), height: 12)
         }
       }
       .frame(height: 12)
     }
     .padding(24)
     .glassMorphism()
+    
   }
 }
 
 // MARK: - Previews
 #Preview {
-  LevelProgressCard()
+  LevelProgressCard(stats: UserStats(level: 10, currentXP: 100000, currentTitle: "Title", stampsCollected: 10, placesVisited: 10))
 }

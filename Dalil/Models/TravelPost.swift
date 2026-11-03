@@ -22,6 +22,7 @@ struct TravelPost: Identifiable {
   let id = UUID()
   let type: CardType
   let title: String?
+  let quote: String
   let authorName: String
   let authorImage: String
   let decoration: Decoration

@@ -10,15 +10,12 @@ import SwiftUI
 struct ImageBackGroundView: View {
   
   // MARK: - Properties
-  
   let image: ImageResource
   
   // MARK: - Private Properties
-  
   @State private var isVisible: Bool = true
   
   // MARK: - Body
-  
   var body: some View {
     ZStack {
       LinearGradient(
@@ -52,7 +49,6 @@ struct ImageBackGroundView: View {
 }
 
 // MARK: - Previews
-
 #Preview {
   ImageBackGroundView(image: .petra6)
 }

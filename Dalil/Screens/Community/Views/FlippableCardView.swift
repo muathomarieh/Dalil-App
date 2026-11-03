@@ -8,24 +8,32 @@
 import SwiftUI
 
 struct FlippableCardView<Front: View, Back: View>: View {
+  
+  // MARK: - Properties
   let decoration: Decoration
-  let front: Front
-  let back: Back
+  let front: () -> Front
+  let back: () -> Back
   
+  // MARK: - Private Properties
   @State private var isFlipped = false
+  @Namespace private var nameSpace
   
+  // MARK: - Body
   var body: some View {
+    
     ZStack(alignment: .top) {
       
       ZStack {
-        if !isFlipped {
-          front
-            .cornerRadius(16)
-        } else {
-          back
-            .cornerRadius(16)
-            .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
+        Group {
+          if !isFlipped {
+            front()
+          } else {
+            back()
+              .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
+          }
         }
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        
       }
       .overlay(
         RoundedRectangle(cornerRadius: 16)
@@ -42,9 +50,10 @@ struct FlippableCardView<Front: View, Back: View>: View {
           )
       )
       .background {
-        LinearGradient.backgroundGradient.opacity(0.6)
-          .blendMode(.softLight)
-          .blur(radius: 10)
+//        LinearGradient.backgroundGradient.opacity(0.6)
+//          .blendMode(.softLight)
+//          .blur(radius: 10)
+        Color(.systemGray6)
       }
       .clipShape(RoundedRectangle(cornerRadius: 16))
       .shadow(color: Color.black.opacity(0.2), radius: 5, x: 0, y: 2)
@@ -55,7 +64,7 @@ struct FlippableCardView<Front: View, Back: View>: View {
         perspective: 0.8
       )
       .onTapGesture {
-        withAnimation(.easeInOut(duration: 0.5)) {
+        withAnimation(.easeInOut(duration: 3)) {
           isFlipped.toggle()
         }
       }
@@ -63,6 +72,7 @@ struct FlippableCardView<Front: View, Back: View>: View {
       decorationView
     }
     //.rotationEffect(.degrees(Double.random(in: -2...2)))
+    
   }
   
   @ViewBuilder
@@ -92,76 +102,78 @@ struct FlippableCardView<Front: View, Back: View>: View {
       EmptyView()
     }
   }
+  
 }
 
 // MARK: - Previews
-
 #Preview("FlippableCardView - Dark Mode") {
-  
-  let samplePost = TravelPost(
-    type: .quote(text: "A short quote to show on the front."),
-    title: "Sample Title",
-    authorName: "Preview User",
-    authorImage: "person.circle",
-    decoration: .pin(color: .red),
-    location: "Preview City",
-    tags: ["Preview", "Sample"],
-    backDescription: "This is the back of the card. Add more detailed information or trip notes here for preview purposes."
-  )
-  
-  ZStack {
-    Color.darkSlate.ignoresSafeArea()
-    VStack(spacing: 24) {
-      FlippableCardView(
-        decoration: .pin(color: .blue),
-        front: QuotePostView(post: samplePost, quote: "Front: Tap to flip me!"),
-        back: CardBackView(post: samplePost)
-      )
-      .padding()
-      
-      FlippableCardView(
-        decoration: .tape,
-        front: PhotoPostView(post: samplePost, url: "https://images.unsplash.com/photo-1544015759-83e0dd35ebfb?q=80&w=600&auto=format&fit=crop"),
-        back: QuotePostView(post: samplePost, quote: "Front: Tap to flip me!"),
-      )
-      .padding()
+  Group {
+    let samplePost = TravelPost(
+      type: .quote(text: "A short quote to show on the front."),
+      title: "Sample Title",
+      quote: "Front: Tap to flip me!",
+      authorName: "Preview User",
+      authorImage: "person.circle",
+      decoration: .pin(color: .red),
+      location: "Preview City",
+      tags: ["Preview", "Sample"],
+      backDescription: "This is the back of the card. Add more detailed information or trip notes here for preview purposes."
+    )
+
+    ZStack {
+      Color.darkSlate.ignoresSafeArea()
+      VStack(spacing: 24) {
+        FlippableCardView(decoration: .pin(color: .red)) {
+          QuotePostView(post: samplePost)
+        } back: {
+          CardBackView(post: samplePost)
+        }
+        .padding()
+
+        FlippableCardView(decoration: .tape) {
+          PhotoPostView(post: samplePost, url: "https://images.unsplash.com/photo-1544015759-83e0dd35ebfb?q=80&w=600&auto=format&fit=crop")
+        } back: {
+          QuotePostView(post: samplePost)
+        }
+        .padding()
+      }
     }
+    .preferredColorScheme(.dark)
   }
-  .preferredColorScheme(.dark)
 }
 
 #Preview("FlippableCardView - Light Mode") {
-  
-  let samplePost = TravelPost(
-    type: .quote(text: "A short quote to show on the front."),
-    title: "Sample Title",
-    authorName: "Preview User",
-    authorImage: "person.circle",
-    decoration: .pin(color: .red),
-    location: "Preview City",
-    tags: ["Preview", "Sample"],
-    backDescription: "This is the back of the card. Add more detailed information or trip notes here for preview purposes."
-  )
-  
-  ZStack {
-    Color.darkSlate.ignoresSafeArea()
-    VStack(spacing: 24) {
-      FlippableCardView(
-        decoration: .pin(color: .blue),
-        front: QuotePostView(post: samplePost, quote: "Front: Tap to flip me!"),
-        back: CardBackView(post: samplePost)
-      )
-      .frame(height: 300)
-      .padding()
-      
-      FlippableCardView(
-        decoration: .tape,
-        front: PhotoPostView(post: samplePost, url: "https://images.unsplash.com/photo-1544015759-83e0dd35ebfb?q=80&w=600&auto=format&fit=crop"),
-        back: QuotePostView(post: samplePost, quote: "Front: Tap to flip me!"),
-      )
-      .frame(height: 300)
-      .padding()
+  Group {
+    let samplePost = TravelPost(
+      type: .quote(text: "A short quote to show on the front."),
+      title: "Sample Title",
+      quote: "Front: Tap to flip me!",
+      authorName: "Preview User",
+      authorImage: "person.circle",
+      decoration: .pin(color: .red),
+      location: "Preview City",
+      tags: ["Preview", "Sample"],
+      backDescription: "This is the back of the card. Add more detailed information or trip notes here for preview purposes."
+    )
+
+    ZStack {
+      Color.darkSlate.ignoresSafeArea()
+      VStack(spacing: 24) {
+        FlippableCardView(decoration: .pin(color: .red)) {
+          QuotePostView(post: samplePost)
+        } back: {
+          CardBackView(post: samplePost)
+        }
+        .padding()
+
+        FlippableCardView(decoration: .tape) {
+          PhotoPostView(post: samplePost, url: "https://images.unsplash.com/photo-1544015759-83e0dd35ebfb?q=80&w=600&auto=format&fit=crop")
+        } back: {
+          QuotePostView(post: samplePost)
+        }
+        .padding()
+      }
     }
+    .preferredColorScheme(.light)
   }
-  .preferredColorScheme(.light)
 }

@@ -12,12 +12,16 @@ struct TopBarView: View {
   // MARK: - Properties
   let userImageUrl: String?
   var hasNotifications: Bool = false
-  var onSearchTap: (() -> Void)? = nil
+  @Binding var isSearching: Bool
+  var searchAnimation: Namespace.ID? = nil
+  @Namespace var searchAnimationNamespace
   var onNotificationTap: (() -> Void)? = nil
   var onProfileTap: (() -> Void)? = nil
   
+  
   // MARK: - Body
   var body: some View {
+    
     HStack(spacing: 16) {
       
 //      HStack(spacing: 12) {
@@ -32,15 +36,18 @@ struct TopBarView: View {
       
       Spacer()
       
-      if onSearchTap != nil {
+      if !isSearching {
         Button {
-          onNotificationTap?()
+          withAnimation(.easeInOut) {
+            isSearching = true
+          }
         } label: {
           Image(systemName: "magnifyingglass")
             .font(.system(size: 24))
-            .foregroundColor(.primary)
+            .foregroundColor(.font)
             .frame(width: 44, height: 44)
         }
+        .matchedGeometryEffect(id: "SearchBar", in: searchAnimation ?? searchAnimationNamespace)
       }
       
       Button {
@@ -49,7 +56,7 @@ struct TopBarView: View {
         ZStack(alignment: .topTrailing) {
           Image(systemName: "bell.fill")
             .font(.system(size: 24))
-            .foregroundColor(.primary)
+            .foregroundColor(.font)
           
           /// Red notification dot
           if hasNotifications {
@@ -76,6 +83,7 @@ struct TopBarView: View {
     .padding(.vertical, 12)
     //.background(Color.secondaryBackground)
   }
+  
 }
 
 // MARK: - Preview
@@ -83,7 +91,7 @@ struct TopBarView: View {
   VStack {
     TopBarView(
       userImageUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop",
-      hasNotifications: true
+      hasNotifications: true, isSearching: .constant(false)
     )
     
     Spacer()

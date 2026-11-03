@@ -13,3 +13,4 @@ struct InfoCardModel: Codable, Identifiable {
   let title: String
   let description: String
 }
+

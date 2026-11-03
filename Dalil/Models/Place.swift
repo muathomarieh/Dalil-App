@@ -1,18 +1,34 @@
+//
+//  Place.swift
+//  Dalil
+//
+//  Created by Muath Omarieh on 09/02/2026.
+//
+
+import SwiftUI
+
+// TODO: - // Will replace the InfoCardModel in Details Screen
 struct Place: Identifiable, Codable {
-  @DocumentID var id: String?
+  var id: String?
   let name: String
+  let subtitle: String
   let description: String // dis
-  let location: GeoLocation
+  let location: GeoLocation //
   let category: PlaceCategory
   var images: [String] // URLs
   var rating: Double
   var reviewCount: Int
   let keyFacts: [String]
-  let openingHours: OpeningHours
-  var pricing: Int
-  let accessibility: Bool
+  let openingHours: OpeningHours //
+  var pricing: Int //
+  let accessibility: Bool //
   let createdAt: Date
   var updatedAt: Date
+  var relatedAchievements: String
+  
+  var viewID: String {
+    id ?? UUID().uuidString
+  }
 }
 
 struct GeoLocation: Codable {

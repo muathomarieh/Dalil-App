@@ -26,6 +26,11 @@ class AppRouter {
 
 
 enum Route: Hashable {
-  case detail(id: Int)
+  case detail(placeId: String)
+  case arExperience(placeId: String)
   case settings
+  case profile
+  case  addPost
 }
+ 
+

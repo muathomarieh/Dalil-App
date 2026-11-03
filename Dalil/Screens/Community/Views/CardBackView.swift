@@ -8,9 +8,13 @@
 import SwiftUI
 
 struct CardBackView: View {
+  
+  // MARK: - Properties
   let post: TravelPost
   
+  // MARK: - Body
   var body: some View {
+    
     VStack(alignment: .leading, spacing: 12) {
       HStack {
         Image(systemName: "info.circle.fill")
@@ -41,5 +45,6 @@ struct CardBackView: View {
     }
     .padding(20)
     .frame(minHeight: 250)
+    
   }
 }

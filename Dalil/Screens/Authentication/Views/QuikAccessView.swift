@@ -1,3 +1,12 @@
+//
+//  QuikAccessView.swift
+//  Dalil
+//
+//  Created by Muath Omarieh on 16/02/2026.
+//
+
+import SwiftUI
+
 struct QuikAccessView: View {
   
   // MARK: - Properties
@@ -43,4 +52,9 @@ struct QuikAccessView: View {
     .padding(.bottom, 40)
     
   }
+}
+
+// MARK: - Previews
+#Preview {
+  QuikAccessView(googleSignIn: {}, appleSignIn: {}, XSignIn: {})
 }

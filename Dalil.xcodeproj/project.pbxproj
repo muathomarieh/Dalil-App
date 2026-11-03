@@ -7,11 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		EB93194E2F3892E9006DDC4A /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = EB93194D2F3892E9006DDC4A /* FirebaseAuth */; };
-		EB9319502F3892E9006DDC4A /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = EB93194F2F3892E9006DDC4A /* FirebaseCore */; };
-		EB9319522F3892E9006DDC4A /* FirebaseDatabase in Frameworks */ = {isa = PBXBuildFile; productRef = EB9319512F3892E9006DDC4A /* FirebaseDatabase */; };
-		EB9319542F3892E9006DDC4A /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = EB9319532F3892E9006DDC4A /* FirebaseFirestore */; };
-		EB9319562F3892E9006DDC4A /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = EB9319552F3892E9006DDC4A /* FirebaseStorage */; };
+		EB931A002F38CFAA006DDC4A /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = EB9319FF2F38CFAA006DDC4A /* GoogleSignIn */; };
+		EB931A022F38CFAA006DDC4A /* GoogleSignInSwift in Frameworks */ = {isa = PBXBuildFile; productRef = EB931A012F38CFAA006DDC4A /* GoogleSignInSwift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -32,25 +29,38 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		EB922BC52F0F9A6A006BCDAC /* CPGAA.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CPGAA.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		EB922BD22F0F9A6C006BCDAC /* CPGAATests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CPGAATests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		EB922BDC2F0F9A6C006BCDAC /* CPGAAUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CPGAAUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		EB922BC52F0F9A6A006BCDAC /* Dalil.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Dalil.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		EB922BD22F0F9A6C006BCDAC /* DalilTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DalilTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		EB922BDC2F0F9A6C006BCDAC /* DalilUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DalilUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		EB931A042F38D234006DDC4A /* Exceptions for "Dalil" folder in "Dalil" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = EB922BC42F0F9A6A006BCDAC /* Dalil */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		EB922BC72F0F9A6A006BCDAC /* CPGAA */ = {
+		EB922BC72F0F9A6A006BCDAC /* Dalil */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = CPGAA;
+			exceptions = (
+				EB931A042F38D234006DDC4A /* Exceptions for "Dalil" folder in "Dalil" target */,
+			);
+			path = Dalil;
 			sourceTree = "<group>";
 		};
-		EB922BD52F0F9A6C006BCDAC /* CPGAATests */ = {
+		EB922BD52F0F9A6C006BCDAC /* DalilTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = CPGAATests;
+			path = DalilTests;
 			sourceTree = "<group>";
 		};
-		EB922BDF2F0F9A6C006BCDAC /* CPGAAUITests */ = {
+		EB922BDF2F0F9A6C006BCDAC /* DalilUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = CPGAAUITests;
+			path = DalilUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -60,11 +70,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				EB9319522F3892E9006DDC4A /* FirebaseDatabase in Frameworks */,
-				EB9319542F3892E9006DDC4A /* FirebaseFirestore in Frameworks */,
-				EB9319502F3892E9006DDC4A /* FirebaseCore in Frameworks */,
-				EB9319562F3892E9006DDC4A /* FirebaseStorage in Frameworks */,
-				EB93194E2F3892E9006DDC4A /* FirebaseAuth in Frameworks */,
+				EB931A022F38CFAA006DDC4A /* GoogleSignInSwift in Frameworks */,
+				EB931A002F38CFAA006DDC4A /* GoogleSignIn in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -88,9 +95,9 @@
 		EB922BBC2F0F9A6A006BCDAC = {
 			isa = PBXGroup;
 			children = (
-				EB922BC72F0F9A6A006BCDAC /* CPGAA */,
-				EB922BD52F0F9A6C006BCDAC /* CPGAATests */,
-				EB922BDF2F0F9A6C006BCDAC /* CPGAAUITests */,
+				EB922BC72F0F9A6A006BCDAC /* Dalil */,
+				EB922BD52F0F9A6C006BCDAC /* DalilTests */,
+				EB922BDF2F0F9A6C006BCDAC /* DalilUITests */,
 				EB922BC62F0F9A6A006BCDAC /* Products */,
 			);
 			sourceTree = "<group>";
@@ -98,9 +105,9 @@
 		EB922BC62F0F9A6A006BCDAC /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				EB922BC52F0F9A6A006BCDAC /* CPGAA.app */,
-				EB922BD22F0F9A6C006BCDAC /* CPGAATests.xctest */,
-				EB922BDC2F0F9A6C006BCDAC /* CPGAAUITests.xctest */,
+				EB922BC52F0F9A6A006BCDAC /* Dalil.app */,
+				EB922BD22F0F9A6C006BCDAC /* DalilTests.xctest */,
+				EB922BDC2F0F9A6C006BCDAC /* DalilUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -108,9 +115,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		EB922BC42F0F9A6A006BCDAC /* CPGAA */ = {
+		EB922BC42F0F9A6A006BCDAC /* Dalil */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = EB922BE62F0F9A6C006BCDAC /* Build configuration list for PBXNativeTarget "CPGAA" */;
+			buildConfigurationList = EB922BE62F0F9A6C006BCDAC /* Build configuration list for PBXNativeTarget "Dalil" */;
 			buildPhases = (
 				EB922BC12F0F9A6A006BCDAC /* Sources */,
 				EB922BC22F0F9A6A006BCDAC /* Frameworks */,
@@ -121,23 +128,20 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				EB922BC72F0F9A6A006BCDAC /* CPGAA */,
+				EB922BC72F0F9A6A006BCDAC /* Dalil */,
 			);
-			name = CPGAA;
+			name = Dalil;
 			packageProductDependencies = (
-				EB93194D2F3892E9006DDC4A /* FirebaseAuth */,
-				EB93194F2F3892E9006DDC4A /* FirebaseCore */,
-				EB9319512F3892E9006DDC4A /* FirebaseDatabase */,
-				EB9319532F3892E9006DDC4A /* FirebaseFirestore */,
-				EB9319552F3892E9006DDC4A /* FirebaseStorage */,
+				EB9319FF2F38CFAA006DDC4A /* GoogleSignIn */,
+				EB931A012F38CFAA006DDC4A /* GoogleSignInSwift */,
 			);
 			productName = CPGAA;
-			productReference = EB922BC52F0F9A6A006BCDAC /* CPGAA.app */;
+			productReference = EB922BC52F0F9A6A006BCDAC /* Dalil.app */;
 			productType = "com.apple.product-type.application";
 		};
-		EB922BD12F0F9A6C006BCDAC /* CPGAATests */ = {
+		EB922BD12F0F9A6C006BCDAC /* DalilTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = EB922BE92F0F9A6C006BCDAC /* Build configuration list for PBXNativeTarget "CPGAATests" */;
+			buildConfigurationList = EB922BE92F0F9A6C006BCDAC /* Build configuration list for PBXNativeTarget "DalilTests" */;
 			buildPhases = (
 				EB922BCE2F0F9A6C006BCDAC /* Sources */,
 				EB922BCF2F0F9A6C006BCDAC /* Frameworks */,
@@ -149,18 +153,18 @@
 				EB922BD42F0F9A6C006BCDAC /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				EB922BD52F0F9A6C006BCDAC /* CPGAATests */,
+				EB922BD52F0F9A6C006BCDAC /* DalilTests */,
 			);
-			name = CPGAATests;
+			name = DalilTests;
 			packageProductDependencies = (
 			);
 			productName = CPGAATests;
-			productReference = EB922BD22F0F9A6C006BCDAC /* CPGAATests.xctest */;
+			productReference = EB922BD22F0F9A6C006BCDAC /* DalilTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		EB922BDB2F0F9A6C006BCDAC /* CPGAAUITests */ = {
+		EB922BDB2F0F9A6C006BCDAC /* DalilUITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = EB922BEC2F0F9A6C006BCDAC /* Build configuration list for PBXNativeTarget "CPGAAUITests" */;
+			buildConfigurationList = EB922BEC2F0F9A6C006BCDAC /* Build configuration list for PBXNativeTarget "DalilUITests" */;
 			buildPhases = (
 				EB922BD82F0F9A6C006BCDAC /* Sources */,
 				EB922BD92F0F9A6C006BCDAC /* Frameworks */,
@@ -172,13 +176,13 @@
 				EB922BDE2F0F9A6C006BCDAC /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				EB922BDF2F0F9A6C006BCDAC /* CPGAAUITests */,
+				EB922BDF2F0F9A6C006BCDAC /* DalilUITests */,
 			);
-			name = CPGAAUITests;
+			name = DalilUITests;
 			packageProductDependencies = (
 			);
 			productName = CPGAAUITests;
-			productReference = EB922BDC2F0F9A6C006BCDAC /* CPGAAUITests.xctest */;
+			productReference = EB922BDC2F0F9A6C006BCDAC /* DalilUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
@@ -204,7 +208,7 @@
 					};
 				};
 			};
-			buildConfigurationList = EB922BC02F0F9A6A006BCDAC /* Build configuration list for PBXProject "CPGAA" */;
+			buildConfigurationList = EB922BC02F0F9A6A006BCDAC /* Build configuration list for PBXProject "Dalil" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -214,16 +218,16 @@
 			mainGroup = EB922BBC2F0F9A6A006BCDAC;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				EB93194C2F3892E9006DDC4A /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				EB9319FE2F38CFAA006DDC4A /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = EB922BC62F0F9A6A006BCDAC /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				EB922BC42F0F9A6A006BCDAC /* CPGAA */,
-				EB922BD12F0F9A6C006BCDAC /* CPGAATests */,
-				EB922BDB2F0F9A6C006BCDAC /* CPGAAUITests */,
+				EB922BC42F0F9A6A006BCDAC /* Dalil */,
+				EB922BD12F0F9A6C006BCDAC /* DalilTests */,
+				EB922BDB2F0F9A6C006BCDAC /* DalilUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -279,12 +283,12 @@
 /* Begin PBXTargetDependency section */
 		EB922BD42F0F9A6C006BCDAC /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = EB922BC42F0F9A6A006BCDAC /* CPGAA */;
+			target = EB922BC42F0F9A6A006BCDAC /* Dalil */;
 			targetProxy = EB922BD32F0F9A6C006BCDAC /* PBXContainerItemProxy */;
 		};
 		EB922BDE2F0F9A6C006BCDAC /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = EB922BC42F0F9A6A006BCDAC /* CPGAA */;
+			target = EB922BC42F0F9A6A006BCDAC /* Dalil */;
 			targetProxy = EB922BDD2F0F9A6C006BCDAC /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -423,6 +427,7 @@
 				DEVELOPMENT_TEAM = Q68YACLX35;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Dalil/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -455,6 +460,7 @@
 				DEVELOPMENT_TEAM = Q68YACLX35;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Dalil/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -495,7 +501,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CPGAA.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CPGAA";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Dalil.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Dalil";
 			};
 			name = Debug;
 		};
@@ -517,7 +523,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CPGAA.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CPGAA";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Dalil.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Dalil";
 			};
 			name = Release;
 		};
@@ -564,7 +570,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		EB922BC02F0F9A6A006BCDAC /* Build configuration list for PBXProject "CPGAA" */ = {
+		EB922BC02F0F9A6A006BCDAC /* Build configuration list for PBXProject "Dalil" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				EB922BE42F0F9A6C006BCDAC /* Debug */,
@@ -573,7 +579,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		EB922BE62F0F9A6C006BCDAC /* Build configuration list for PBXNativeTarget "CPGAA" */ = {
+		EB922BE62F0F9A6C006BCDAC /* Build configuration list for PBXNativeTarget "Dalil" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				EB922BE72F0F9A6C006BCDAC /* Debug */,
@@ -582,7 +588,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		EB922BE92F0F9A6C006BCDAC /* Build configuration list for PBXNativeTarget "CPGAATests" */ = {
+		EB922BE92F0F9A6C006BCDAC /* Build configuration list for PBXNativeTarget "DalilTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				EB922BEA2F0F9A6C006BCDAC /* Debug */,
@@ -591,7 +597,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		EB922BEC2F0F9A6C006BCDAC /* Build configuration list for PBXNativeTarget "CPGAAUITests" */ = {
+		EB922BEC2F0F9A6C006BCDAC /* Build configuration list for PBXNativeTarget "DalilUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				EB922BED2F0F9A6C006BCDAC /* Debug */,
@@ -603,41 +609,26 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		EB93194C2F3892E9006DDC4A /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+		EB9319FE2F38CFAA006DDC4A /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			repositoryURL = "https://github.com/google/GoogleSignIn-iOS";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 12.9.0;
+				minimumVersion = 9.1.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		EB93194D2F3892E9006DDC4A /* FirebaseAuth */ = {
+		EB9319FF2F38CFAA006DDC4A /* GoogleSignIn */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = EB93194C2F3892E9006DDC4A /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseAuth;
+			package = EB9319FE2F38CFAA006DDC4A /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignIn;
 		};
-		EB93194F2F3892E9006DDC4A /* FirebaseCore */ = {
+		EB931A012F38CFAA006DDC4A /* GoogleSignInSwift */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = EB93194C2F3892E9006DDC4A /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseCore;
-		};
-		EB9319512F3892E9006DDC4A /* FirebaseDatabase */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = EB93194C2F3892E9006DDC4A /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseDatabase;
-		};
-		EB9319532F3892E9006DDC4A /* FirebaseFirestore */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = EB93194C2F3892E9006DDC4A /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseFirestore;
-		};
-		EB9319552F3892E9006DDC4A /* FirebaseStorage */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = EB93194C2F3892E9006DDC4A /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseStorage;
+			package = EB9319FE2F38CFAA006DDC4A /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignInSwift;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

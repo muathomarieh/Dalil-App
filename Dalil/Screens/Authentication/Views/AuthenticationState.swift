@@ -10,16 +10,16 @@ import SwiftUI
 struct AuthenticationStateView: View {
   
   // MARK: - Properties
-  @Binding var selectedState: AuthenticationState
+  @Binding var selectedState: UserType
   
   // MARK: - Private Properties
   @Namespace private var animation
   
   // MARK: - Body
-  
   var body: some View {
+    
     HStack(spacing: 0) {
-      ForEach(AuthenticationState.allCases) { state in
+      ForEach(UserType.allCases) { state in
         ZStack {
           if state == selectedState {
             RoundedRectangle(cornerRadius: 16)
@@ -50,14 +50,10 @@ struct AuthenticationStateView: View {
     .frame(height: 55)
     
   }
+  
 }
 
-enum AuthenticationState: String, CaseIterable, Identifiable {
-  case Traveler
-  case Business
-  var id: String { rawValue }
-}
-
+// MARK: - Previews
 #Preview {
   AuthenticationStateView(selectedState: .constant(.Business))
 }

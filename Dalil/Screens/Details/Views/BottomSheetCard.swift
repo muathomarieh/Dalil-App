@@ -8,10 +8,15 @@
 import SwiftUI
 
 struct BottomSheetCard: View {
-  @Binding var selectedTab: DetailsScreen.Section
-  var animation:   Namespace.ID
   
+  // MARK: - Properties
+  @Binding var selectedTab: DetailsScreen.Section
+  var animation: Namespace.ID
+  var onStartAR: () -> Void = {}
+  
+  // MARK: - Body
   var body: some View {
+    
     ZStack {
       Rectangle()
         .foregroundStyle(.darkSlate)
@@ -30,10 +35,8 @@ struct BottomSheetCard: View {
           case .About:
             AboutSectionView()
           case .ARView:
-            ARSectionView()
-          case .Gallery:
-            EmptyView()
-          case .AudioGuide:
+            ARSectionView(onStart: onStartAR)
+          case .More:
             EmptyView()
           }
           
@@ -44,4 +47,5 @@ struct BottomSheetCard: View {
     }
     .offset(y: -20)
   }
+  
 }

@@ -9,10 +9,15 @@ import SwiftUI
 
 struct PagingImageView: View {
   
+  // MARK: - Properties
   let imageNames: [ImageResource] = [.petra5, .gateForPetra, .petra6]
+  
+  // MARK: - Private Properties
   @State private var currentID: Int? = 0
   
+  // MARK: - Body
   var body: some View {
+    
     ZStack(alignment: .bottom) {
       ScrollView(.horizontal) {
         LazyHStack(spacing: 0) {
@@ -42,10 +47,11 @@ struct PagingImageView: View {
       .padding(.bottom, 56)
     }
     .frame(height: 300)
+    
   }
 }
 
-// Preview
+// MARK: - Previews
 #Preview {
   VStack {
     PagingImageView()

@@ -10,14 +10,15 @@ import SwiftUI
 struct CityCard: View {
   
   // MARK: - Properties
-  let city: City
+  let place: Place
   
   // MARK: - Body
   var body: some View {
     
     ZStack(alignment: .bottomLeading) {
       /// City Image
-      Image(city.image)
+      // TODO: - Fix image loading
+      Image(place.images.first!)
         .resizable()
         .clipped()
       
@@ -31,12 +32,12 @@ struct CityCard: View {
       /// City Info
       HStack(alignment: .bottom) {
         VStack(alignment: .leading, spacing: 8) {
-          Text(city.name)
+          Text(place.name)
             .font(.title2)
             .fontWeight(.bold)
             .foregroundColor(.white)
           
-          Text(city.subtitle)
+          Text(place.subtitle)
             .font(.subheadline)
             .foregroundColor(.white.opacity(0.9))
         }
@@ -44,7 +45,7 @@ struct CityCard: View {
         Spacer()
         
         VStack {
-          RatingView(rating: city.rating)
+          RatingView(rating: place.rating)
           Spacer()
           Image(.rightArrow)
             .resizable()
@@ -70,9 +71,13 @@ struct CityCard: View {
 }
 
 struct RatingView: View {
+  
+  // MARK: - Properties
   let rating: Double
   
+  // MARK: - Body
   var body: some View {
+    
     HStack(spacing: 4) {
       Image(systemName: "star.fill")
         .foregroundColor(.yellow)
@@ -86,5 +91,6 @@ struct RatingView: View {
     .padding(.horizontal, 8)
     .padding(.vertical, 4)
     .glassMorphism()
+    
   }
 }

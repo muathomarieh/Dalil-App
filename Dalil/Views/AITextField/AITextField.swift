@@ -9,9 +9,13 @@ import SwiftUI
 
 struct AITextField: View {
   
+  // MARK: - Properties
   @Binding var text: String
+  
+  // MARK: - Private Properties
   @FocusState private var isFocused: Bool
   
+  // MARK: - Body
   var body: some View {
     VStack {
       
@@ -86,6 +90,7 @@ struct AITextField: View {
   }
 }
 
+// MARK: - Previews
 #Preview {
   AITextField(text: .constant(""))
 }

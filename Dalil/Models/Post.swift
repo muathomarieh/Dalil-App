@@ -1,7 +1,16 @@
+//
+//  Post.swift
+//  Dalil
+//
+//  Created by Muath Omarieh on 12/02/2026.
+//
+
+import SwiftUI
+
 struct Post: Identifiable, Codable {
-  @DocumentID var id: String?
+  var id: String?
   let userId: String
-  var userProfile: PostUserProfile
+  var userProfile: UserModel
   let placeId: String?
   let placeName: String?
   let location: String?
@@ -9,14 +18,6 @@ struct Post: Identifiable, Codable {
   var likesCount: Int
   let createdAt: Date
   var updatedAt: Date
-}
-
-struct PostUserProfile: Codable {
-  let userId: String
-  let displayName: String
-  let username: String
-  let avatarURL: String?
-  let level: Int
 }
 
 struct PostContent: Codable {

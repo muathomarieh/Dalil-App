@@ -9,26 +9,21 @@ import SwiftUI
 
 struct AuthenticationScreen: View {
   
-  
-  enum AuthTab: String, CaseIterable, Identifiable {
-    case login = "Login"
-    case register = "Register"
-    var id: String { rawValue }
-  }
-  
   // MARK: - Private Properties
-  @State private var selectedState: AuthenticationState = .Traveler
-  @State private var selectedTab: AuthTab = .login
-  @State private var name: String = ""
-  @State private var email: String = ""
-  @State private var password: String = ""
+  @State private var authViewModel: AuthViewModel = DependencyContainer.shared.makeAuthViewModel()
+  
   @State private var showPassword: Bool = false
   @Namespace var animation
   @Environment(\.colorScheme) var colorScheme
   
-  // MARK: - Body
+  init(selectedUserType: UserType) {
+    authViewModel.selectedUserType = selectedUserType
+  }
   
+  // MARK: - Body
   var body: some View {
+    @Bindable var authViewModel = authViewModel
+    
     ZStack {
       Color.darkSlate.ignoresSafeArea()
       
@@ -40,36 +35,8 @@ struct AuthenticationScreen: View {
         
         // MARK: - Login & Register
         VStack(spacing: 0) {
-          HStack(spacing: 40) {
-            
-            ForEach(AuthTab.allCases) { tab in
-              Button(action: {
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                  selectedTab = tab
-                }
-              }) {
-                VStack(spacing: 8) {
-                  Text(tab.rawValue)
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(selectedTab == tab ? Color.primary : Color.secondary)
-                  
-                  if selectedTab == tab {
-                    Rectangle()
-                      .fill(.primaryCoral)
-                      .frame(height: 3)
-                      .matchedGeometryEffect(id: "Tab", in: animation)
-                  } else {
-                    Rectangle()
-                      .fill(Color.clear)
-                      .frame(height: 3)
-                  }
-                }
-              }
-            }
-            Spacer()
-          }
-          .padding(.horizontal)
-          .padding(.top, 24)
+          
+          AuthenticationTabView(selectedTab: $authViewModel.selectedTap)
           
           Divider()
             .padding(.top, 8)
@@ -77,14 +44,14 @@ struct AuthenticationScreen: View {
           
           VStack(alignment: .leading, spacing: 20) {
             
-            if selectedTab == .register {
+            if authViewModel.selectedTap == .register {
               VStack(alignment: .leading, spacing: 8) {
                 Text("USER NAME")
                   .font(.system(size: 12, weight: .semibold))
                   .foregroundStyle(.secondary)
                   .tracking(0.5)
                 
-                AppTextField(type: .name, placeholder: "Muath Omarieh", text: $email)
+                AppTextField(type: .name, placeholder: "Muath Omarieh", text: $authViewModel.displayName)
                 
               }
             }
@@ -95,8 +62,8 @@ struct AuthenticationScreen: View {
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .tracking(0.5)
-  
-              AppTextField(type: .email, placeholder: "name@journey.com", text: $email)
+              
+              AppTextField(type: .email, placeholder: "name@journey.com", text: $authViewModel.email)
               
             }
             
@@ -117,12 +84,14 @@ struct AuthenticationScreen: View {
                 }
               }
               
-              AppTextField(type: .password, placeholder: "123456", text: $password)
+              AppTextField(type: .password, placeholder: "123456", text: $authViewModel.password)
               
             }
             
             Button {
-              
+              Task {
+                await authViewModel.signWithEmail()
+              }
             } label: {
               HStack {
                 Text("Sign In")
@@ -145,52 +114,29 @@ struct AuthenticationScreen: View {
         )
         .padding(.horizontal, 20)
         
-        
         // MARK: - Quick Access
-        VStack(spacing: 16) {
-          SidedDividedText()
-            .textContentType(.oneTimeCode)
-          HStack(spacing: 20) {
-            
-            Button {
-              
-            } label: {
-              Image(.google)
-                .resizable()
-            }
-            .buttonStyle(CircleButton())
-            
-            Button {
-              
-            } label: {
-              Image(.apple1)
-                .resizable()
-                .renderingMode(.template)
-                .foregroundStyle(.primaryInverse)
-            }
-            .buttonStyle(CircleButton(buttonColor: .primary))
-            
-            Button {
-              
-            } label: {
-              Image(.sms)
-                .resizable()
-            }
-            .buttonStyle(CircleButton())
-
+        QuikAccessView {
+          Task {
+            await authViewModel.signInWithGoogle()
           }
+        } appleSignIn: {
+          // Apple
+        } XSignIn: {
+          // X
         }
-        .padding(.bottom, 40)
         
       }
     }
+    
   }
 }
 
-// MARK: - Previews
 
+
+
+// MARK: - Previews
 #Preview {
-  AuthenticationScreen()
+  AuthenticationScreen(selectedUserType: .Traveler)
 }
 
 

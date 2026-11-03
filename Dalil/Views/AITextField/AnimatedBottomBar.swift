@@ -8,6 +8,8 @@
 import SwiftUI
 
 struct AnimatedBottomBarAdvanced<LeadingAction: View, TrailingAction: View, MainAction: View>: View {
+  
+  // MARK: - Properties
   var hint: String
   var tint: Color = .green
   @Binding var text: String
@@ -17,6 +19,7 @@ struct AnimatedBottomBarAdvanced<LeadingAction: View, TrailingAction: View, Main
   @ViewBuilder var mainAction: () -> MainAction
   @Namespace var animationNamespace
   
+  // MARK: - Body
   var body: some View {
     let mainLayout = isFocused ? AnyLayout(ZStackLayout(alignment: .bottomTrailing)): AnyLayout(HStackLayout(alignment: .bottom, spacing: 10))
     let shape = RoundedRectangle(cornerRadius: isFocused ? 25 : 30)
@@ -89,9 +92,11 @@ struct AnimatedBottomBarAdvanced<LeadingAction: View, TrailingAction: View, Main
     }
     .geometryGroup()
     .animation(.spring(response: 0.6, dampingFraction: 1, blendDuration: 0), value: isFocused)
+    
   }
 }
 
+// MARK: - Previews
 #Preview {
   AITextField(text: .constant(""))
     .background(.blue)

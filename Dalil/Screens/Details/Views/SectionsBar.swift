@@ -15,6 +15,7 @@ struct SectionsBar: View {
   
   // MARK: - Body
   var body: some View {
+    
     HStack(spacing: 0) {
       ForEach(DetailsScreen.Section.allCases, id: \.hashValue) { tab in
         Button(action: {
@@ -27,6 +28,7 @@ struct SectionsBar: View {
         .frame(maxWidth: .infinity)
       }
     }
+    
   }
 }
 
@@ -39,6 +41,7 @@ struct SectionLabel: View {
   
   // MARK: - Body
   var body: some View {
+    
     VStack(spacing: 8) {
       Text(tab.rawValue)
         .font(.system(size: 14, weight: .semibold))
@@ -57,5 +60,6 @@ struct SectionLabel: View {
         }
       }
     }
+    
   }
 }

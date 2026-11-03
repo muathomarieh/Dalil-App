@@ -1,0 +1,17 @@
+# Xcode
+xcuserdata/
+DerivedData/
+*.xcuserstate
+
+# Swift / server
+.build/
+.swiftpm/
+Packages/
+
+# Secrets
+.env
+.env.*
+!.env.example
+Secrets.xcconfig
+
+.DS_Store

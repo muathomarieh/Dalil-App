@@ -18,6 +18,7 @@ struct GlassMorphismModifier: ViewModifier {
   var lightColor: Color
   var lightRadius: CGFloat
   
+  // MARK: - Body
   func body(content: Content) -> some View {
     content
       .overlay(

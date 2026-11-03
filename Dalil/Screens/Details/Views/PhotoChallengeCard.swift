@@ -8,7 +8,10 @@
 import SwiftUI
 
 struct PhotoChallengeCard: View {
+  
+  // MARK: - Body
   var body: some View {
+    
     ZStack(alignment: .topTrailing) {
       
       VStack(alignment: .leading, spacing: 16) {
@@ -42,6 +45,7 @@ struct PhotoChallengeCard: View {
   }
 }
 
+// MARK: - Previews
 #Preview {
   ZStack {
     Color.darkSlate.ignoresSafeArea()

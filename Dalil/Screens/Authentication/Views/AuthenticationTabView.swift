@@ -1,3 +1,12 @@
+//
+//  AuthenticationTabView.swift
+//  Dalil
+//
+//  Created by Muath Omarieh on 16/02/2026.
+//
+
+import SwiftUI
+
 struct AuthenticationTabView: View {
   
   // MARK: - Properties
@@ -40,4 +49,9 @@ struct AuthenticationTabView: View {
     .padding(.top, 24)
     
   }
+}
+
+// MARK: - Previews
+#Preview {
+  AuthenticationTabView(selectedTab: .constant(.login))
 }

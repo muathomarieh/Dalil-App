@@ -11,6 +11,7 @@ struct SidedDividedText: View {
   
   // MARK: - Body
   var body: some View {
+    
     HStack {
       Rectangle()
         .fill(Color.secondary.opacity(0.3))
@@ -28,11 +29,11 @@ struct SidedDividedText: View {
         .frame(maxWidth: .infinity)
     }
     .padding(.horizontal)
+    
   }
 }
 
 // MARK: - Previews
-
 #Preview {
   SidedDividedText()
 }

@@ -8,10 +8,16 @@
 import SwiftUI
 
 struct SearchBar: View {
+  
+  // MARK: - Properties
   @Binding var text: String
+  
+  // MARK: - Private Properties
   @FocusState private var isFocused: Bool
   
+  // MARK: - Body
   var body: some View {
+    
     HStack(spacing: 12) {
       Image(systemName: "magnifyingglass")
         .foregroundColor(.gray)
@@ -37,5 +43,6 @@ struct SearchBar: View {
         .fill(Color(.systemGray6))
         .shadow(color: .black.opacity(0.1), radius: 8, y: 4)
     )
+    
   }
 }

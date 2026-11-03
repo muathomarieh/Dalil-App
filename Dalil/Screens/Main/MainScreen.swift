@@ -8,42 +8,54 @@
 import SwiftUI
 
 struct MainScreen: View {
+  
+  @Environment(AppViewModel.self) private var appVM
+  
+  // MARK: - Body
   var body: some View {
-    TabView {
-      Tab {
-        AuthenticationScreen()
+    @Bindable var appVM = appVM
+    
+    TabView(selection: $appVM.selectedTap) {
+      
+      Tab(value: .home) {
+        HomeExplorerScreen()
       } label: {
         Image(systemName: "house.fill")
+        
       }
       
-      Tab {
-        CitiesExplorerScreen()
-      } label: {
-        Image(systemName: "house.fill")
-      }
-      
-      Tab {
+      Tab(value: .community) {
         CommunityScreen()
       } label: {
-        Image(systemName: "house.fill")
+        Image(systemName: "person.3.fill")
       }
-
-      Tab {
-        ProfileView()
+      
+      Tab(value: .store) {
+        StoreScreen()
       } label: {
-        Image(systemName: "house.fill")
+        Image(systemName: "storefront.fill")
       }
-      Tab {
-        WelcomeView()
+      
+      Tab(value: .profile) {
+        ProfileScreen()
       } label: {
-        Image(systemName: "house.fill")
+        Image(systemName: "person.fill")
       }
+      
     }
     .tint(.orangePrime)
+    .tabBarMinimizeBehavior(.onScrollDown)
     
   }
 }
 
+// MARK: - Previews
 #Preview {
   MainScreen()
+    .environment(DependencyContainer.shared.makeAppViewModel())
 }
+
+enum NavTabs: Hashable {
+  case home, community, store, profile, search
+}
+

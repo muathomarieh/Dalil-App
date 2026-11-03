@@ -9,19 +9,41 @@ import SwiftUI
 
 struct RootScreen: View {
   
-  @State private var router = AppRouter()
-
+  // MARK: - Private Properties
+  @State private var appViewModel: AppViewModel = DependencyContainer.shared.makeAppViewModel()
+  
+  // MARK: - Body
   var body: some View {
-    NavigationStack(path: $router.path) {
-      MainScreen()
-//        .navigationDestination(for: Route.self) { route in
-//          switch route {
-//          case .detail(let id):
-//          case .settings:
-//          }
-//        }
+    @Bindable var appViewModel: AppViewModel = appViewModel
+    Group {
+      // TODO: - Restore the auth gate (and WelcomeView below) once the backend is ready
+      // if appViewModel.isAuthenticated {
+        NavigationStack(path: $appViewModel.router.path) {
+          MainScreen()
+            .navigationDestination(for: Route.self) { route in
+              switch route {
+              case .settings:
+                SettingsScreen()
+              case .detail(let placeId):
+                DetailsScreen(placeId: placeId)
+              case .arExperience(let placeId):
+                ARExperienceScreen(viewModel: DependencyContainer.shared.makeARExperienceViewModel(placeId: placeId))
+              case .profile:
+                ProfileScreen()
+              case .addPost:
+                AddPostScreen()
+              }
+            }
+        }
+      // } else {
+      //   WelcomeView()
+      // }
     }
+    .preferredColorScheme(appViewModel.isDarkModeEnabled ? .dark : .light)
+    .animation(.default, value: appViewModel.isAuthenticated)
+    .environment(appViewModel)
   }
+  
 }
 
 // MARK: - Previews

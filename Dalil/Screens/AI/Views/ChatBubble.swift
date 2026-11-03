@@ -15,10 +15,10 @@ struct ChatBubbleShape: Shape {
     Path { path in
       
       if isFromCurrentUser {
-        // Right-aligned bubble (user's messages)
+        /// Right-aligned bubble (user's messages)
         path.move(to: CGPoint(x: rect.minX, y: rect.minY + cornerRadius))
         
-        // Top left corner
+        /// Top left corner
         path.addArc(
           center: CGPoint(x: rect.minX + cornerRadius, y: rect.minY + cornerRadius),
           radius: cornerRadius,
@@ -27,7 +27,7 @@ struct ChatBubbleShape: Shape {
           clockwise: false
         )
         
-        // Top right corner
+        /// Top right corner
         path.addLine(to: CGPoint(x: rect.maxX - cornerRadius, y: rect.minY))
         path.addArc(
           center: CGPoint(x: rect.maxX - cornerRadius, y: rect.minY + cornerRadius),
@@ -37,7 +37,7 @@ struct ChatBubbleShape: Shape {
           clockwise: false
         )
         
-        // Right side with tail
+        /// Right side with tail
         path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
         
         path.addLine(to: CGPoint(x: rect.minX + cornerRadius, y: rect.maxY))
@@ -52,11 +52,11 @@ struct ChatBubbleShape: Shape {
         path.closeSubpath()
         
       } else {
-        // Left-aligned bubble (other's messages)
+        /// Left-aligned bubble (other's messages)
         path.move(to: CGPoint(x: rect.minX, y: rect.minY + cornerRadius))
         
         
-        // Top left corner
+        /// Top left corner
         path.addArc(
           center: CGPoint(x: rect.minX + cornerRadius, y: rect.minY + cornerRadius),
           radius: cornerRadius,
@@ -65,7 +65,7 @@ struct ChatBubbleShape: Shape {
           clockwise: false
         )
         
-        // Top right corner
+        /// Top right corner
         path.addLine(to: CGPoint(x: rect.maxX - cornerRadius, y: rect.minY))
         path.addArc(
           center: CGPoint(x: rect.maxX - cornerRadius, y: rect.minY + cornerRadius),
@@ -75,7 +75,7 @@ struct ChatBubbleShape: Shape {
           clockwise: false
         )
         
-        // Bottom right corner
+        /// Bottom right corner
         path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - cornerRadius))
         path.addArc(
           center: CGPoint(x: rect.maxX - cornerRadius, y: rect.maxY - cornerRadius),
@@ -85,7 +85,7 @@ struct ChatBubbleShape: Shape {
           clockwise: false
         )
         
-        // Bottom left corner
+        /// Bottom left corner
         path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
         
         path.closeSubpath()

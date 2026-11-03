@@ -16,7 +16,7 @@ struct CitiesExplorerHeader: View {
     
     ZStack(alignment: .bottomLeading) {
       
-      // Background Image
+      /// Background Image
       Image(.gateForPetra)
         .resizable()
         .frame(maxWidth: .infinity)
@@ -49,25 +49,10 @@ struct CitiesExplorerHeader: View {
         )
       }
       
-      // Header Content
+      /// Header Content
       VStack(alignment: .leading, spacing: 16) {
-        // Brand Badge
-        //        HStack(spacing: 12) {
-        //          Image(.siq)
-        //            .resizable()
-        //            .scaledToFill()
-        //            .frame(width: 32, height: 32)
-        //            .clipShape(Circle())
-        //
-        //          Text("TRAVELER TALES")
-        //            .font(.caption)
-        //            .fontWeight(.bold)
-        //            .tracking(2)
-        //            .textCase(.uppercase)
-        //            .foregroundColor(.white)
-        //        }
         
-        // Title
+        /// Title
         HStack(spacing: 4) {
           Text("Explore the")
             .foregroundStyle(.white)
@@ -85,9 +70,11 @@ struct CitiesExplorerHeader: View {
     }
     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     .frame(height: 200)
+    
   }
 }
 
+// MARK: - Previews
 #Preview {
   CitiesExplorerHeader()
 }

@@ -14,6 +14,7 @@ struct CategoriesView: View {
   
   // MARK: - Body
   var body: some View {
+    
     VStack(spacing: 0) {
       ScrollView(.horizontal) {
         LazyHStack(spacing: 12) {
@@ -47,6 +48,7 @@ struct CategoriesView: View {
       .frame(height: 50)
       Divider()
     }
+    
   }
 }
 

@@ -5,14 +5,16 @@
 //  Created by Muath Omarieh on 31/01/2026.
 //
 
-
 import SwiftUI
-
 
 struct WelcomeView: View {
   
+  // MARK: - Private Properties
+  @State private var userType: UserType?
+  
   // MARK: - Body
   var body: some View {
+    
     ZStack {
       
       ImageBackGroundView(image: .gateForPetra)
@@ -33,7 +35,7 @@ struct WelcomeView: View {
             )
           
           VStack(spacing: 8) {
-            Text("Traveler Tales")
+            Text("Dalil")
               .font(.system(size: 24))
               .fontWeight(.bold)
               .italic()
@@ -55,11 +57,11 @@ struct WelcomeView: View {
                Experience
                the Story
                """)
-            .font(.largeTitle.bold())
-            .fontWeight(.semibold)
-            .foregroundColor(.white)
-            .lineLimit(2)
-            .multilineTextAlignment(.leading)
+          .font(.largeTitle.bold())
+          .fontWeight(.semibold)
+          .foregroundColor(.white)
+          .lineLimit(2)
+          .multilineTextAlignment(.leading)
           
           Text("Discover the living heritage and untold narratives of local communities. Journey through history like a local, not just a visitor.")
             .font(.system(size: 18, weight: .light))
@@ -71,7 +73,7 @@ struct WelcomeView: View {
         
         VStack(spacing: 16) {
           Button {
-            
+            userType = .Traveler
           } label: {
             HStack {
               Text("Sign in as Traveler")
@@ -81,7 +83,7 @@ struct WelcomeView: View {
           .buttonStyle(RoundedGradientButtonStyle())
           
           Button {
-            
+            userType = .Business
           } label: {
             HStack {
               Text("Sign in as Business")
@@ -96,11 +98,14 @@ struct WelcomeView: View {
       }
       .padding(.horizontal, 32)
     }
-    .frame(minHeight: 884)
+    .fullScreenCover(item: $userType) { userType in
+      AuthenticationScreen(selectedUserType: userType)
+    }
+    
   }
 }
 
-// Preview
+// MARK: - Previews
 #Preview {
   WelcomeView()
 }

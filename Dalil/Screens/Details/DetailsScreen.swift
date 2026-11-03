@@ -7,41 +7,49 @@
 
 import SwiftUI
 
-// MARK: - Details Screen
-
 struct DetailsScreen: View {
   
   enum Section: String, Hashable, CaseIterable {
     case About = "About"
-    case AudioGuide  = "Audio Guide"
     case ARView = "AR View"
-    case Gallery = "Gallery"
+    case More = "More"
   }
   
-  @State private var selectedTab: Section = .About
-  @Namespace var  animation
+  // MARK: - Properties
+  let placeId: String
   
+  // MARK: - Private Properties
+  @Environment(AppViewModel.self) private var appViewModel
+  @State private var selectedTab: Section = .About
+  @Namespace private var  animation
+  
+  // MARK: - Body
   var body: some View {
+    
     ZStack {
       VStack(spacing: 0) {
         PagingImageView()
           .frame(height: 250)
         
-        BottomSheetCard(selectedTab: $selectedTab, animation: animation)
+        BottomSheetCard(selectedTab: $selectedTab, animation: animation) {
+          appViewModel.router.push(.arExperience(placeId: placeId))
+        }
       }
     }
     .ignoresSafeArea()
+    
   }
 }
 
 // MARK: - Preview
-
 #Preview("Details Screen - Dark Mode") {
-  DetailsScreen()
+  DetailsScreen(placeId: "petra")
+    .environment(DependencyContainer.shared.makeAppViewModel())
     .preferredColorScheme(.dark)
 }
 
 #Preview("Details Screen - Light Mode") {
-  DetailsScreen()
-  .preferredColorScheme(.light)
+  DetailsScreen(placeId: "petra")
+    .environment(DependencyContainer.shared.makeAppViewModel())
+    .preferredColorScheme(.light)
 }

@@ -8,19 +8,24 @@
 import SwiftUI
 
 struct ARSectionView: View {
+  
+    // MARK: - Properties
+    var onStart: () -> Void = {}
+  
+    // MARK: - Body
     var body: some View {
       VStack(alignment: .leading, spacing: 30) {
+        
         Text("Step Back in Time")
           .font(.title2)
           .fontWeight(.bold)
           .foregroundStyle(.primary)
         Text("Experience the Nabataean empire in its glory days. Explore the ruins, learn about their history, and discover the secrets of the past.")
           .foregroundStyle(.secondary)
+        
         Spacer()
           
-        Button {
-          
-        } label: {
+        Button(action: onStart) {
           HStack {
             Image(.augmentedReality)
               .resizable()
@@ -31,8 +36,6 @@ struct ARSectionView: View {
           }
         }
         .buttonStyle(RoundedGradientButtonStyle())
-
-        
 
       }
       .padding(.top, 30)

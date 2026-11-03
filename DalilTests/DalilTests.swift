@@ -6,7 +6,7 @@
 //
 
 import Testing
-@testable import CPGAA
+@testable import Dalil
 
 struct CPGAATests {
 

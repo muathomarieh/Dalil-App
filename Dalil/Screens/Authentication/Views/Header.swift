@@ -10,12 +10,11 @@ import SwiftUI
 struct Header: View {
   
   // MARK: - Private Properties
-  
   @State private var isPresented: Bool = false
   
   // MARK: - Body
-  
   var body: some View {
+    
     VStack(spacing: 12) {
       Image(.siq)
         .resizable()
@@ -41,9 +40,11 @@ struct Header: View {
         isPresented.toggle()
       }
     }
+    
   }
 }
 
+// MARK: - Previews
 #Preview {
   Header()
 }

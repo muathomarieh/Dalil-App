@@ -19,6 +19,7 @@ struct ExpandableText: View {
   
   // MARK: - Body
   var body: some View {
+    
     VStack(alignment: .leading, spacing: 12) {
       
       Text(text)
@@ -48,6 +49,7 @@ struct ExpandableText: View {
       }
       
     }
+    
   }
 }
 
