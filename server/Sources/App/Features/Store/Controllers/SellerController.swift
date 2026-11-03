@@ -180,10 +180,16 @@ struct SellerController: RouteCollection {
         try UpdateSellerOrderRequest.validate(content: req)
         let body = try req.content.decode(UpdateSellerOrderRequest.self)
 
-        let slice = try await OrderTransitions.updateSlice(
+        var slice = try await OrderTransitions.updateSlice(
             orderID: orderID, sellerID: try profile.requireID(), to: body.status,
             trackingNumber: body.trackingNumber, on: req.db
         )
+        if slice.refundStatus == .required {
+            // Cancelled a paid slice: refund it now that the cancellation is committed.
+            let sliceID = try slice.requireID()
+            await OrderRefunds.settle([sliceID], provider: req.application.paymentProvider, on: req.db, logger: req.logger)
+            slice = try await OrderFulfillment.find(sliceID, on: req.db) ?? slice
+        }
         guard let rendered = try await renderSellerOrders([slice], on: req.db).first else {
             throw APIError.notFound("Order not found.")
         }
@@ -239,13 +245,14 @@ struct SellerController: RouteCollection {
         let orderIDs = Set(slices.map(\.$order.id))
         let orders = try await Order.query(on: db).filter(\.$id ~~ orderIDs).all()
         let ordersByID = Dictionary(orders.compactMap { o in o.id.map { ($0, o) } }, uniquingKeysWith: { a, _ in a })
-        let buyers = try await User.query(on: db).filter(\.$id ~~ Set(orders.map(\.buyerID))).all()
+        let buyers = try await User.query(on: db).filter(\.$id ~~ Set(orders.compactMap(\.buyerID))).all()
         let buyersByID = Dictionary(buyers.compactMap { u in u.id.map { ($0, u) } }, uniquingKeysWith: { a, _ in a })
         let items = try await OrderItem.query(on: db).filter(\.$order.$id ~~ orderIDs).all()
 
         return try slices.compactMap { slice in
             let orderID = slice.$order.id
-            guard let order = ordersByID[orderID], let buyer = buyersByID[order.buyerID] else { return nil }
+            guard let order = ordersByID[orderID] else { return nil }
+            let buyer = order.buyerID.flatMap { buyersByID[$0] }
             let mine = items
                 .filter { $0.$order.id == orderID && $0.sellerID == slice.sellerID }
                 .sorted { ($0.createdAt ?? .distantPast, $0.title) < ($1.createdAt ?? .distantPast, $1.title) }
@@ -253,11 +260,12 @@ struct SellerController: RouteCollection {
             return SellerOrderDTO(
                 id: try slice.requireID().wire,
                 orderId: orderID.wire,
-                buyer: try UserSummaryDTO(buyer),
+                buyer: try buyer.map(UserSummaryDTO.init),
                 items: mine.map(OrderItemDTO.init),
                 subtotalMinor: slice.subtotalMinor,
                 currency: slice.currency,
                 status: slice.status,
+                refundStatus: slice.refundStatus,
                 shippingAddress: order.shippingAddress,
                 trackingNumber: slice.trackingNumber,
                 createdAt: createdAt,

@@ -9,30 +9,55 @@ import Foundation
 
 /// Auth against our server. Owns the token lifecycle, so it is the one service that talks to `APIClient`
 /// directly: tokens go to the `TokenStore` (Keychain), only the user leaves this class.
+///
+/// Launch: with stored tokens it loads `/me`. Only a rejected session (`DataError.unauthorized`) signs the
+/// user out. Any other failure (offline, server down, …) keeps the tokens, shows the last cached user
+/// (offline session) or stays unresolved ("restoring") when there is none, and retries with backoff and
+/// whenever the app becomes active (`resumeSession()`).
 final class APIAuthService: AuthServiceProtocol {
 
   // MARK: - Dependencies
   private let client: APIClient
   private let tokenStore: any TokenStore
   private let userRepository: UserRepositoryProtocol
+  private let userCache: any SessionUserCache
+  private let retryDelay: @Sendable (_ attempt: Int) -> Duration
 
   // MARK: - Private Properties
   private let broadcaster = AuthStateBroadcaster()
   private var expiryTask: Task<Void, Never>?
+  private var retryTask: Task<Void, Never>?
+  /// `true` while stored tokens have not been confirmed by `/me` yet.
+  private(set) var needsRestore = false
+  private var isRestoring = false
+  private var failedAttempts = 0
+  /// Bumped by every sign-in / sign-out so a late restore result never overrides a newer session.
+  private var generation = 0
 
   // MARK: - Init
   /// Starts restoring the stored session immediately; subscribers get the result via `authStateChanges`.
-  init(client: APIClient, tokenStore: any TokenStore, userRepository: UserRepositoryProtocol) {
+  /// - Parameter retryDelay: wait before restore attempt `n + 1` after `n` failures (default 2 s doubling, max 60 s).
+  init(client: APIClient,
+       tokenStore: any TokenStore,
+       userRepository: UserRepositoryProtocol,
+       userCache: any SessionUserCache = InMemorySessionUserCache(),
+       retryDelay: @escaping @Sendable (_ attempt: Int) -> Duration = APIAuthService.defaultRetryDelay) {
     self.client = client
     self.tokenStore = tokenStore
     self.userRepository = userRepository
+    self.userCache = userCache
+    self.retryDelay = retryDelay
 
     expiryTask = Task { [weak self, sessionExpired = client.sessionExpired] in
       for await _ in sessionExpired {
-        self?.broadcaster.send(nil)
+        self?.endSession()
       }
     }
     Task { await restoreSession() }
+  }
+
+  nonisolated static func defaultRetryDelay(_ attempt: Int) -> Duration {
+    .seconds(min(60, 2 << min(max(attempt - 1, 0), 5)))
   }
 
   // MARK: - State
@@ -42,18 +67,46 @@ final class APIAuthService: AuthServiceProtocol {
   /// Loads `/me` with the Keychain tokens (refreshing them if needed).
   func restoreSession() async {
     guard tokenStore.load() != nil else {
+      needsRestore = false
+      userCache.clear()
       broadcaster.send(nil)
       return
     }
+    guard !isRestoring else { return }
+    isRestoring = true
+    needsRestore = true
+    let generation = generation
+    defer { isRestoring = false }
+
     do {
-      broadcaster.send(AuthSession(user: try await userRepository.me()))
+      let user = try await userRepository.me()
+      guard generation == self.generation else { return }
+      needsRestore = false
+      failedAttempts = 0
+      userCache.save(user)
+      broadcaster.send(AuthSession(user: user))
     } catch DataError.unauthorized {
-      tokenStore.clear()
-      broadcaster.send(nil)
+      guard generation == self.generation else { return }
+      endSession()
+    } catch is CancellationError {
+      return
     } catch {
-      /// Offline or server down: keep the tokens so the next launch can try again.
-      broadcaster.send(nil)
+      guard generation == self.generation else { return }
+      /// Offline, server down, rate limited…: keep the tokens and show the last known account.
+      if broadcaster.current == nil, let cached = userCache.load() {
+        broadcaster.send(AuthSession(user: cached))
+      }
+      failedAttempts += 1
+      scheduleRetry()
     }
+  }
+
+  /// Retries an unconfirmed session right away (the app became active). No-op once restored.
+  func resumeSession() async {
+    guard needsRestore else { return }
+    retryTask?.cancel()
+    retryTask = nil
+    await restoreSession()
   }
 
   // MARK: - Email
@@ -91,14 +144,12 @@ final class APIAuthService: AuthServiceProtocol {
     if let refreshToken = tokenStore.load()?.refreshToken {
       _ = try? await client.send(AuthEndpoints.logout(refreshToken: refreshToken))
     }
-    tokenStore.clear()
-    broadcaster.send(nil)
+    endSession()
   }
 
   func deleteAccount() async throws {
     try await userRepository.deleteMe()
-    tokenStore.clear()
-    broadcaster.send(nil)
+    endSession()
   }
 
   // MARK: - Helpers
@@ -106,7 +157,41 @@ final class APIAuthService: AuthServiceProtocol {
     let response = try await client.send(endpoint)
     tokenStore.save(response.tokens(receivedAt: .now))
     let user = response.user.toDomain()
+    generation += 1
+    stopRestoring()
+    userCache.save(user)
     broadcaster.send(AuthSession(user: user))
     return user
+  }
+
+  /// Signed out for good: tokens and cached user gone, subscribers get `nil`.
+  private func endSession() {
+    generation += 1
+    stopRestoring()
+    tokenStore.clear()
+    userCache.clear()
+    broadcaster.send(nil)
+  }
+
+  private func stopRestoring() {
+    needsRestore = false
+    failedAttempts = 0
+    retryTask?.cancel()
+    retryTask = nil
+  }
+
+  private func scheduleRetry() {
+    retryTask?.cancel()
+    let delay = retryDelay(failedAttempts)
+    retryTask = Task { [weak self] in
+      do {
+        try await Task.sleep(for: delay)
+      } catch {
+        return
+      }
+      guard let self else { return }
+      self.retryTask = nil
+      await self.restoreSession()
+    }
   }
 }

@@ -209,6 +209,36 @@ struct APIClientTests {
     #expect(store.load()?.refreshToken == "r1")
   }
 
+  @Test func rateLimitedRefreshKeepsSessionAndSurfacesTheError() async {
+    let expiries = Counter()
+    let (client, store) = makeClient(tokens: Fixtures.tokens(access: "old", refresh: "r1")) { request in
+      request.url?.path() == "/v1/auth/refresh"
+        ? .json(429, #"{ "error": true, "code": "bad_request", "reason": "Too many requests." }"#)
+        : .json(401, "")
+    }
+    let watcher = Task { for await _ in client.sessionExpired { expiries.increment() } }
+    defer { watcher.cancel() }
+
+    await #expect(throws: DataError.validation(reason: "Too many requests.")) {
+      try await client.send(UserEndpoints.me)
+    }
+    #expect(store.load()?.refreshToken == "r1")
+    try? await Task.sleep(for: .milliseconds(50))
+    #expect(expiries.count == 0)
+  }
+
+  @Test func undecodableRefreshResponseKeepsSession() async {
+    let (client, store) = makeClient(tokens: Fixtures.tokens(access: "old", refresh: "r1")) { request in
+      request.url?.path() == "/v1/auth/refresh" ? .json(200, #"{ "unexpected": true }"#) : .json(401, "")
+    }
+
+    await #expect(throws: DataError.decoding) {
+      try await client.send(UserEndpoints.me)
+    }
+    #expect(store.load()?.refreshToken == "r1")
+    #expect(store.load()?.accessToken == "old")
+  }
+
   // MARK: - Uploads
 
   @Test func uploadAttachesTokenOnlyForOwnServer() async throws {

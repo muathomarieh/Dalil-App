@@ -183,10 +183,11 @@ struct CheckoutService {
             throw APIError.conflict("This order has no payment and is \(order.status.rawValue).")
         }
         let orderID = try order.requireID()
+        guard let buyerID = order.buyerID else { throw APIError.notFound("Order not found.") }
         let created: ProviderPayment
         do {
             created = try await provider.createPayment(for: PaymentIntent(
-                orderID: orderID, buyerID: order.buyerID, amountMinor: order.totalMinor, currency: order.currency
+                orderID: orderID, buyerID: buyerID, amountMinor: order.totalMinor, currency: order.currency
             ))
         } catch let error as APIError {
             throw error
@@ -194,6 +195,8 @@ struct CheckoutService {
             logger.report(error: error)
             throw APIError(.paymentRequired, .paymentFailed, "Could not start the payment. Retry with the same idempotencyKey.")
         }
+        // One statement records the created payment. Until it lands, a webhook for it resolves the
+        // order by the order id the provider carries as metadata, or gets 409 and is redelivered.
         // First writer wins if two replays race; the loser reports the stored reference.
         try await db.sql.raw("""
             UPDATE orders SET payment_reference = \(bind: created.reference), updated_at = now()
@@ -211,10 +214,11 @@ struct CheckoutService {
             .filter(\.$buyerID == buyerID)
             .filter(\.$idempotencyKey == key)
             .with(\.$items)
+            .with(\.$fulfillments)
             .first()
     }
 
     private func loadOrder(_ id: UUID) async throws -> Order? {
-        try await Order.query(on: db).filter(\.$id == id).with(\.$items).first()
+        try await Order.query(on: db).filter(\.$id == id).with(\.$items).with(\.$fulfillments).first()
     }
 }

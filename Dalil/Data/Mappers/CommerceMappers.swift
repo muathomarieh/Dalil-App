@@ -178,6 +178,7 @@ nonisolated extension OrderDTO {
       currency: currency,
       status: OrderStatus(rawValue: status) ?? .pendingPayment,
       shippingAddress: shippingAddress?.toDomain(),
+      refundPendingMinor: refundPendingMinor,
       createdAt: createdAt,
       updatedAt: updatedAt
     )
@@ -201,11 +202,12 @@ nonisolated extension SellerOrderDTO {
     SellerOrder(
       id: id,
       orderId: orderId,
-      buyer: buyer.toDomain(),
+      buyer: buyer?.toDomain(),
       items: items.map { $0.toDomain() },
       subtotalMinor: subtotalMinor,
       currency: currency,
       status: OrderStatus(rawValue: status) ?? .pendingPayment,
+      refundStatus: RefundStatus(rawValue: refundStatus) ?? .none,
       shippingAddress: shippingAddress?.toDomain(),
       trackingNumber: trackingNumber,
       createdAt: createdAt,

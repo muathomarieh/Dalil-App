@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Synchronization
 import Testing
 @testable import Dalil
 
@@ -183,6 +184,124 @@ struct AuthAndUserServiceTests {
     var states = auth.authStateChanges.makeAsyncIterator()
     let restored = await states.next()
     #expect(restored??.user.displayName == "Sara")
+  }
+}
+
+/// Launching without (or with a flaky) connection must never look signed out.
+@MainActor
+struct APIAuthSessionRestoreTests {
+
+  private func makeAuth(
+    tokens: InMemoryTokenStore, cache: InMemorySessionUserCache,
+    retryDelay: @escaping @Sendable (Int) -> Duration = { _ in .milliseconds(20) },
+    handler: @escaping StubURLProtocol.Handler
+  ) -> APIAuthService {
+    let (session, baseURL) = StubURLProtocol.make(handler: handler)
+    let client = APIClient(baseURL: baseURL, tokenStore: tokens, session: session)
+    return APIAuthService(client: client, tokenStore: tokens, userRepository: APIUserRepository(client: client),
+                          userCache: cache, retryDelay: retryDelay)
+  }
+
+  private func waitUntil(_ condition: @escaping () -> Bool) async {
+    for _ in 0..<500 where !condition() {
+      try? await Task.sleep(for: .milliseconds(10))
+    }
+  }
+
+  @Test(.timeLimit(.minutes(1))) func offlineLaunchShowsCachedUserAndKeepsTokens() async throws {
+    let tokens = InMemoryTokenStore(tokens: Fixtures.tokens(access: "a1"))
+    let cache = InMemorySessionUserCache(user: SampleData.traveler)
+    let auth = makeAuth(tokens: tokens, cache: cache, retryDelay: { _ in .seconds(3600) }) { _ in .transportFailure() }
+
+    var states = auth.authStateChanges.makeAsyncIterator()
+    let first = await states.next()
+    #expect(first??.user.id == SampleData.traveler.id, "offline session from the cache, never nil")
+    #expect(tokens.load()?.accessToken == "a1")
+    #expect(cache.load() != nil)
+    #expect(auth.needsRestore)
+  }
+
+  @Test(.timeLimit(.minutes(1))) func failedRestoreRetriesWithBackoffWithoutSigningOut() async throws {
+    let online = Mutex(false)
+    let attempts = Counter()
+    let tokens = InMemoryTokenStore(tokens: Fixtures.tokens(access: "a1"))
+    let cache = InMemorySessionUserCache()
+    let auth = makeAuth(tokens: tokens, cache: cache) { request in
+      guard request.url?.path() == "/v1/me" else { return .json(404, "") }
+      attempts.increment()
+      if online.withLock({ $0 }) { return .json(200, Fixtures.user()) }
+      return attempts.count == 1 ? .transportFailure() : .json(503, #"{ "error": true, "code": "unavailable", "reason": "down" }"#)
+    }
+    let states = Mutex<[String?]>([])
+    let watcher = Task { for await session in auth.authStateChanges { states.withLock { $0.append(session?.user.displayName) } } }
+    defer { watcher.cancel() }
+
+    await waitUntil { attempts.count >= 2 }
+    #expect(auth.currentSession == nil, "still restoring")
+    #expect(states.withLock { $0 }.isEmpty, "nil is never broadcast")
+    #expect(tokens.load() != nil)
+
+    online.withLock { $0 = true }
+    await waitUntil { auth.currentSession != nil }
+    #expect(auth.currentSession?.user.displayName == "Sara")
+    #expect(cache.load()?.displayName == "Sara", "the confirmed /me is cached for the next offline launch")
+    #expect(states.withLock { $0 } == ["Sara"])
+    #expect(!auth.needsRestore)
+  }
+
+  @Test(.timeLimit(.minutes(1))) func becomingActiveRetriesImmediately() async throws {
+    let online = Mutex(false)
+    let attempts = Counter()
+    let tokens = InMemoryTokenStore(tokens: Fixtures.tokens(access: "a1"))
+    let auth = makeAuth(tokens: tokens, cache: InMemorySessionUserCache(), retryDelay: { _ in .seconds(3600) }) { _ in
+      attempts.increment()
+      return online.withLock { $0 } ? .json(200, Fixtures.user()) : .transportFailure(.timedOut)
+    }
+    await waitUntil { attempts.count >= 1 && auth.needsRestore }
+
+    online.withLock { $0 = true }
+    await auth.resumeSession()
+    #expect(auth.currentSession?.user.displayName == "Sara")
+
+    await auth.resumeSession() // restored: no further request
+    #expect(attempts.count == 2)
+  }
+
+  @Test(.timeLimit(.minutes(1))) func rejectedSessionSignsOutAndClearsTheCache() async throws {
+    let tokens = InMemoryTokenStore(tokens: Fixtures.tokens(access: "a1"))
+    let cache = InMemorySessionUserCache(user: SampleData.traveler)
+    let auth = makeAuth(tokens: tokens, cache: cache) { _ in
+      .json(401, #"{ "error": true, "code": "unauthorized", "reason": "revoked" }"#)
+    }
+
+    var states = auth.authStateChanges.makeAsyncIterator()
+    let first = await states.next()
+    #expect(first == .some(nil))
+    #expect(tokens.load() == nil)
+    #expect(cache.load() == nil)
+  }
+
+  @Test func signOutClearsTheCachedUser() async throws {
+    let tokens = InMemoryTokenStore()
+    let cache = InMemorySessionUserCache()
+    let auth = makeAuth(tokens: tokens, cache: cache) { request in
+      request.url?.path() == "/v1/auth/login" ? .json(200, Fixtures.authResponse(access: "a1", refresh: "r1")) : .json(204, "")
+    }
+    _ = try await auth.signInWithEmail(email: "sara@dalil.app", password: "password1")
+    #expect(cache.load()?.displayName == "Sara")
+    try await auth.signOut()
+    #expect(cache.load() == nil)
+  }
+
+  @Test func fileCacheRoundTripsAndClears() throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: "dalil-cache-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let cache = FileSessionUserCache(directory: directory)
+    #expect(cache.load() == nil)
+    cache.save(SampleData.traveler)
+    #expect(FileSessionUserCache(directory: directory).load() == SampleData.traveler)
+    cache.clear()
+    #expect(cache.load() == nil)
   }
 }
 

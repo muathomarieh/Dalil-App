@@ -25,6 +25,13 @@ protocol AuthServiceProtocol: Sendable {
   func signOut() async throws
   /// Permanently deletes the account and all owned data, then signs out (guideline 5.1.1(v)).
   func deleteAccount() async throws
+  /// Retries confirming a stored session that could not be loaded yet (offline launch). Called when the
+  /// app becomes active; a no-op when there is nothing to restore.
+  func resumeSession() async
+}
+
+extension AuthServiceProtocol {
+  func resumeSession() async {}
 }
 
 // MARK: - User Service Protocol

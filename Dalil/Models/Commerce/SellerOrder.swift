@@ -12,17 +12,24 @@ nonisolated struct SellerOrder: Identifiable, Hashable, Sendable {
   let id: String
   /// The buyer's `Order.id`; also the path parameter of `PATCH /me/seller/orders/:orderId`.
   let orderId: String
-  let buyer: UserSummary
+  /// `nil` once the buyer deleted their account.
+  let buyer: UserSummary?
   let items: [OrderItem]
   let subtotalMinor: Int
   let currency: String
   var status: OrderStatus
+  /// `required` after a paid slice was cancelled, until the payment provider refunds it.
+  var refundStatus: RefundStatus = .none
+  /// Only `city` + `country` remain once the buyer deleted their account.
   let shippingAddress: Address?
   var trackingNumber: String?
   let createdAt: Date
   var updatedAt: Date
 
   var subtotal: Money { Money(minorUnits: subtotalMinor, currency: currency) }
+  var buyerName: String { buyer?.displayName ?? "Deleted user" }
+  /// "Refund pending" / "Refunded", or `nil` when no refund is involved.
+  var refundLabel: String? { refundStatus == .none ? nil : refundStatus.title }
   var number: String { Order.number(for: orderId) }
   var itemCount: Int { items.reduce(0) { $0 + $1.quantity } }
   /// Needs the seller's attention (paid but not yet shipped/delivered).

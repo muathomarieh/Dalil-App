@@ -131,10 +131,13 @@ struct OrderDTO: Content {
     let currency: String
     let status: OrderStatus
     let shippingAddress: Address?
+    /// Money owed back to the buyer for cancelled paid slices that the provider has not refunded
+    /// yet (`refund_status = required`). `0` when nothing is pending.
+    let refundPendingMinor: Int64
     let createdAt: Date
     let updatedAt: Date
 
-    /// `order.items` must be eager-loaded.
+    /// `order.items` and `order.fulfillments` must be eager-loaded.
     init(_ order: Order) throws {
         let createdAt = order.createdAt ?? Date()
         self.id = try order.requireID().wire
@@ -147,6 +150,9 @@ struct OrderDTO: Content {
         self.currency = order.currency
         self.status = order.status
         self.shippingAddress = order.shippingAddress
+        self.refundPendingMinor = order.fulfillments
+            .filter { $0.refundStatus == .required }
+            .reduce(0) { $0 + $1.refundMinor }
         self.createdAt = createdAt
         self.updatedAt = order.updatedAt ?? createdAt
     }
@@ -157,11 +163,15 @@ struct OrderDTO: Content {
 struct SellerOrderDTO: Content {
     let id: String
     let orderId: String
-    let buyer: UserSummaryDTO
+    /// Omitted once the buyer deleted their account (the app shows "Deleted user").
+    let buyer: UserSummaryDTO?
     let items: [OrderItemDTO]
     let subtotalMinor: Int64
     let currency: String
     let status: OrderStatus
+    /// `none` | `required` (paid slice cancelled, money not returned yet) | `refunded`.
+    let refundStatus: RefundStatus
+    /// Redacted to `city` + `country` once the buyer deleted their account.
     let shippingAddress: Address?
     let trackingNumber: String?
     let createdAt: Date

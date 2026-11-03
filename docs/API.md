@@ -13,7 +13,7 @@
 | Dates | ISO-8601 with timezone, e.g. `2026-11-03T10:15:00Z`. |
 | Money | `priceMinor: Int` in the currency's minor unit + `currency: String` (ISO-4217). Default currency `JOD` (1 JOD = 1000 minor units). Never use floating point for money. |
 | Auth | `Authorization: Bearer <accessToken>` on every endpoint marked 🔒. |
-| Pagination | Request `?limit=20&cursor=<opaque>` (limit max 50). Response `Page<T>` = `{ "items": [T], "nextCursor": String? }`. `nextCursor == null` → last page. Keyset on `(createdAt desc, id desc)`. |
+| Pagination | Request `?limit=20&cursor=<opaque>` (limit max 50). Response `Page<T>` = `{ "items": [T], "nextCursor": String? }`. `nextCursor == null` → last page. Keyset on `(createdAt desc, id desc)`. The cursor carries the last row's sort-key **values** (not a pointer to the row), so edits to that row between pages never skip or repeat other rows. |
 | Optional fields | A `nil` value is **omitted** from responses (never sent as `null`), e.g. `UserSummary` without an avatar has no `avatarURL` key. Clients decode a missing key as `nil`. In PATCH bodies an absent key means "unchanged"; where clearing is allowed it is documented (`stock`/`placeId`/`city: null`). |
 | Errors | Non-2xx body: `{ "error": true, "code": String, "reason": String }`. `code` ∈ `bad_request`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `validation_failed`, `payment_failed`, `unavailable`, `internal`. `reason` is human-readable and safe to show. |
 | Status codes | 200 OK · 201 Created · 204 No Content · 400 · 401 (missing/expired token → client refreshes once) · 402 (`payment_failed`) · 403 · 404 · 409 · 422 · 500 · 503 (`unavailable`, retry later) |
@@ -39,7 +39,9 @@ AuthResponse = { accessToken: String, refreshToken: String, expiresIn: Int /*sec
 | POST | `/auth/refresh` | `{ refreshToken }` | 200 `AuthResponse` |
 | POST | `/auth/logout` | `{ refreshToken }` | 204 |
 
-Apple/Google: first sign-in creates the user (linking by **verified** email if a user already exists); `userType` defaults to `Traveler` and is ignored for existing users. Apple sends the name only on the first authorization, so the app passes `displayName` from `ASAuthorizationAppleIDCredential.fullName` (scopes `.fullName, .email`). Server config: `APPLE_BUNDLE_ID` = iOS bundle id (`com.eightbitbiss.Dalil`), `GOOGLE_CLIENT_ID` = iOS OAuth client id (same value as the app's `GOOGLE_CLIENT_ID` xcconfig). Invalid tokens → 401.
+Apple/Google: first sign-in creates the user (linking by **verified** email if a user already exists); `userType` defaults to `Traveler` and is ignored for existing users.
+- **Email verification.** An account's email counts as verified once Apple or Google vouched for it (`users.email_verified_at`). Email/password registrations are unverified — verification by emailed link is a **TODO** (not in v1).
+- **Claiming an unverified account.** When a verified Apple/Google email matches an account whose email is *not* verified, the provider has proven who owns the address (protection against pre-account hijacking). In one transaction the identity is linked, the email marked verified, the account's **password removed** and **every refresh token revoked**: whoever registered the address can no longer sign in with that password, and their refresh tokens get 401. The owner can set a password again once password reset exists (TODO). Linking to an already verified account behaves as before (sessions kept). Apple sends the name only on the first authorization, so the app passes `displayName` from `ASAuthorizationAppleIDCredential.fullName` (scopes `.fullName, .email`). Server config: `APPLE_BUNDLE_ID` = iOS bundle id (`com.eightbitbiss.Dalil`), `GOOGLE_CLIENT_ID` = iOS OAuth client id (same value as the app's `GOOGLE_CLIENT_ID` xcconfig). Invalid tokens → 401.
 
 ---
 
@@ -59,9 +61,11 @@ UserSummary = { id, displayName, avatarURL: String?, level: Int }
 |---|---|---|---|
 | GET | `/me` | — | `User` |
 | PATCH | `/me` | `{ displayName?, bio?, avatarURL?, settings? }` | `User` |
-| DELETE | `/me` | — | 204 — deletes account and all owned data (App Store guideline 5.1.1(v)) |
+| DELETE | `/me` | — | 204 — deletes account and all owned data (App Store guideline 5.1.1(v)); see below |
 | GET | `/users/:id` | — | `UserSummary` |
 | GET | `/me/achievements` | — | `[Achievement]` |
+
+`DELETE /me` runs in one transaction before the user row is removed: the user's own unpaid (`pendingPayment`) orders are cancelled and their stock restored; as a seller, every `paid` slice is cancelled with a refund (§7.3) and its stock restored (`shipped` / `delivered` slices are kept); the shipping address of the user's orders is redacted to `city` + `country`. Orders and slices are **kept** for the other party: a deleted buyer is omitted from `SellerOrder.buyer` (the app shows "Deleted user"), a deleted seller's lines keep their snapshot with `sellerId` omitted.
 
 ---
 
@@ -194,11 +198,17 @@ SellerSummary = { id, storeName, logoURL: String?, isVerified: Bool }
 | PATCH | `/me/seller/orders/:orderId` | `{ status: "shipped" \| "delivered" \| "cancelled", trackingNumber? }` | `SellerOrder` — 404 if the order has no slice of this seller; 409 for a disallowed transition; 422 for another `status` value |
 
 ```
+RefundStatus = "none" | "required" | "refunded"
 SellerOrder = { id /* the fulfillment (slice) id */, orderId /* the buyer's Order.id — the PATCH path parameter */,
-                buyer: UserSummary, items: [OrderItem] /* this seller's lines only */, subtotalMinor, currency, status: OrderStatus,
-                shippingAddress: Address?, trackingNumber: String?, createdAt, updatedAt }
+                buyer: UserSummary? /* omitted once the buyer deleted their account → show "Deleted user" */,
+                items: [OrderItem] /* this seller's lines only */, subtotalMinor, currency, status: OrderStatus,
+                refundStatus: RefundStatus,
+                shippingAddress: Address? /* after buyer deletion only city + country remain; fullName, phone, line1 are "" */,
+                trackingNumber: String?, createdAt, updatedAt }
 ```
-Each order has one slice per seller. Seller transitions (own slice only): `paid → shipped | delivered | cancelled`, `shipped → delivered`; cancelling restores that slice's stock; repeating the current status is idempotent (can attach a tracking number). Unpaid (`pendingPayment`) slices cannot be changed by sellers (409). The buyer's `Order.status` aggregates the slices: `cancelled` when all are, `delivered`/`shipped` when all live slices are, else `paid`.
+Each order has one slice per seller. Seller transitions (own slice only): `paid → shipped | delivered | cancelled`, `shipped → delivered`; cancelling restores that slice's stock; repeating the current status is idempotent (can attach a tracking number). Unpaid (`pendingPayment`) slices cannot be changed by sellers (409). The buyer's `Order.status` aggregates the slices: `refunded` when all are cancelled **and** refunded, `cancelled` when all are cancelled, `delivered`/`shipped` when all live slices are, else `paid`.
+
+**Refunds.** Cancelling a `paid` slice (by its seller, or by the seller deleting their account) sets `refundStatus: "required"` for the slice subtotal plus its shipping share (the flat per-seller fee when the slice has physical goods). The server then asks the payment provider to refund it and sets `"refunded"` once that succeeds: `mock` refunds immediately; `disabled` (or an order paid through another provider) leaves it `"required"` for manual handling. Repeating the `cancelled` PATCH retries a pending refund. The buyer sees the open amount as `Order.refundPendingMinor`; the app shows "Refund pending" / "Refunded".
 
 ### 7.4 Cart & Checkout (🔒) — physical & experience only
 ```
@@ -209,7 +219,9 @@ OrderStatus = "pendingPayment" | "paid" | "shipped" | "delivered" | "cancelled" 
 OrderItem = { productId: String?, title, imageURL: String?, unitPriceMinor, quantity, sellerId: String? }
             // snapshot at checkout; productId / sellerId are omitted once the product / seller is deleted
 Order    = { id, items: [OrderItem], subtotalMinor, shippingMinor, totalMinor, currency, status: OrderStatus,
-             shippingAddress: Address?, createdAt, updatedAt }
+             shippingAddress: Address?,
+             refundPendingMinor: Int /* sum of cancelled paid slices not refunded yet (§7.3); 0 when none — always present */,
+             createdAt, updatedAt }
 Payment  = { provider: String, status: "requiresAction" | "succeeded" | "failed", clientSecret: String?, redirectURL: String? }
 ```
 
@@ -222,11 +234,12 @@ Payment  = { provider: String, status: "requiresAction" | "succeeded" | "failed"
 | GET | `/me/orders` | `limit`, `cursor` | `Page<Order>` |
 | GET | `/me/orders/:id` | — | `Order` |
 | POST | `/me/orders/:id/confirm-payment` | `{ providerReference?: String }` | `Order` — dev `mock` provider marks it `paid` (`providerReference: "fail"` simulates a decline); real providers confirm via webhook. Idempotent for paid orders |
-| POST | `/webhooks/payments/:provider` | provider payload | 200 `{ received: true, duplicate: Bool }` — signature verified on the raw body (401 otherwise); redeliveries are no-ops; 404 for an unknown or disabled provider |
+| POST | `/webhooks/payments/:provider` | provider payload | 200 `{ received: true, duplicate: Bool }` — signature verified on the raw body (401 otherwise); redeliveries are no-ops; 404 for an unknown or disabled provider; **409 `conflict`** when the event's order cannot be resolved yet (nothing is recorded, so the provider's retry is applied later) |
 
 - **Shipping**: a flat fee per seller whose slice contains physical goods — 2.500 JOD / 3.50 USD / 3.50 EUR; experiences never ship. `totalMinor = subtotalMinor + shippingMinor`.
 - **Checkout errors**: 422 empty cart, inactive / digital product, over stock, mixed currencies, missing or invalid address; 503 `unavailable` while checkout is disabled.
 - **Payment errors**: 402 `payment_failed` — declined (the order becomes `cancelled`, stock restored) or no active payment for the order (retry `POST /me/orders` with the same `idempotencyKey`); 409 `conflict` — the order is `cancelled`/`refunded` (e.g. expired) and can no longer be paid; 503 `unavailable` while checkout is disabled.
+- **Webhook → order**: providers receive our order id as metadata / merchant reference when the payment is created; webhooks resolve the order by that id first, then by the stored payment reference (written by the same statement that records the created payment). An event that matches neither answers 409 instead of being swallowed.
 - **Expiry**: an order still `pendingPayment` 30 minutes after checkout (`ORDER_PAYMENT_TIMEOUT_MINUTES`) is cancelled by the server and its stock restored.
 
 Payment provider is pluggable on the server (`PAYMENT_PROVIDER` = `disabled` \| `mock` \| `tap` \| `hyperpay` \| `stripe`). v1 ships `mock` (development/test only) and `disabled` — the **production default** until a real gateway exists: the server boots, browse / cart / seller hub / StoreKit entitlements work, `POST /me/orders` and `confirm-payment` answer 503 `unavailable` ("Checkout is not available yet…"), webhooks 404, and `GET /store/config` reports `checkoutEnabled: false`. Adding a real provider is a single new file.

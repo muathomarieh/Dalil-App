@@ -12,10 +12,12 @@ final class OrderService: OrderServiceProtocol {
 
   // MARK: - Dependencies
   private let repository: OrderRepositoryProtocol
+  private let cart: CartRepositoryProtocol
 
   // MARK: - Init
-  init(repository: OrderRepositoryProtocol) {
+  init(repository: OrderRepositoryProtocol, cart: CartRepositoryProtocol) {
     self.repository = repository
+    self.cart = cart
   }
 
   // MARK: - Validation
@@ -70,9 +72,28 @@ final class OrderService: OrderServiceProtocol {
       do {
         return try await repository.confirmPayment(orderId: result.order.id, providerReference: nil)
       } catch DataError.conflict {
-        throw CommerceError.invalid(reason: "This order was cancelled, so it can't be paid. Your bag is still saved.")
+        /// The order expired or was cancelled. Checkout emptied the bag, so put its items back.
+        let restored = await restoreToCart(result.order)
+        throw CommerceError.invalid(reason: restored > 0
+          ? "This order expired. We've put the available items back in your bag."
+          : "This order expired, and its items are no longer available.")
       }
     }
+  }
+
+  /// Best effort: adds each line of `order` back on top of the current bag, skipping items that are
+  /// gone, inactive, sold out or otherwise refused. Returns how many lines were restored.
+  private func restoreToCart(_ order: Order) async -> Int {
+    var current = (try? await cart.cart()) ?? .empty
+    var restored = 0
+    for item in order.items {
+      guard let productId = item.productId else { continue }
+      let quantity = current.quantity(of: productId) + item.quantity
+      guard let updated = try? await cart.setQuantity(quantity, productId: productId) else { continue }
+      current = updated
+      restored += 1
+    }
+    return restored
   }
 
   // MARK: - History

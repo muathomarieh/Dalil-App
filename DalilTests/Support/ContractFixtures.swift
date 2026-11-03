@@ -1614,6 +1614,7 @@ nonisolated enum ContractFixtures {
   "totalMinor": 20500,
   "updatedAt": "2026-11-03T15:56:58Z",
   "shippingMinor": 2500,
+  "refundPendingMinor": 0,
   "items": [
    {
     "sellerId": "67466ebe-62e7-4589-9a5c-1b66c3b6836a",
@@ -1646,6 +1647,7 @@ nonisolated enum ContractFixtures {
  "totalMinor": 20500,
  "updatedAt": "2026-11-03T15:56:58Z",
  "shippingMinor": 2500,
+ "refundPendingMinor": 0,
  "items": [
   {
    "unitPriceMinor": 18000,
@@ -1690,6 +1692,7 @@ nonisolated enum ContractFixtures {
    ],
    "id": "55b518d5-1756-40af-b240-f443bf4c14f5",
    "shippingMinor": 2500,
+   "refundPendingMinor": 0,
    "currency": "JOD",
    "subtotalMinor": 18000,
    "status": "paid",
@@ -1750,6 +1753,7 @@ nonisolated enum ContractFixtures {
    ],
    "id": "7dd02541-372d-49b2-b4de-2f20f88c0827",
    "status": "shipped",
+   "refundStatus": "none",
    "currency": "JOD",
    "orderId": "d5ffe107-433d-4c08-aaa1-75437dde0010",
    "buyer": {

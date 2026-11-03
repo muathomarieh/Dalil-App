@@ -85,6 +85,11 @@ final class AppViewModel {
     await loadAchievements()
   }
 
+  /// The scene became active: retry a session that could not be confirmed yet (e.g. launched offline).
+  func sceneDidBecomeActive() async {
+    await authService.resumeSession()
+  }
+
   func signOut() {
     Task {
       do {

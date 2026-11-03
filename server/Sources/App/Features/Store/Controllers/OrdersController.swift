@@ -27,6 +27,7 @@ struct OrdersController: RouteCollection {
         let result = try await Order.query(on: req.db)
             .filter(\.$buyerID == (try req.principal.userID))
             .with(\.$items)
+            .with(\.$fulfillments)
             .paginate(try req.pageRequest())
         return Page(items: try result.items.map(OrderDTO.init), nextCursor: result.nextCursor)
     }
@@ -75,6 +76,7 @@ struct OrdersController: RouteCollection {
             .filter(\.$id == id)
             .filter(\.$buyerID == (try req.principal.userID))
             .with(\.$items)
+            .with(\.$fulfillments)
             .first()
         else {
             throw APIError.notFound("Order not found.")

@@ -22,6 +22,16 @@ enum PaymentConfirmation: Sendable, Equatable {
     case failed(reason: String)
 }
 
+/// Result of `PaymentProvider.refund`.
+enum RefundOutcome: Sendable, Equatable {
+    /// The money is back with the buyer (or irrevocably on its way): the slice becomes `refunded`.
+    case refunded
+    /// Accepted by the provider but not final yet; stays `required` until confirmed.
+    case pending
+    /// The provider cannot refund (e.g. `disabled`): stays `required` for manual handling.
+    case unsupported
+}
+
 /// A verified, provider-neutral webhook event.
 struct PaymentWebhookEvent: Sendable {
     enum Outcome: Sendable, Equatable {
@@ -34,6 +44,9 @@ struct PaymentWebhookEvent: Sendable {
     /// Provider's unique event id — the idempotency key for redeliveries.
     let id: String
     let type: String
+    /// Our order id, when the provider echoes it back (metadata / merchant reference). Resolved
+    /// first, so an event can be applied even before `orders.payment_reference` is stored.
+    let orderID: UUID?
     let paymentReference: String?
     let outcome: Outcome
     /// Raw JSON body, logged in `payment_events.payload`.
@@ -51,6 +64,8 @@ protocol PaymentProvider: Sendable {
 
     /// Creates the provider-side payment. Must be idempotent per `intent.orderID`
     /// (pass it as the provider's idempotency key) because checkout retries may call it again.
+    /// Also attach `intent.orderID` as metadata / merchant reference so webhooks can carry it back
+    /// (`PaymentWebhookEvent.orderID`): the event may arrive before the returned reference is stored.
     func createPayment(for intent: PaymentIntent) async throws -> ProviderPayment
 
     /// The wire `Payment` for an existing order (idempotent checkout replays, order polling).
@@ -63,6 +78,10 @@ protocol PaymentProvider: Sendable {
     /// Verifies the webhook signature against the **raw** body and parses the event.
     /// Throws `APIError.unauthorized` for a bad signature.
     func parseWebhook(_ request: Request) async throws -> PaymentWebhookEvent
+
+    /// Returns `amountMinor` (in `order.currency`) of a paid order to the buyer — one cancelled
+    /// slice at a time. Called after the cancellation committed, at most once per slice.
+    func refund(order: Order, amountMinor: Int64) async throws -> RefundOutcome
 }
 
 extension PaymentProvider {
@@ -81,6 +100,7 @@ struct DisabledPaymentProvider: PaymentProvider {
     func payment(reference: String, orderStatus: OrderStatus) async throws -> PaymentDTO { throw PaymentProviders.checkoutUnavailable }
     func confirm(reference: String, providerReference: String?) async throws -> PaymentConfirmation { throw PaymentProviders.checkoutUnavailable }
     func parseWebhook(_ request: Request) async throws -> PaymentWebhookEvent { throw APIError.notFound("Unknown payment provider.") }
+    func refund(order: Order, amountMinor: Int64) async throws -> RefundOutcome { .unsupported }
 }
 
 enum PaymentProviders {

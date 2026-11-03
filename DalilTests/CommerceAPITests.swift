@@ -150,7 +150,31 @@ struct CommerceAPITests {
       .updateOrder(orderId: "9b7e3d10-55c2-4a1f-8e6b-2c4d9f0a7b12", SellerOrderUpdate(status: .shipped, trackingNumber: "JO-1"))
     #expect(order.status == .shipped)
     #expect(order.shippingAddress == nil)
-    #expect(order.buyer.avatarURL == nil)
+    #expect(order.buyer?.avatarURL == nil)
+  }
+
+  @Test func sellerOrderOfADeletedBuyerDecodesWithRefundState() async throws {
+    let client = makeClient { _ in .json(200, #"{ "items": [\#(CommerceFixtures.orphanedSellerOrder)], "nextCursor": null }"#) }
+
+    let order = try #require(try await APISellerRepository(client: client).orders(status: nil, cursor: nil, limit: 20).items.first)
+    #expect(order.buyer == nil)
+    #expect(order.buyerName == "Deleted user")
+    #expect(order.refundStatus == .required)
+    #expect(order.refundLabel == "Refund pending")
+    #expect(order.shippingAddress?.singleLine == "Amman, JO")
+  }
+
+  @Test func orderExposesPendingRefund() throws {
+    let json = CommerceFixtures.order.replacingOccurrences(of: #""refundPendingMinor": 0"#, with: #""refundPendingMinor": 12500"#)
+    let order = try JSONCoding.makeDecoder().decode(OrderDTO.self, from: Data(json.utf8)).toDomain()
+    #expect(order.refundPendingMinor == 12_500)
+    #expect(order.refundPending == Money(minorUnits: 12_500, currency: "JOD"))
+    #expect(order.refundLabel == "Refund pending")
+
+    var refunded = order
+    refunded.refundPendingMinor = 0
+    refunded.status = .refunded
+    #expect(refunded.refundLabel == "Refunded")
   }
 
   @MainActor @Test func missingSellerProfileIsNilNotAnError() async throws {

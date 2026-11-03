@@ -61,7 +61,10 @@ final class AppContainer {
   static func live(config: AppConfig) -> AppContainer {
     let googleSignIn = GoogleSignInClient(clientID: config.googleClientID)
     guard let baseURL = config.apiBaseURL else { return inMemory(googleSignIn: googleSignIn) }
-    return api(baseURL: baseURL, tokenStore: KeychainTokenStore(), appStore: StoreKitClient(), googleSignIn: googleSignIn)
+    return api(
+      baseURL: baseURL, tokenStore: KeychainTokenStore(), userCache: FileSessionUserCache(),
+      appStore: StoreKitClient(), googleSignIn: googleSignIn
+    )
   }
 
   /// Everything backed by our server at `baseURL` — `live()` with the Keychain, integration tests with
@@ -69,6 +72,7 @@ final class AppContainer {
   static func api(
     baseURL: URL,
     tokenStore: any TokenStore,
+    userCache: any SessionUserCache = InMemorySessionUserCache(),
     session: URLSession = .shared,
     appStore: AppStoreClientProtocol,
     googleSignIn: GoogleSignInProviding = UnavailableGoogleSignIn()
@@ -78,7 +82,7 @@ final class AppContainer {
     let uploadRepository = APIUploadRepository(client: client)
 
     return AppContainer(
-      authService: APIAuthService(client: client, tokenStore: tokenStore, userRepository: userRepository),
+      authService: APIAuthService(client: client, tokenStore: tokenStore, userRepository: userRepository, userCache: userCache),
       userService: UserService(repository: userRepository, uploads: uploadRepository),
       placeService: PlaceService(repository: APIPlaceRepository(client: client)),
       postService: PostService(repository: APIPostRepository(client: client), uploads: uploadRepository),

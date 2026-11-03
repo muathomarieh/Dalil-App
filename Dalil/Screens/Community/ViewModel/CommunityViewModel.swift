@@ -34,6 +34,10 @@ final class CommunityViewModel {
 
   // MARK: - Private Properties
   private var nextCursor: String?
+  /// Bumped by every `refresh()`. A response (first page or next page) is applied only if no newer
+  /// refresh started meanwhile, so a slow answer for an old category or search never overwrites the
+  /// list the user is looking at now.
+  private var generation = 0
   /// Posts with a like request in flight; further taps are ignored until it settles.
   private var pendingLikes: Set<String> = []
 
@@ -45,24 +49,30 @@ final class CommunityViewModel {
   // MARK: - Load
 
   /// Reloads the first page for the selected category. Keeps current posts visible while loading.
+  /// Only the latest call's response is applied.
   func refresh() async {
+    generation += 1
+    let generation = generation
+    let filter = filter
     isLoading = true
     loadError = nil
     do {
-      let filter = filter
       let page = try await postService.getPosts(filter, cursor: nil)
+      guard generation == self.generation else { return }
       posts = page.items
       nextCursor = page.nextCursor
       activeQuery = filter.query ?? ""
     } catch is CancellationError {
-      // The view went away; keep what we have.
+      // The view went away or a newer search replaced this one; keep what we have.
     } catch {
+      guard generation == self.generation else { return }
       if posts.isEmpty {
         loadError = error.localizedDescription
       } else {
         errorMessage = error.localizedDescription
       }
     }
+    guard generation == self.generation else { return }
     isLoading = false
   }
 
@@ -94,19 +104,23 @@ final class CommunityViewModel {
     await loadMore()
   }
 
+  /// The page is dropped if a refresh (new category / search) started while it was loading.
   func loadMore() async {
     guard let cursor = nextCursor, !isLoadingMore, !isLoading else { return }
+    let generation = generation
     isLoadingMore = true
+    defer { isLoadingMore = false }
     do {
       let page = try await postService.getPosts(filter, cursor: cursor)
+      guard generation == self.generation else { return }
       let known = Set(posts.map(\.id))
       posts.append(contentsOf: page.items.filter { !known.contains($0.id) })
       nextCursor = page.nextCursor
     } catch is CancellationError {
     } catch {
+      guard generation == self.generation else { return }
       errorMessage = error.localizedDescription
     }
-    isLoadingMore = false
   }
 
   // MARK: - Actions

@@ -23,7 +23,12 @@ struct OrderCard: View {
             .foregroundStyle(Color.textSecondary)
         }
         Spacer(minLength: 8)
-        OrderStatusPill(status: order.status)
+        VStack(alignment: .trailing, spacing: 6) {
+          OrderStatusPill(status: order.status)
+          if order.refundPendingMinor > 0 {
+            RefundLabel(title: RefundStatus.required.title, isSettled: false)
+          }
+        }
       }
 
       HStack(spacing: -12) {

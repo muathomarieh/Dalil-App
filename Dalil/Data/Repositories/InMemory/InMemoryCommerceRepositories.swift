@@ -184,6 +184,8 @@ final class InMemorySellerRepository: SellerRepositoryProtocol {
     }
     if update.status == .cancelled {
       restock(order.items)
+      /// Like the dev `mock` provider: a cancelled paid slice is refunded immediately.
+      if order.status == .paid { order.refundStatus = .refunded }
     }
     order.status = update.status
     if let tracking = update.trackingNumber?.trimmingCharacters(in: .whitespacesAndNewlines), !tracking.isEmpty {
@@ -370,6 +372,8 @@ final class InMemoryOrderRepository: OrderRepositoryProtocol {
     let user = try store.requireUser()
     guard let index = store.orders.firstIndex(where: { $0.order.id == orderId }) else { throw DataError.notFound }
     guard store.orders[index].buyerId == user.id else { throw DataError.forbidden }
+    /// Like the server: a cancelled (e.g. expired) or refunded order can no longer be paid.
+    guard !store.orders[index].order.status.isCancelledOrRefunded else { throw DataError.conflict }
 
     if store.orders[index].order.status == .pendingPayment {
       store.orders[index].order.status = .paid

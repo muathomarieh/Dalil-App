@@ -39,6 +39,12 @@ struct AuthService: Sendable {
 
     /// Apple / Google sign-in. Resolution order: existing identity → user with the same
     /// *verified* email (identity gets linked) → new user.
+    ///
+    /// Linking to an email/password account whose email was never verified means the provider has
+    /// just proven who owns the address, and it was not necessarily whoever registered it
+    /// (pre-account hijacking). In the same transaction the identity is linked, the email marked
+    /// verified, the password removed and every refresh-token family of that user revoked, so the
+    /// registrant's password and sessions stop working.
     func socialSignIn(
         provider: IdentityProvider,
         token: String,
@@ -54,7 +60,12 @@ struct AuthService: Sendable {
                 .filter(\.$providerSubject == identity.subject)
                 .with(\.$user)
                 .first() {
-                return linked.user
+                let user = linked.user
+                if identity.emailVerified, let email, email == user.email, user.emailVerifiedAt == nil {
+                    user.emailVerifiedAt = Date()
+                    try await user.save(on: db)
+                }
+                return user
             }
 
             guard let email, !email.isEmpty else {
@@ -66,11 +77,19 @@ struct AuthService: Sendable {
                 guard identity.emailVerified else {
                     throw APIError.conflict("An account with this email already exists; sign in with your password to link it.")
                 }
+                if existing.emailVerifiedAt == nil {
+                    // The provider proves ownership; whoever registered the address may not own it.
+                    existing.emailVerifiedAt = Date()
+                    existing.passwordHash = nil
+                    try await existing.save(on: db)
+                    try await req.refreshTokens.revokeAll(userID: try existing.requireID(), on: db)
+                }
                 user = existing
             } else {
                 let fallbackName = identity.name ?? String(email.prefix { $0 != "@" })
                 let name = displayName?.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty ?? fallbackName
                 user = User(email: email, passwordHash: nil, userType: userType ?? .traveler, displayName: String(name.prefix(50)))
+                user.emailVerifiedAt = identity.emailVerified ? Date() : nil
                 try await user.create(on: db)
             }
 

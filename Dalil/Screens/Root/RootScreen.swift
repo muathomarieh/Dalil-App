@@ -13,6 +13,7 @@ struct RootScreen: View {
   let container: AppContainer
 
   // MARK: - Private Properties
+  @Environment(\.scenePhase) private var scenePhase
   @State private var appViewModel: AppViewModel
   @State private var isSignInPresented = false
 
@@ -67,6 +68,10 @@ struct RootScreen: View {
     }
     .onChange(of: appViewModel.isAuthenticated) { _, isAuthenticated in
       if isAuthenticated { isSignInPresented = false }
+    }
+    .onChange(of: scenePhase) { _, phase in
+      // Back from the background (or the network came back): finish an offline session restore.
+      if phase == .active { Task { await appViewModel.sceneDidBecomeActive() } }
     }
     // Follow the system while signed out; afterwards the user's saved theme wins.
     .preferredColorScheme(appViewModel.isAuthenticated ? (appViewModel.isDarkModeEnabled ? .dark : .light) : nil)

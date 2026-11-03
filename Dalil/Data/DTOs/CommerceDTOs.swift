@@ -168,6 +168,8 @@ nonisolated struct OrderDTO: Codable, Sendable {
   let currency: String
   let status: String
   let shippingAddress: AddressDTO?
+  /// Owed back for cancelled paid slices the provider has not refunded yet; `0` when nothing is pending.
+  let refundPendingMinor: Int
   let createdAt: Date
   let updatedAt: Date
 }
@@ -188,11 +190,15 @@ nonisolated struct CheckoutResponseDTO: Codable, Sendable {
 nonisolated struct SellerOrderDTO: Codable, Sendable {
   let id: String
   let orderId: String
-  let buyer: UserSummaryDTO
+  /// Omitted once the buyer deleted their account.
+  let buyer: UserSummaryDTO?
   let items: [OrderItemDTO]
   let subtotalMinor: Int
   let currency: String
   let status: String
+  /// `none` | `required` | `refunded`.
+  let refundStatus: String
+  /// Only `city` + `country` are left once the buyer deleted their account.
   let shippingAddress: AddressDTO?
   let trackingNumber: String?
   let createdAt: Date

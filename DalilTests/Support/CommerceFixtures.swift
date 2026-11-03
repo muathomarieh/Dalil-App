@@ -53,6 +53,7 @@ enum CommerceFixtures {
       { "title": "Deleted item", "unitPriceMinor": 1000, "quantity": 2 }
     ],
     "subtotalMinor": 40500, "shippingMinor": 2500, "totalMinor": 43000, "currency": "JOD", "status": "pendingPayment",
+    "refundPendingMinor": 0,
     "shippingAddress": { "fullName": "Sara", "phone": "+962790000000", "line1": "Rainbow St", "city": "Amman", "country": "JO" },
     "createdAt": "2026-11-03T10:15:00Z", "updatedAt": "2026-11-03T10:15:00Z"
   }
@@ -62,7 +63,17 @@ enum CommerceFixtures {
   {
     "id": "5e5e5e5e-0000-4000-8000-000000000003", "orderId": "9b7e3d10-55c2-4a1f-8e6b-2c4d9f0a7b12",
     "buyer": { "id": "8b1e6a52-0d0c-4a43-9a3f-1f6f0d6f2a10", "displayName": "Sara", "level": 4 },
-    "items": [], "subtotalMinor": 38500, "currency": "JOD", "status": "shipped", "trackingNumber": "JO-1",
+    "items": [], "subtotalMinor": 38500, "currency": "JOD", "status": "shipped", "refundStatus": "none", "trackingNumber": "JO-1",
+    "createdAt": "2026-11-03T10:15:00Z", "updatedAt": "2026-11-03T11:15:00Z"
+  }
+  """
+
+  /// A slice whose buyer deleted their account and whose seller cancelled it after payment.
+  static let orphanedSellerOrder = """
+  {
+    "id": "5e5e5e5e-0000-4000-8000-000000000004", "orderId": "9b7e3d10-55c2-4a1f-8e6b-2c4d9f0a7b12",
+    "items": [], "subtotalMinor": 38500, "currency": "JOD", "status": "cancelled", "refundStatus": "required",
+    "shippingAddress": { "fullName": "", "phone": "", "line1": "", "city": "Amman", "country": "JO" },
     "createdAt": "2026-11-03T10:15:00Z", "updatedAt": "2026-11-03T11:15:00Z"
   }
   """

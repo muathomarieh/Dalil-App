@@ -23,12 +23,17 @@ struct SellerOrderCard: View {
       HStack(alignment: .firstTextBaseline) {
         VStack(alignment: .leading, spacing: 2) {
           Text(order.number).font(.headline.monospaced())
-          Text("\(order.buyer.displayName) · \(order.createdAt.formatted(.relative(presentation: .named)))")
+          Text("\(order.buyerName) · \(order.createdAt.formatted(.relative(presentation: .named)))")
             .font(.caption)
             .foregroundStyle(Color.textSecondary)
         }
         Spacer(minLength: 8)
-        OrderStatusPill(status: order.status)
+        VStack(alignment: .trailing, spacing: 6) {
+          OrderStatusPill(status: order.status)
+          if let refund = order.refundLabel {
+            RefundLabel(title: refund, isSettled: order.refundStatus == .refunded)
+          }
+        }
       }
 
       VStack(spacing: 12) {
@@ -38,9 +43,14 @@ struct SellerOrderCard: View {
       if let address = order.shippingAddress {
         Label {
           VStack(alignment: .leading, spacing: 2) {
-            Text(address.fullName).font(.subheadline.weight(.semibold))
+            /// A deleted buyer's address keeps only city and country.
+            if !address.fullName.isEmpty {
+              Text(address.fullName).font(.subheadline.weight(.semibold))
+            }
             Text(address.singleLine).font(.caption).foregroundStyle(Color.textSecondary)
-            Text(address.phone).font(.caption).foregroundStyle(Color.textSecondary)
+            if !address.phone.isEmpty {
+              Text(address.phone).font(.caption).foregroundStyle(Color.textSecondary)
+            }
           }
         } icon: {
           Image(systemName: "shippingbox.fill").foregroundStyle(Color.accentBrand)

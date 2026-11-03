@@ -90,7 +90,7 @@ struct SigV4Presigner: Sendable {
             "AWS4-HMAC-SHA256",
             amzDate,
             scope,
-            Self.hex(SHA256.hash(data: Data(canonicalRequest.utf8))),
+            SHA256.hash(data: Data(canonicalRequest.utf8)).hexEncoded,
         ].joined(separator: "\n")
 
         let signingKey = [day, region, service, "aws4_request"].reduce(
@@ -98,7 +98,7 @@ struct SigV4Presigner: Sendable {
         ) { key, component in
             SymmetricKey(data: Data(HMAC<SHA256>.authenticationCode(for: Data(component.utf8), using: key)))
         }
-        let signature = Self.hex(HMAC<SHA256>.authenticationCode(for: Data(stringToSign.utf8), using: signingKey))
+        let signature = HMAC<SHA256>.authenticationCode(for: Data(stringToSign.utf8), using: signingKey).hexEncoded
         return "\(canonicalQuery)&X-Amz-Signature=\(signature)"
     }
 
@@ -115,9 +115,5 @@ struct SigV4Presigner: Sendable {
         let c = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
         let day = String(format: "%04d%02d%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
         return (day + String(format: "T%02d%02d%02dZ", c.hour ?? 0, c.minute ?? 0, c.second ?? 0), day)
-    }
-
-    private static func hex<S: Sequence>(_ bytes: S) -> String where S.Element == UInt8 {
-        bytes.map { String(format: "%02x", $0) }.joined()
     }
 }

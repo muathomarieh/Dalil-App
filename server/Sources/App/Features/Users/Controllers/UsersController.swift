@@ -43,12 +43,14 @@ struct UsersController: RouteCollection {
         return try UserDTO(user)
     }
 
-    /// Deletes the account. Owned rows (identities, refresh tokens, posts, likes,
-    /// achievements) are removed by `ON DELETE CASCADE` foreign keys in one statement.
+    /// Deletes the account: settles and redacts its orders, then removes the user row; owned rows
+    /// (identities, refresh tokens, posts, likes, achievements, cart, seller profile) cascade.
+    /// See `AccountDeletion`.
     @Sendable
     func delete(req: Request) async throws -> HTTPStatus {
         let user = try await req.currentUser()
-        try await user.delete(on: req.db)
+        try await AccountDeletion(db: req.db, provider: req.application.paymentProvider, logger: req.logger)
+            .delete(userID: try user.requireID())
         return .noContent
     }
 

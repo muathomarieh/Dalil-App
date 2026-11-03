@@ -5,6 +5,11 @@ import Vapor
 /// `POST /v1/webhooks/payments/:provider` — signature verified by the provider, then applied
 /// exactly once: the `payment_events` insert and the order transition share one transaction, so a
 /// redelivered event is a no-op and a failed apply rolls back and can be retried by the provider.
+///
+/// The order is resolved by the order id the provider echoes back (metadata) first, then by the
+/// payment reference. An event about a payment whose order cannot be resolved yet (e.g. delivered
+/// before checkout stored the reference) is **not** recorded: it answers 409 `conflict` so the
+/// provider redelivers it later, when it can be applied.
 struct PaymentWebhooksController: RouteCollection {
     func boot(routes: any RoutesBuilder) throws {
         routes.on(
@@ -28,12 +33,10 @@ struct PaymentWebhooksController: RouteCollection {
         let event = try await provider.parseWebhook(req)
 
         let duplicate = try await req.db.transaction { tx -> Bool in
-            var orderID: UUID?
-            if let reference = event.paymentReference {
-                orderID = try await Order.query(on: tx)
-                    .filter(\.$paymentProvider == provider.id)
-                    .filter(\.$paymentReference == reference)
-                    .first()?.id
+            let orderID = try await Self.resolveOrder(event, provider: provider.id, on: tx)
+            if orderID == nil, event.outcome != .ignored {
+                req.logger.warning("Payment event \(event.id) (\(event.type)) references unknown payment \(event.paymentReference ?? "-") / order \(event.orderID?.wire ?? "-"); asking the provider to retry.")
+                throw APIError.conflict("Unknown payment; retry later.")
             }
             let inserted = try await tx.sql.raw("""
                 INSERT INTO payment_events (id, provider, event_id, type, order_id, payload, received_at)
@@ -43,13 +46,8 @@ struct PaymentWebhooksController: RouteCollection {
                 RETURNING id
                 """).all()
             guard !inserted.isEmpty else { return true }
+            guard let orderID else { return false }
 
-            guard let orderID else {
-                if event.outcome != .ignored {
-                    req.logger.warning("Payment event \(event.id) references unknown payment \(event.paymentReference ?? "-")")
-                }
-                return false
-            }
             switch event.outcome {
             case .succeeded:
                 do {
@@ -66,5 +64,21 @@ struct PaymentWebhooksController: RouteCollection {
             return false
         }
         return Ack(received: true, duplicate: duplicate)
+    }
+
+    /// Order id from the event's metadata (must belong to this provider), else by payment reference.
+    private static func resolveOrder(_ event: PaymentWebhookEvent, provider: String, on db: any Database) async throws -> UUID? {
+        if let orderID = event.orderID,
+           let order = try await Order.query(on: db)
+               .filter(\.$id == orderID)
+               .filter(\.$paymentProvider == provider)
+               .first() {
+            return order.id
+        }
+        guard let reference = event.paymentReference else { return nil }
+        return try await Order.query(on: db)
+            .filter(\.$paymentProvider == provider)
+            .filter(\.$paymentReference == reference)
+            .first()?.id
     }
 }

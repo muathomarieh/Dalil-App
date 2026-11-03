@@ -47,6 +47,9 @@ final class User: Model, @unchecked Sendable {
     @Field(key: "email") var email: String
     /// `nil` for accounts that only sign in with Apple/Google.
     @OptionalField(key: "password_hash") var passwordHash: String?
+    /// When Apple / Google last vouched for `email`. `nil` for email/password registrations, whose
+    /// address is unproven (link-based verification is a TODO, see API.md §1).
+    @OptionalField(key: "email_verified_at") var emailVerifiedAt: Date?
     @Enum(key: "user_type") var userType: UserType
     @Enum(key: "role") var role: UserRole
     @Field(key: "display_name") var displayName: String

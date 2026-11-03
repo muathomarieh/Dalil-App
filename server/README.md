@@ -86,7 +86,7 @@ Sources/App
 
 Each feature is a `FeatureModule` exposing its migrations and routes; `Features.all` lists them in
 dependency order. The Store lives in `Features/Store/{Models,Migrations,DTOs,Controllers,Services,Payments,AppStore}`
-with migrations `2026_11_03_09x0_*`.
+with migrations `2026_11_03_09x0_*` and `2026_11_05_09x0_*` (orders survive account deletion, refunds).
 
 ## Implementation notes
 
@@ -95,6 +95,10 @@ with migrations `2026_11_03_09x0_*`.
   (`UPDATE … WHERE revoked_at IS NULL RETURNING`), reuse of a revoked token revokes the whole family.
   Apple / Google identity tokens are verified against their JWKS by vapor/jwt with `aud` =
   `APPLE_BUNDLE_ID` / `GOOGLE_CLIENT_ID`; accounts link by **verified** email only.
+  `users.email_verified_at` is set whenever Apple / Google vouch for the email. A verified social
+  email that matches an *unverified* (email/password) account claims it in one transaction: identity
+  linked, email verified, `password_hash` cleared and all of the user's refresh-token families revoked
+  (pre-account-hijacking defence). **TODO:** email verification by link and password reset.
 - **Likes** — `post_likes (user_id, post_id)` composite PK; `posts.likes_count` maintained by an
   `AFTER INSERT OR DELETE` trigger, so like/unlike are single idempotent statements.
 - **Search** — generated, GIN-indexed `places.search_vector` (`simple` config, weighted
@@ -108,8 +112,12 @@ with migrations `2026_11_03_09x0_*`.
   files served from `Storage/media` at `/media/<key>`. `s3` driver: SigV4 query-presigned PUT
   (path-style; works with R2/MinIO/AWS). Only URLs under `MEDIA_BASE_URL` are accepted for
   `avatarURL` / `imageURLs`.
-- **Account deletion** — `DELETE /v1/me` deletes the user row; every owned table references it with
-  `ON DELETE CASCADE`.
+- **Account deletion** — `DELETE /v1/me` (`AccountDeletion`) in one transaction: cancels the user's
+  `pendingPayment` orders (stock restored), cancels their `paid` seller slices with a refund (stock
+  restored), redacts the address of their orders to city + country, then deletes the user row. Owned
+  tables cascade; `orders.buyer_id` and `order_fulfillments.seller_id` are `ON DELETE SET NULL`
+  (migration `2026_11_05_0900`), so the other side keeps its order history. Refunds are settled with
+  the provider after commit.
 
 ## Store (API.md §7)
 
@@ -119,12 +127,15 @@ seller and no IAP id, `stock` only on physical, `price_minor > 0`) · `cart_item
 `orders` (unique `(buyer_id, idempotency_key)` and `(payment_provider, payment_reference)`, `total = subtotal + shipping`) ·
 `order_items` (snapshot of title / image / unit price / kind; `product_id`, `seller_id` `ON DELETE SET NULL`) ·
 `order_fulfillments` — **the `SellerOrder`**: one row per `(order, seller)` with that seller's subtotal,
-status and tracking number; `orders.status` is the buyer-facing aggregate · `payment_events`
+status, tracking number and refund (`refund_status` none | required | refunded, `refund_minor`);
+`orders.status` is the buyer-facing aggregate · `payment_events`
 (unique `(provider, event_id)`) · `entitlements` (unique `original_transaction_id`).
 
 **Browse.** Listings only show active products; `GET /products/:id` also returns inactive ones
 (`isActive: false`) so carts and order history can render them. Every `sort` has a stable keyset
-`(key, id)`; the cursor encodes the sort and the last key (reusing it with another sort → 400).
+`(key, id)`; the cursor encodes the sort and the last row's key **values** and the next page filters on
+those values (never re-reading the row, so a price / rating edit between pages can't skip or repeat
+rows; timestamps are bound exactly via `Keyset.timestamp`). Reusing a cursor with another sort → 400.
 `/store/home`: `featured` = non-digital by `rating × reviewCount`, `digital` by price, `experiences`
 newest, `souvenirs` = physical `souvenirs`+`crafts` newest, `topSellers` by `rating × reviewCount` (10 each).
 
@@ -143,8 +154,11 @@ if it fails the order stays `pendingPayment` and retrying with the same key crea
 
 **Order states.** `pendingPayment → paid` (payment), `pendingPayment → cancelled` (payment failed;
 stock restored). Seller, on their own slice: `paid → shipped | delivered | cancelled`,
-`shipped → delivered`; cancelling restores that slice's stock. The order becomes `cancelled` when all
-slices are, `delivered` / `shipped` when all live slices are, else `paid`. Every transition locks the
+`shipped → delivered`; cancelling restores that slice's stock and records a refund (`required`, slice
+subtotal + its shipping share), settled after commit via `PaymentProvider.refund` (`OrderRefunds`;
+`mock` refunds at once, `disabled` leaves it `required`). The order becomes `refunded` when all slices
+are cancelled and refunded, `cancelled` when all are cancelled, `delivered` / `shipped` when all live
+slices are, else `paid`. Every transition locks the
 order row first (order → fulfillment → products), so concurrent updates are serialized.
 
 **Seller stats.** `GET /me/seller/stats`: active / hidden listings, open slices (`paid`, `shipped`),
@@ -156,7 +170,7 @@ revenue of `paid`/`shipped`/`delivered` slices created this calendar month (UTC)
 `FOR UPDATE SKIP LOCKED`, so several instances never block each other or double-cancel, and an order
 being paid right now is skipped. Paying an expired order → 409.
 
-**Payments.** `PaymentProvider` protocol (`createPayment`, `payment`, `confirm`, `parseWebhook`);
+**Payments.** `PaymentProvider` protocol (`createPayment`, `payment`, `confirm`, `parseWebhook`, `refund`);
 a new provider is one file plus one line in `PaymentProviders.make`. `disabled` (the production
 default until a real gateway is integrated): checkout and `confirm-payment` → 503 `unavailable`, webhooks
 → 404, `GET /store/config` → `checkoutEnabled: false`; everything else in the Store works. Only `serve`
@@ -165,8 +179,11 @@ depend on payment config. `mock` (dev/test):
 `confirm-payment` marks the order paid (`providerReference: "fail"` simulates a decline → 402).
 Webhook `POST /v1/webhooks/payments/:provider`: the provider verifies the signature on the raw body
 (mock: header `X-Mock-Signature` = hex HMAC-SHA256 of the body with `PAYMENT_WEBHOOK_SECRET`; body
-`{"id","type":"payment.succeeded"|"payment.failed","reference"}`); the event row and its effect commit
-in one transaction, so redeliveries are no-ops (`{"received":true,"duplicate":true}`).
+`{"id","type":"payment.succeeded"|"payment.failed","reference"?,"orderId"?}` — `orderId` stands in for
+a real provider's metadata); the event row and its effect commit in one transaction, so redeliveries are
+no-ops (`{"received":true,"duplicate":true}`). The order is resolved by the event's order id first, then
+by payment reference; if neither matches yet (webhook raced the checkout's reference write), nothing is
+recorded and the answer is 409 so the provider retries.
 
 **StoreKit 2** (`POST /me/entitlements/apple`). Verified with Apple's
 [`app-store-server-library-swift`](https://github.com/apple/app-store-server-library-swift)

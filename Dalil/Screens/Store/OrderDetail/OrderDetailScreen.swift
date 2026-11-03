@@ -44,6 +44,9 @@ struct OrderDetailScreen: View {
           Text(order.status.title)
             .font(.storeDisplay(.title, weight: .bold))
             .accessibilityAddTraits(.isHeader)
+          if let refund = order.refundLabel {
+            RefundLabel(title: refund, isSettled: order.refundPendingMinor == 0)
+          }
         }
 
         OrderTimelineView(status: order.status, isDeliverable: order.shippingAddress != nil)
@@ -60,9 +63,13 @@ struct OrderDetailScreen: View {
         if let address = order.shippingAddress {
           card(title: "Delivery to") {
             VStack(alignment: .leading, spacing: 4) {
-              Text(address.fullName).font(.headline)
+              if !address.fullName.isEmpty {
+                Text(address.fullName).font(.headline)
+              }
               Text(address.singleLine).font(.subheadline).foregroundStyle(Color.textSecondary)
-              Text(address.phone).font(.subheadline).foregroundStyle(Color.textSecondary)
+              if !address.phone.isEmpty {
+                Text(address.phone).font(.subheadline).foregroundStyle(Color.textSecondary)
+              }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
           }
@@ -74,6 +81,9 @@ struct OrderDetailScreen: View {
             row("Delivery", order.shipping.isZero ? "None" : order.shipping.formatted())
             Divider()
             row("Total", order.total.formatted(), emphasized: true)
+            if order.refundPendingMinor > 0 {
+              row(RefundStatus.required.title, order.refundPending.formatted())
+            }
           }
         }
       }

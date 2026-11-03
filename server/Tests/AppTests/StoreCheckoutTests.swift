@@ -259,7 +259,8 @@ final class StoreCheckoutTests: AppTestCase {
         XCTAssertEqual(mine.orderId, order.id)
         XCTAssertEqual(mine.items.map(\.title), ["Ring"])
         XCTAssertEqual(mine.subtotalMinor, 10_000)
-        XCTAssertEqual(mine.buyer.displayName, "Buyer B")
+        XCTAssertEqual(mine.buyer?.displayName, "Buyer B")
+        XCTAssertEqual(mine.refundStatus, .none)
         XCTAssertEqual(mine.status, .pendingPayment)
         XCTAssertEqual(mine.shippingAddress?.city, "Amman")
 

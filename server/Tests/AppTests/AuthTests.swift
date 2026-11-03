@@ -115,6 +115,37 @@ final class AuthTests: AppTestCase {
         XCTAssertEqual(value10, 1)
     }
 
+    /// Pre-account hijacking: an attacker registers the victim's address with a password before the
+    /// victim ever signs in. The victim's verified Google sign-in claims the account and locks the attacker out.
+    func testVerifiedSocialSignInClaimsAccountRegisteredWithUnverifiedEmail() async throws {
+        let attacker = try await register(email: "victim@x.com", password: "attacker-pass")
+        let unverified = try await User.find(email: "victim@x.com", on: app.db)
+        XCTAssertNil(unverified?.emailVerifiedAt)
+
+        let victim = try await social("google", body: ["idToken": "google-victim|victim@x.com|true"])
+        XCTAssertEqual(victim.user.id, attacker.userID, "same account, now owned by the verified identity")
+
+        let claimed = try await User.find(email: "victim@x.com", on: app.db)
+        XCTAssertNotNil(claimed?.emailVerifiedAt)
+        XCTAssertNil(claimed?.passwordHash)
+        try await app.test(.POST, "v1/auth/login", beforeRequest: { req in
+            try req.content.encode(["email": "victim@x.com", "password": "attacker-pass"])
+        }, afterResponse: { res async in
+            self.assertError(res, .unauthorized, "unauthorized")
+        })
+        _ = try await refresh(attacker.auth.refreshToken, expect: .unauthorized)
+        _ = try await refresh(victim.refreshToken, expect: .ok)
+    }
+
+    func testLinkingToAVerifiedAccountKeepsItsSessions() async throws {
+        let apple = try await social("apple", body: ["identityToken": "apple-sub-7|both@x.com|true"])
+        let google = try await social("google", body: ["idToken": "google-sub-7|both@x.com|true"])
+        XCTAssertEqual(google.user.id, apple.user.id)
+        _ = try await refresh(apple.refreshToken, expect: .ok)
+        let identities = try await AuthIdentity.query(on: app.db).count()
+        XCTAssertEqual(identities, 2)
+    }
+
     func testSocialSignInRefusesToLinkUnverifiedEmail() async throws {
         try await register(email: "victim@example.com")
         try await app.test(.POST, "v1/auth/google", beforeRequest: { req in

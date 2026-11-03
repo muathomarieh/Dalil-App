@@ -61,6 +61,14 @@ struct RefreshTokenService: Sendable {
         try await revokeFamily(token.familyID)
     }
 
+    /// Revokes every session of a user (all families), e.g. when the account changes hands.
+    func revokeAll(userID: UUID, on db: (any Database)? = nil) async throws {
+        try await (db ?? database).sql.raw("""
+            UPDATE refresh_tokens SET revoked_at = now()
+            WHERE user_id = \(bind: userID) AND revoked_at IS NULL
+            """).run()
+    }
+
     private func revokeFamily(_ familyID: UUID) async throws {
         try await database.sql.raw("""
             UPDATE refresh_tokens SET revoked_at = now()
@@ -79,13 +87,7 @@ struct RefreshTokenService: Sendable {
     }
 
     static func hash(_ raw: String) -> String {
-        SHA256.hash(data: Data(raw.utf8)).hexEncodedString()
-    }
-}
-
-extension Digest {
-    func hexEncodedString() -> String {
-        map { String(format: "%02x", $0) }.joined()
+        SHA256.hash(data: Data(raw.utf8)).hexEncoded
     }
 }
 

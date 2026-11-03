@@ -10,6 +10,12 @@ struct Address: Content, Equatable {
     var city: String
     var country: String
     var postalCode: String?
+
+    /// What an order keeps after its buyer deleted their account: only `city` and `country`;
+    /// `fullName`, `phone`, `line1` become empty strings, `line2` / `postalCode` are dropped.
+    var redacted: Address {
+        Address(fullName: "", phone: "", line1: "", line2: nil, city: city, country: country, postalCode: nil)
+    }
 }
 
 /// A buyer's checkout. Money columns are snapshots taken inside the checkout transaction.
@@ -17,7 +23,8 @@ final class Order: Model, KeysetPaginatable, @unchecked Sendable {
     static let schema = "orders"
 
     @ID(key: .id) var id: UUID?
-    @Field(key: "buyer_id") var buyerID: UUID
+    /// `nil` once the buyer deleted their account (the order stays for the sellers, address redacted).
+    @OptionalField(key: "buyer_id") var buyerID: UUID?
     /// Aggregate of the per-seller fulfillments once paid (see `OrderStateMachine.aggregate`).
     @Enum(key: "status") var status: OrderStatus
     @Field(key: "subtotal_minor") var subtotalMinor: Int64
@@ -30,6 +37,7 @@ final class Order: Model, KeysetPaginatable, @unchecked Sendable {
     @OptionalField(key: "payment_reference") var paymentReference: String?
     @OptionalField(key: "paid_at") var paidAt: Date?
     @Children(for: \.$order) var items: [OrderItem]
+    @Children(for: \.$order) var fulfillments: [OrderFulfillment]
     @Timestamp(key: "created_at", on: .create) var createdAt: Date?
     @Timestamp(key: "updated_at", on: .update) var updatedAt: Date?
 
@@ -63,11 +71,16 @@ final class OrderFulfillment: Model, KeysetPaginatable, @unchecked Sendable {
 
     @ID(key: .id) var id: UUID?
     @Parent(key: "order_id") var order: Order
-    @Field(key: "seller_id") var sellerID: UUID
+    /// `nil` once the seller deleted their account.
+    @OptionalField(key: "seller_id") var sellerID: UUID?
     @Enum(key: "status") var status: OrderStatus
     @Field(key: "subtotal_minor") var subtotalMinor: Int64
     @Field(key: "currency") var currency: String
     @OptionalField(key: "tracking_number") var trackingNumber: String?
+    /// `required` after a paid slice is cancelled, `refunded` once the provider returned the money.
+    @Enum(key: "refund_status") var refundStatus: RefundStatus
+    /// What is (to be) refunded: slice subtotal + its shipping share. `0` while `refundStatus == .none`.
+    @Field(key: "refund_minor") var refundMinor: Int64
     @Timestamp(key: "created_at", on: .create) var createdAt: Date?
     @Timestamp(key: "updated_at", on: .update) var updatedAt: Date?
 

@@ -97,6 +97,8 @@ final class CheckoutViewModel {
       try? await cartService.refresh()
     } catch {
       errorMessage = error.localizedDescription
+      /// An expired order puts its items back in the bag; keep the badge in step.
+      try? await cartService.refresh()
     }
   }
 }

@@ -76,7 +76,7 @@ struct LiveServerIntegrationTests {
     #expect(!home.featured.isEmpty && !home.souvenirs.isEmpty && !home.topSellers.isEmpty)
     let sellerId = LiveServer.demoSellerId
     let listing = try await store.store.browse(ProductQuery(kind: .physical, sellerId: sellerId), cursor: nil)
-    let product = try #require(listing.items.first { ($0.stock ?? 1) > 0 }, "demo seller has a physical item in stock")
+    let product = try #require(listing.items.first { ($0.stock ?? 2) >= 2 }, "demo seller has a physical item with 2+ in stock")
 
     try await store.cart.refresh()
     try await store.cart.add(product, quantity: 1)
@@ -87,6 +87,12 @@ struct LiveServerIntegrationTests {
     #expect(checkout.order.shippingMinor == 2_500)
     let paid = try await store.orders.completePayment(for: checkout)
     #expect(paid.status == .paid)
+    #expect(paid.refundPendingMinor == 0)
+    // A second paid order, which the seller will cancel (→ refund).
+    store.cart.reset()
+    try await store.cart.add(product, quantity: 1)
+    let second = try await store.orders.placeOrder(cart: store.cart.cart, shippingAddress: address, idempotencyKey: UUID().uuidString)
+    let toRefund = try await store.orders.completePayment(for: second)
     store.cart.reset()
 
     // Seller (business@dalil.dev) sees the order, ships it, stats reflect it
@@ -95,10 +101,14 @@ struct LiveServerIntegrationTests {
     #expect(seller.userType == .Business)
     let sellerOrders = try await store.seller.orders(status: .paid, cursor: nil)
     let slice = try #require(sellerOrders.items.first { $0.orderId == paid.id })
-    #expect(slice.buyer.id == registered.id)
+    #expect(slice.buyer?.id == registered.id)
     #expect(slice.items.map(\.productId) == [product.id])
     let shipped = try await store.seller.updateOrder(slice, to: .shipped, trackingNumber: "IT-\(tag)")
     #expect(shipped.status == .shipped)
+    let refundSlice = try #require(try await store.seller.orders(status: .paid, cursor: nil).items.first { $0.orderId == toRefund.id })
+    let cancelled = try await store.seller.updateOrder(refundSlice, to: .cancelled, trackingNumber: nil)
+    #expect(cancelled.status == .cancelled)
+    #expect(cancelled.refundStatus == .refunded, "the mock provider refunds at once")
     let stats = try await store.seller.stats()
     #expect(stats.openOrders >= 1)
     #expect(stats.revenueThisMonth.minorUnits >= product.priceMinor)
@@ -108,10 +118,23 @@ struct LiveServerIntegrationTests {
     _ = try await auth.signInWithEmail(email: email, password: password)
     let order = try await store.orders.order(id: paid.id)
     #expect(order.status == .shipped)
+    let refunded = try await store.orders.order(id: toRefund.id)
+    #expect(refunded.status == .refunded)
+    #expect(refunded.refundPendingMinor == 0)
     try await auth.deleteAccount()
     await #expect(throws: AuthError.invalidCredentials) {
       try await auth.signInWithEmail(email: email, password: password)
     }
+
+    // The seller keeps the order, without the deleted buyer's personal data.
+    _ = try await auth.signInWithEmail(email: "business@dalil.dev", password: "DalilDemo123!")
+    let kept = try #require(try await store.seller.orders(status: .shipped, cursor: nil).items.first { $0.orderId == paid.id })
+    #expect(kept.buyer == nil)
+    #expect(kept.buyerName == "Deleted user")
+    #expect(kept.shippingAddress?.fullName == "")
+    #expect(kept.shippingAddress?.phone == "")
+    #expect(kept.shippingAddress?.city == "Amman")
+    try await auth.signOut()
   }
 }
 

@@ -4,7 +4,8 @@ import Vapor
 /// API.md §7: sellers, products, cart, checkout, payments and StoreKit 2 entitlements.
 struct StoreFeature: FeatureModule {
     var migrations: [any Migration] {
-        [CreateSellerProfiles(), CreateProducts(), CreateCartItems(), CreateOrders(), CreatePaymentEvents(), CreateEntitlements()]
+        [CreateSellerProfiles(), CreateProducts(), CreateCartItems(), CreateOrders(), CreatePaymentEvents(), CreateEntitlements(),
+         OrdersSurviveAccountDeletion(), AddFulfillmentRefunds()]
     }
 
     func boot(app: Application, routes: any RoutesBuilder) throws {

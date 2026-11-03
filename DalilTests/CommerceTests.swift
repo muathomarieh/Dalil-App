@@ -157,7 +157,7 @@ struct OrderServiceTests {
 
   @Test func requiresAddressWhenCartHasPhysicalItems() async {
     let repository = SpyOrderRepository()
-    let service = OrderService(repository: repository)
+    let service = OrderService(repository: repository, cart: InMemoryCartRepository(store: CommerceSampleData.makeStore(base: SampleData.makeStore(signedIn: true))))
 
     await #expect(throws: CommerceError.addressRequired) {
       try await service.placeOrder(cart: cart(["phys-sun-pendant", "exp-rum-sunset"]), shippingAddress: nil, idempotencyKey: "k1")
@@ -167,7 +167,7 @@ struct OrderServiceTests {
 
   @Test func rejectsInvalidAddressBeforeCallingTheServer() async {
     let repository = SpyOrderRepository()
-    let service = OrderService(repository: repository)
+    let service = OrderService(repository: repository, cart: InMemoryCartRepository(store: CommerceSampleData.makeStore(base: SampleData.makeStore(signedIn: true))))
     var address = CommerceFixtures.address
     address.phone = "12"
 
@@ -182,7 +182,7 @@ struct OrderServiceTests {
     let base = SampleData.makeStore(signedIn: true)
     let commerce = CommerceSampleData.makeStore(base: base)
     let cartService = CartService(repository: InMemoryCartRepository(store: commerce))
-    let service = OrderService(repository: InMemoryOrderRepository(store: commerce))
+    let service = OrderService(repository: InMemoryOrderRepository(store: commerce), cart: InMemoryCartRepository(store: commerce))
     try await cartService.add(CommerceSampleData.products.first { $0.id == "exp-rum-sunset" }!, quantity: 2)
 
     let result = try await service.placeOrder(cart: cartService.cart, shippingAddress: nil, idempotencyKey: "exp-only")
@@ -194,11 +194,56 @@ struct OrderServiceTests {
     #expect(paid.status == .paid)
   }
 
+  @Test func expiredOrderPutsAvailableItemsBackInTheBag() async throws {
+    let base = SampleData.makeStore(signedIn: true)
+    let commerce = CommerceSampleData.makeStore(base: base)
+    let cartService = CartService(repository: InMemoryCartRepository(store: commerce))
+    let service = OrderService(repository: InMemoryOrderRepository(store: commerce), cart: InMemoryCartRepository(store: commerce))
+    let mask = try #require(CommerceSampleData.products.first { $0.id == "phys-mud-mask" })
+    let pendant = try #require(CommerceSampleData.products.first { $0.id == "phys-sun-pendant" })
+    try await cartService.add(mask, quantity: 2)
+    try await cartService.add(pendant, quantity: 1)
+    let result = try await service.placeOrder(cart: cartService.cart, shippingAddress: CommerceFixtures.address, idempotencyKey: "expire-1")
+    #expect(commerce.cart(for: SampleData.traveler.id).isEmpty, "checkout clears the bag")
+
+    // The server expires the order; meanwhile the pendant is delisted.
+    let orderIndex = try #require(commerce.orders.firstIndex { $0.order.id == result.order.id })
+    commerce.orders[orderIndex].order.status = .cancelled
+    let pendantIndex = try #require(commerce.products.firstIndex { $0.id == pendant.id })
+    commerce.products[pendantIndex].isActive = false
+
+    await #expect(throws: CommerceError.invalid(reason: "This order expired. We've put the available items back in your bag.")) {
+      try await service.completePayment(for: result)
+    }
+    let bag = commerce.cart(for: SampleData.traveler.id)
+    #expect(bag.items.map(\.product.id) == [mask.id])
+    #expect(bag.quantity(of: mask.id) == 2)
+  }
+
+  @Test func expiredOrderWithNothingAvailableSaysSo() async throws {
+    let base = SampleData.makeStore(signedIn: true)
+    let commerce = CommerceSampleData.makeStore(base: base)
+    let cartService = CartService(repository: InMemoryCartRepository(store: commerce))
+    let service = OrderService(repository: InMemoryOrderRepository(store: commerce), cart: InMemoryCartRepository(store: commerce))
+    let mask = try #require(CommerceSampleData.products.first { $0.id == "phys-mud-mask" })
+    try await cartService.add(mask, quantity: 1)
+    let result = try await service.placeOrder(cart: cartService.cart, shippingAddress: CommerceFixtures.address, idempotencyKey: "expire-2")
+    let orderIndex = try #require(commerce.orders.firstIndex { $0.order.id == result.order.id })
+    commerce.orders[orderIndex].order.status = .cancelled
+    let maskIndex = try #require(commerce.products.firstIndex { $0.id == mask.id })
+    commerce.products[maskIndex].isActive = false
+
+    await #expect(throws: CommerceError.invalid(reason: "This order expired, and its items are no longer available.")) {
+      try await service.completePayment(for: result)
+    }
+    #expect(commerce.cart(for: SampleData.traveler.id).isEmpty)
+  }
+
   @Test func sameIdempotencyKeyReturnsSameOrder() async throws {
     let base = SampleData.makeStore(signedIn: true)
     let commerce = CommerceSampleData.makeStore(base: base)
     let cartService = CartService(repository: InMemoryCartRepository(store: commerce))
-    let service = OrderService(repository: InMemoryOrderRepository(store: commerce))
+    let service = OrderService(repository: InMemoryOrderRepository(store: commerce), cart: InMemoryCartRepository(store: commerce))
     try await cartService.add(CommerceSampleData.products.first { $0.id == "phys-mud-mask" }!, quantity: 2)
     let checkoutCart = cartService.cart
 

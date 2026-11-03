@@ -8,7 +8,7 @@
 import Foundation
 
 /// The signed-in user's full profile (`User` in docs/API.md §2).
-nonisolated struct UserModel: Identifiable, Hashable, Sendable {
+nonisolated struct UserModel: Identifiable, Hashable, Codable, Sendable {
   let id: String
   let email: String
   let userType: UserType
@@ -34,7 +34,7 @@ nonisolated struct UserSummary: Identifiable, Hashable, Sendable {
   let level: Int
 }
 
-nonisolated struct UserStats: Hashable, Sendable {
+nonisolated struct UserStats: Hashable, Codable, Sendable {
   var level: Int
   var currentXP: Int
   /// XP needed to reach `level + 1`, decided by the server (docs/API.md §2) — never computed in the app.
@@ -52,7 +52,7 @@ nonisolated struct UserStats: Hashable, Sendable {
   static let newUser = UserStats(level: 1, currentXP: 0, nextLevelXP: 200, currentTitle: "Beginner Explorer", stampsCollected: 0, placesVisited: 0)
 }
 
-nonisolated struct UserSettings: Hashable, Sendable {
+nonisolated struct UserSettings: Hashable, Codable, Sendable {
   var notificationsEnabled: Bool
   var emailNotifications: Bool
   var pushNotifications: Bool
@@ -84,7 +84,7 @@ enum AuthTab: String, CaseIterable, Identifiable {
   var id: String { rawValue }
 }
 
-nonisolated enum UserType: String, CaseIterable, Identifiable, Hashable, Sendable {
+nonisolated enum UserType: String, CaseIterable, Identifiable, Hashable, Codable, Sendable {
   case Traveler
   case Business
   var id: String { rawValue }

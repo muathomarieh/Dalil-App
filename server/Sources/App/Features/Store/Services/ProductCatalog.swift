@@ -112,7 +112,7 @@ struct ProductCursor: Codable, Sendable, Equatable {
         self.id = try product.requireID()
         switch sort {
         case .newest:
-            t = Int64(((product.createdAt ?? Date()).timeIntervalSince1970 * 1_000_000).rounded())
+            t = Keyset.micros(product.createdAt ?? Date())
             p = nil
             r = nil
         case .priceAsc, .priceDesc:
@@ -142,29 +142,26 @@ struct ProductCursor: Codable, Sendable, Equatable {
         self = cursor
     }
 
-    /// Keyset predicate. The cursor row's current key is re-read so edits to price/rating between
-    /// pages never skip or repeat rows; the encoded key is the fallback if the row is gone.
+    /// Keyset predicate on the **encoded** sort key and id of the last row served. Re-reading the
+    /// cursor row instead would follow its edits (a price change between pages would move the
+    /// boundary and skip or repeat rows); the encoded values pin the boundary where the previous
+    /// page ended. A row edited across the boundary is then simply listed at its new position.
     func predicate(_ sort: ProductSort) throws -> SQLQueryString {
         let op: SQLQueryString = sort.isAscending ? ">" : "<"
         let column = SQLIdentifier(sort.column)
-        let fallback: SQLQueryString
+        let key: SQLQueryString
         switch sort {
         case .newest:
             guard let t else { throw APIError.badRequest("Invalid cursor.") }
-            fallback = "\(bind: Date(timeIntervalSince1970: Double(t) / 1_000_000))"
+            key = Keyset.timestamp(t)
         case .priceAsc, .priceDesc:
             guard let p else { throw APIError.badRequest("Invalid cursor.") }
-            fallback = "\(bind: p)"
+            key = "\(bind: p)"
         case .rating:
-            guard let r else { throw APIError.badRequest("Invalid cursor.") }
-            fallback = "\(bind: r)"
+            guard let r, r.isFinite else { throw APIError.badRequest("Invalid cursor.") }
+            key = "\(bind: r)"
         }
-        return """
-            (products.\(column), products.id) \(op) (
-                COALESCE((SELECT c.\(column) FROM products c WHERE c.id = \(bind: id)), \(fallback)),
-                \(bind: id)
-            )
-            """
+        return "(products.\(column), products.id) \(op) (\(key), \(bind: id))"
     }
 }
 

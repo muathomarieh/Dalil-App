@@ -32,10 +32,10 @@ struct TrendingCursor: Codable, Sendable, Equatable {
     init(score: Int, createdAt: Date, id: UUID, window: TrendingWindow) {
         self.s = PostSort.trending.rawValue
         self.n = score
-        self.k = Self.micros(createdAt)
+        self.k = Keyset.micros(createdAt)
         self.id = id
-        self.w0 = Self.micros(window.from)
-        self.w1 = Self.micros(window.to)
+        self.w0 = Keyset.micros(window.from)
+        self.w1 = Keyset.micros(window.to)
     }
 
     init(encoded: String) throws {
@@ -52,11 +52,7 @@ struct TrendingCursor: Codable, Sendable, Equatable {
         ((try? JSONEncoder().encode(self)) ?? Data()).base64URLEncodedString()
     }
 
-    var createdAt: Date { Self.date(k) }
-    var window: TrendingWindow { TrendingWindow(from: Self.date(w0), to: Self.date(w1)) }
-
-    private static func micros(_ date: Date) -> Int64 { Int64((date.timeIntervalSince1970 * 1_000_000).rounded()) }
-    private static func date(_ micros: Int64) -> Date { Date(timeIntervalSince1970: Double(micros) / 1_000_000) }
+    var window: TrendingWindow { TrendingWindow(from: Keyset.date(w0), to: Keyset.date(w1)) }
 }
 
 /// `(from, to]` — the likes that count towards trending.
@@ -87,11 +83,7 @@ extension QueryBuilder where Model == Post {
 
         if let cursor {
             filter(.sql(embed: """
-                (\(score), posts.created_at, posts.id) < (
-                    \(bind: cursor.n),
-                    COALESCE((SELECT c.created_at FROM posts c WHERE c.id = \(bind: cursor.id)), \(bind: cursor.createdAt)),
-                    \(bind: cursor.id)
-                )
+                (\(score), posts.created_at, posts.id) < (\(bind: cursor.n), \(Keyset.timestamp(cursor.k)), \(bind: cursor.id))
                 """))
         }
         let pageSize = PageRequest(limit: limit, cursor: nil).limit

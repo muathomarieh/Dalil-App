@@ -62,6 +62,19 @@ nonisolated enum OrderStatus: String, CaseIterable, Identifiable, Hashable, Send
   var isCancelledOrRefunded: Bool { self == .cancelled || self == .refunded }
 }
 
+/// Refund state of a cancelled seller slice (`SellerOrder.refundStatus` in docs/API.md §7.3).
+nonisolated enum RefundStatus: String, CaseIterable, Hashable, Sendable {
+  case none, required, refunded
+
+  var title: String {
+    switch self {
+    case .none: return ""
+    case .required: return "Refund pending"
+    case .refunded: return "Refunded"
+    }
+  }
+}
+
 /// A line of a placed order: a price snapshot, independent of later product edits.
 /// `productId` / `sellerId` become `nil` if the product or seller is deleted later.
 nonisolated struct OrderItem: Identifiable, Hashable, Sendable {
@@ -85,12 +98,21 @@ nonisolated struct Order: Identifiable, Hashable, Sendable {
   let currency: String
   var status: OrderStatus
   let shippingAddress: Address?
+  /// Money owed back for cancelled (paid) seller slices that hasn't been refunded yet.
+  var refundPendingMinor: Int = 0
   let createdAt: Date
   var updatedAt: Date
 
   var subtotal: Money { Money(minorUnits: subtotalMinor, currency: currency) }
   var shipping: Money { Money(minorUnits: shippingMinor, currency: currency) }
   var total: Money { Money(minorUnits: totalMinor, currency: currency) }
+  var refundPending: Money { Money(minorUnits: refundPendingMinor, currency: currency) }
+
+  /// "Refund pending" while money is owed back, "Refunded" once the whole order was refunded.
+  var refundLabel: String? {
+    if refundPendingMinor > 0 { return RefundStatus.required.title }
+    return status == .refunded ? RefundStatus.refunded.title : nil
+  }
   var itemCount: Int { items.reduce(0) { $0 + $1.quantity } }
 
   /// Short human-friendly reference, e.g. `DL-8B1E6A52`.

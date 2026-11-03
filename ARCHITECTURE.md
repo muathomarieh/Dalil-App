@@ -199,7 +199,8 @@ protocol AuthServiceProtocol: Sendable {
 
 ### 5.3 Auth & tokens
 - Access token (15 min) + rotating refresh token (30 d) in the Keychain (`KeychainTokenStore`, this-device-only, after-first-unlock).
-- On `401` the client refreshes **once** (single-flight) and retries; a rejected refresh clears the Keychain and `APIClient.sessionExpired` signs the user out. Network failures during refresh keep the session.
+- On `401` the client refreshes **once** (single-flight) and retries; only a rejected refresh (`401` from `/auth/refresh`) clears the Keychain and `APIClient.sessionExpired` signs the user out. Every other refresh failure (429, 503, network, decoding) keeps the session and is thrown to the caller.
+- Launch restore (`APIAuthService`): only `.unauthorized` signs out. Otherwise the tokens stay, the last `/me` (cached by `FileSessionUserCache` in Application Support, cleared on sign-out / delete) is shown as an offline session, and the restore retries with backoff and whenever the scene becomes active (`RootScreen` → `AppViewModel.sceneDidBecomeActive`).
 
 ### 5.4 Lists & uploads
 - Every list is paginated: `Page<T> { items, nextCursor }`; pass `nextCursor` back to get the next page. No "download everything and filter in Swift".

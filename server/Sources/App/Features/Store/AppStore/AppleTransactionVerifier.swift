@@ -149,7 +149,7 @@ enum AppleRootCertificates {
             throw LoadError.missing
         }
         let der = try derFromPEM(String(contentsOf: url, encoding: .utf8))
-        let fingerprint = SHA256.hash(data: der).map { String(format: "%02x", $0) }.joined()
+        let fingerprint = SHA256.hash(data: der).hexEncoded
         guard fingerprint == sha256Fingerprint else { throw LoadError.fingerprintMismatch(fingerprint) }
         return [der]
     }

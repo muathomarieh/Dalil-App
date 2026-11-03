@@ -15,9 +15,15 @@ final class StubURLProtocol: URLProtocol {
   struct Response: Sendable {
     var status: Int
     var body: Data
+    /// Fails the request at the transport level instead (offline, timeout, …).
+    var failure: URLError.Code?
 
     static func json(_ status: Int, _ string: String) -> Response {
       Response(status: status, body: Data(string.utf8))
+    }
+
+    static func transportFailure(_ code: URLError.Code = .notConnectedToInternet) -> Response {
+      Response(status: 0, body: Data(), failure: code)
     }
   }
 
@@ -46,6 +52,10 @@ final class StubURLProtocol: URLProtocol {
       return
     }
     let stub = handler(request)
+    if let failure = stub.failure {
+      client?.urlProtocol(self, didFailWithError: URLError(failure))
+      return
+    }
     let response = HTTPURLResponse(url: url, statusCode: stub.status, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])!
     client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
     client?.urlProtocol(self, didLoad: stub.body)

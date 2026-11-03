@@ -53,7 +53,7 @@ struct LocalObjectStorage: ObjectStorage {
 
     private func sign(key: UploadKey, userID: String, expires: Int) -> String {
         let mac = HMAC<SHA256>.authenticationCode(for: Data(message(key: key, userID: userID, expires: expires).utf8), using: signingKey)
-        return Data(mac).map { String(format: "%02x", $0) }.joined()
+        return mac.hexEncoded
     }
 
     private func message(key: UploadKey, userID: String, expires: Int) -> String {

@@ -93,12 +93,13 @@ final class InMemoryCommerceStore {
   /// Rolls one seller's status change up to the buyer's order.
   func syncOrderStatus(orderId: String) {
     guard let index = orders.firstIndex(where: { $0.order.id == orderId }) else { return }
-    let statuses = sellerOrders.filter { $0.orderId == orderId }.map(\.status)
+    let slices = sellerOrders.filter { $0.orderId == orderId }
+    let statuses = slices.map(\.status)
     guard !statuses.isEmpty else { return }
 
     let status: OrderStatus
     if statuses.allSatisfy({ $0 == .cancelled }) {
-      status = .cancelled
+      status = slices.allSatisfy { $0.refundStatus == .refunded } ? .refunded : .cancelled
     } else if statuses.allSatisfy({ $0 == .delivered || $0 == .cancelled }) {
       status = .delivered
     } else if statuses.contains(where: { $0 == .shipped || $0 == .delivered }) {

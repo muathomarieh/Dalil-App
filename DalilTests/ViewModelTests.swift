@@ -117,6 +117,80 @@ struct CommunityViewModelTests {
     #expect(viewModel.errorMessage == "Sign in to like posts.")
   }
 
+  @Test func onlyTheLatestCategoryResponseIsApplied() async throws {
+    let service = OutOfOrderPostService()
+    let viewModel = CommunityViewModel(postService: service)
+    let food = SampleData.posts[0]
+    let culture = SampleData.posts[1]
+
+    let first = Task { await viewModel.selectCategory(.food) }
+    await service.waitForCalls(1)
+    let second = Task { await viewModel.selectCategory(.culture) }
+    await service.waitForCalls(2)
+
+    // The newer request answers first, the stale one last.
+    service.resolve(1, with: [culture])
+    await second.value
+    service.resolve(0, with: [food], next: "stale-cursor")
+    await first.value
+
+    #expect(viewModel.selectedCategory == .culture)
+    #expect(viewModel.posts.map(\.id) == [culture.id])
+    #expect(!viewModel.hasMore, "the stale page's cursor is ignored too")
+    #expect(!viewModel.isLoading)
+  }
+
+  @Test func staleSearchErrorIsIgnored() async throws {
+    let service = OutOfOrderPostService()
+    let viewModel = CommunityViewModel(postService: service)
+    let post = SampleData.posts[0]
+
+    viewModel.searchText = "pet"
+    let first = Task { await viewModel.refresh() }
+    await service.waitForCalls(1)
+    viewModel.searchText = "petra"
+    let second = Task { await viewModel.refresh() }
+    await service.waitForCalls(2)
+
+    service.resolve(1, with: [post])
+    await second.value
+    service.fail(0, with: DataError.server)
+    await first.value
+
+    #expect(viewModel.posts.map(\.id) == [post.id])
+    #expect(viewModel.activeQuery == "petra")
+    #expect(viewModel.errorMessage == nil)
+    #expect(viewModel.loadError == nil)
+  }
+
+  @Test func loadMoreResultIsDroppedAfterARefresh() async throws {
+    let service = OutOfOrderPostService()
+    let viewModel = CommunityViewModel(postService: service)
+    let firstPage = SampleData.posts[0]
+    let fresh = SampleData.posts[1]
+
+    let initial = Task { await viewModel.refresh() }
+    await service.waitForCalls(1)
+    service.resolve(0, with: [firstPage], next: "c1")
+    await initial.value
+    #expect(viewModel.hasMore)
+
+    let more = Task { await viewModel.loadMore() }
+    await service.waitForCalls(2)
+    #expect(service.cursor(of: 1) == "c1")
+    let category = Task { await viewModel.selectCategory(.culture) }
+    await service.waitForCalls(3)
+
+    service.resolve(2, with: [fresh])
+    await category.value
+    service.resolve(1, with: [firstPage, SampleData.posts[0]], next: "c2")
+    await more.value
+
+    #expect(viewModel.posts.map(\.id) == [fresh.id], "the old category's next page is not appended")
+    #expect(!viewModel.hasMore)
+    #expect(!viewModel.isLoadingMore)
+  }
+
   @Test func firstPageFailureShowsRetryState() async {
     let service = ControllablePostService(posts: [])
     service.listError = DataError.server
@@ -326,4 +400,41 @@ private final class ControllablePostService: PostServiceProtocol {
   func createPost(_ draft: PostDraft, images: [ImageUpload]) async throws -> Post { throw DataError.server }
   func updatePost(id: String, _ update: PostUpdate) async throws -> Post { throw DataError.server }
   func deletePost(id: String) async throws {}
+}
+
+/// `getPosts` suspends until the test resolves each call, in any order.
+@MainActor
+private final class OutOfOrderPostService: PostServiceProtocol {
+
+  private var continuations: [CheckedContinuation<Page<Post>, Error>?] = []
+  private var cursors: [String?] = []
+
+  func waitForCalls(_ count: Int) async {
+    while continuations.count < count { await Task.yield() }
+  }
+
+  func cursor(of call: Int) -> String? { cursors[call] }
+
+  func resolve(_ call: Int, with posts: [Post], next: String? = nil) {
+    continuations[call]?.resume(returning: Page(items: posts, nextCursor: next))
+    continuations[call] = nil
+  }
+
+  func fail(_ call: Int, with error: Error) {
+    continuations[call]?.resume(throwing: error)
+    continuations[call] = nil
+  }
+
+  func getPosts(_ filter: PostFilter, cursor: String?) async throws -> Page<Post> {
+    try await withCheckedThrowingContinuation { continuation in
+      continuations.append(continuation)
+      cursors.append(cursor)
+    }
+  }
+
+  func getPost(id: String) async throws -> Post { throw DataError.notFound }
+  func createPost(_ draft: PostDraft, images: [ImageUpload]) async throws -> Post { throw DataError.server }
+  func updatePost(id: String, _ update: PostUpdate) async throws -> Post { throw DataError.server }
+  func deletePost(id: String) async throws {}
+  func setLiked(_ liked: Bool, postId: String) async throws -> PostLikeState { throw DataError.server }
 }

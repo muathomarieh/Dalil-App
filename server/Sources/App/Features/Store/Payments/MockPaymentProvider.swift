@@ -5,9 +5,11 @@ import Vapor
 ///
 /// - `createPayment` returns `requiresAction` with `clientSecret` = the payment reference.
 /// - `confirm` succeeds, unless `providerReference == "fail"` (lets the app exercise the failure path).
-/// - Webhook: `POST /v1/webhooks/payments/mock` with JSON `{ "id", "type", "reference" }` where
-///   `type` is `payment.succeeded` or `payment.failed`, signed with header
+/// - Webhook: `POST /v1/webhooks/payments/mock` with JSON `{ "id", "type", "reference"?, "orderId"? }`
+///   where `type` is `payment.succeeded` or `payment.failed` and `orderId` plays the role of a real
+///   provider's metadata, signed with header
 ///   `X-Mock-Signature: <hex HMAC-SHA256(PAYMENT_WEBHOOK_SECRET, raw body)>`.
+/// - `refund` succeeds immediately.
 ///
 /// Refused at boot in production (see `AppConfig`).
 struct MockPaymentProvider: PaymentProvider {
@@ -46,6 +48,7 @@ struct MockPaymentProvider: PaymentProvider {
         let id: String
         let type: String
         let reference: String?
+        let orderId: String?
     }
 
     func parseWebhook(_ request: Request) async throws -> PaymentWebhookEvent {
@@ -72,15 +75,20 @@ struct MockPaymentProvider: PaymentProvider {
         return PaymentWebhookEvent(
             id: event.id,
             type: event.type,
+            orderID: event.orderId.flatMap(UUID.init(uuidString:)),
             paymentReference: event.reference,
             outcome: outcome,
             payload: String(decoding: bytes, as: UTF8.self)
         )
     }
 
+    func refund(order: Order, amountMinor: Int64) async throws -> RefundOutcome {
+        .refunded
+    }
+
     static func sign(_ body: Data, secret: String) -> String {
         let mac = HMAC<SHA256>.authenticationCode(for: body, using: SymmetricKey(data: Data(secret.utf8)))
-        return mac.map { String(format: "%02x", $0) }.joined()
+        return mac.hexEncoded
     }
 
     /// Constant-time comparison of the hex signature.

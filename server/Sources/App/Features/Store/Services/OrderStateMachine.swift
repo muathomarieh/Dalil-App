@@ -7,7 +7,9 @@ import Vapor
 /// - Payment (system): `pendingPayment → paid` (order + every slice), `pendingPayment → cancelled`
 ///   on payment failure (stock restored).
 /// - Seller, on their own slice: `paid → shipped | delivered | cancelled`, `shipped → delivered`.
-///   Cancelling restores that slice's stock. Unpaid slices cannot be touched by sellers.
+///   Cancelling restores that slice's stock and, because the slice was paid, records a refund
+///   (`refund_status = required`, `refund_minor` = slice subtotal + shipping share) that becomes
+///   `refunded` once the provider confirms it (`OrderRefunds`). Unpaid slices cannot be touched by sellers.
 /// - `orders.status` is then recomputed from the slices (`aggregate`).
 enum OrderStateMachine {
     static func sellerCanTransition(from: OrderStatus, to: OrderStatus) -> Bool {
@@ -17,13 +19,27 @@ enum OrderStateMachine {
         }
     }
 
-    /// Buyer-facing order status from its slices (only meaningful once paid).
-    static func aggregate(_ slices: [OrderStatus], current: OrderStatus) -> OrderStatus {
+    struct Slice: Sendable, Equatable {
+        let status: OrderStatus
+        let refund: RefundStatus
+
+        init(_ status: OrderStatus, refund: RefundStatus = .none) {
+            self.status = status
+            self.refund = refund
+        }
+    }
+
+    /// Buyer-facing order status from its slices (only meaningful once paid): `refunded` when every
+    /// slice is cancelled and refunded, `cancelled` when every slice is cancelled, `delivered` /
+    /// `shipped` when all live slices are, else `paid`.
+    static func aggregate(_ slices: [Slice], current: OrderStatus) -> OrderStatus {
         guard current != .pendingPayment, current != .refunded, !slices.isEmpty else { return current }
-        let live = slices.filter { $0 != .cancelled }
-        if live.isEmpty { return .cancelled }
-        if live.allSatisfy({ $0 == .delivered }) { return .delivered }
-        if live.allSatisfy({ $0 == .shipped || $0 == .delivered }) { return .shipped }
+        let live = slices.filter { $0.status != .cancelled }
+        if live.isEmpty {
+            return slices.allSatisfy { $0.refund == .refunded } ? .refunded : .cancelled
+        }
+        if live.allSatisfy({ $0.status == .delivered }) { return .delivered }
+        if live.allSatisfy({ $0.status == .shipped || $0.status == .delivered }) { return .shipped }
         return .paid
     }
 }
@@ -100,22 +116,14 @@ enum OrderTransitions {
         return expired
     }
 
-    /// A seller moves their slice of an order. Returns the updated slice.
+    /// A seller moves their slice of an order. Returns the updated slice. Cancelling a paid slice
+    /// records a `required` refund; the caller settles it with `OrderRefunds.settle` after commit.
     static func updateSlice(
         orderID: UUID, sellerID: UUID, to target: OrderStatus, trackingNumber: String?, on db: any Database
     ) async throws -> OrderFulfillment {
         try await db.transaction { tx in
             let order = try await lockOrder(orderID, on: tx)
-            guard let slice = try await tx.sql.select()
-                .column("*")
-                .from(OrderFulfillment.schema)
-                .where("order_id", .equal, orderID)
-                .where("seller_id", .equal, sellerID)
-                .for(.update)
-                .first(decodingFluent: OrderFulfillment.self)
-            else {
-                throw APIError.notFound("Order not found.")
-            }
+            let slice = try await lockSlice(orderID: orderID, sellerID: sellerID, on: tx)
 
             let tracking = trackingNumber?.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty
             if slice.status == target {
@@ -126,23 +134,49 @@ enum OrderTransitions {
                     throw APIError.conflict("Cannot change an order from \(slice.status.rawValue) to \(target.rawValue).")
                 }
                 if target == .cancelled {
-                    try await restoreStock(orderID: orderID, sellerID: sellerID, on: tx)
+                    try await cancelLockedPaidSlice(slice, order: order, on: tx)
+                } else {
+                    slice.status = target
                 }
-                slice.status = target
                 if let tracking { slice.trackingNumber = tracking }
             }
             try await slice.save(on: tx)
-
-            let statuses = try await OrderFulfillment.query(on: tx)
-                .filter(\.$order.$id == orderID)
-                .all()
-                .map(\.status)
-            let aggregate = OrderStateMachine.aggregate(statuses, current: order.status)
-            if aggregate != order.status {
-                order.status = aggregate
-                try await order.save(on: tx)
-            }
+            try await reaggregate(order, on: tx)
             return slice
+        }
+    }
+
+    /// `paid → cancelled` for one seller's slice without a seller request (account deletion).
+    /// Restores stock and records the refund. Returns the slice id when it was cancelled, `nil` if
+    /// the slice was not `paid` any more (shipped, already cancelled…).
+    static func cancelPaidSlice(orderID: UUID, sellerID: UUID, on db: any Database) async throws -> UUID? {
+        try await db.transaction { tx in
+            let order = try await lockOrder(orderID, on: tx)
+            let slice = try await lockSlice(orderID: orderID, sellerID: sellerID, on: tx)
+            guard slice.status == .paid else { return nil }
+            try await cancelLockedPaidSlice(slice, order: order, on: tx)
+            try await slice.save(on: tx)
+            try await reaggregate(order, on: tx)
+            return try slice.requireID()
+        }
+    }
+
+    /// `required → refunded` once the provider returned the money. No-op for any other state.
+    @discardableResult
+    static func markRefunded(sliceID: UUID, on db: any Database) async throws -> Bool {
+        try await db.transaction { tx in
+            guard let row = try await tx.sql.raw("SELECT order_id FROM order_fulfillments WHERE id = \(bind: sliceID)").first() else {
+                return false
+            }
+            let order = try await lockOrder(try row.decode(column: "order_id", as: UUID.self), on: tx)
+            let updated = try await tx.sql.raw("""
+                UPDATE order_fulfillments SET refund_status = 'refunded', updated_at = now()
+                WHERE id = \(bind: sliceID) AND refund_status = 'required'
+                RETURNING id
+                """).all()
+            guard !updated.isEmpty else { return false }
+            try await reaggregate(order, on: tx)
+            return true
         }
     }
 
@@ -159,6 +193,57 @@ enum OrderTransitions {
             throw APIError.notFound("Order not found.")
         }
         return order
+    }
+
+    private static func lockSlice(orderID: UUID, sellerID: UUID, on tx: any Database) async throws -> OrderFulfillment {
+        guard let slice = try await tx.sql.select()
+            .column("*")
+            .from(OrderFulfillment.schema)
+            .where("order_id", .equal, orderID)
+            .where("seller_id", .equal, sellerID)
+            .for(.update)
+            .first(decodingFluent: OrderFulfillment.self)
+        else {
+            throw APIError.notFound("Order not found.")
+        }
+        return slice
+    }
+
+    /// Cancels a `paid` slice whose order and slice rows `tx` already holds: stock back, refund
+    /// `required` for the slice subtotal plus its shipping share. The caller saves the slice.
+    private static func cancelLockedPaidSlice(_ slice: OrderFulfillment, order: Order, on tx: any Database) async throws {
+        guard let sellerID = slice.sellerID else { throw APIError.conflict("This order slice has no seller any more.") }
+        try await restoreStock(orderID: try order.requireID(), sellerID: sellerID, on: tx)
+        slice.status = .cancelled
+        slice.refundStatus = .required
+        slice.refundMinor = slice.subtotalMinor + (try await shippingShare(of: slice, order: order, on: tx))
+    }
+
+    /// The flat per-seller fee charged at checkout for this slice (only slices with physical goods
+    /// ship), capped by what the order actually charged for shipping.
+    private static func shippingShare(of slice: OrderFulfillment, order: Order, on tx: any Database) async throws -> Int64 {
+        guard let sellerID = slice.sellerID else { return 0 }
+        let row = try await tx.sql.raw("""
+            SELECT EXISTS (
+                SELECT 1 FROM order_items
+                WHERE order_id = \(bind: try order.requireID()) AND seller_id = \(bind: sellerID) AND kind = 'physical'
+            ) AS ships
+            """).first()
+        guard try row?.decode(column: "ships", as: Bool.self) == true else { return 0 }
+        return min(StorePolicy.shipping(currency: order.currency, physicalSellerCount: 1), order.shippingMinor)
+    }
+
+    /// Recomputes `orders.status` from the slices of an order locked by `tx`.
+    private static func reaggregate(_ order: Order, on tx: any Database) async throws {
+        let slices = try await OrderFulfillment.query(on: tx)
+            .filter(\.$order.$id == (try order.requireID()))
+            .all()
+            .map { OrderStateMachine.Slice($0.status, refund: $0.refundStatus) }
+        let aggregate = OrderStateMachine.aggregate(slices, current: order.status)
+        if aggregate != order.status {
+            order.status = aggregate
+            try await order.save(on: tx)
+        }
     }
 
     /// `pendingPayment → cancelled` for an order row already locked by `tx`; restores all stock.

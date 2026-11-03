@@ -59,7 +59,7 @@ struct CommerceServices {
     return CommerceServices(
       store: StoreService(repository: store),
       cart: CartService(repository: cart),
-      orders: OrderService(repository: orders),
+      orders: OrderService(repository: orders, cart: cart),
       seller: SellerService(repository: seller, uploads: uploads),
       purchases: purchases
     )

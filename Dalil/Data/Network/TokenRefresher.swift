@@ -8,7 +8,9 @@
 import Foundation
 
 /// Serializes token refreshes: however many requests hit `401` at once, only one `/auth/refresh` is sent
-/// and every caller gets its result. A rejected refresh token clears the session and reports it.
+/// and every caller gets its result. Only a rejected refresh token (`401` from `/auth/refresh`) clears the
+/// session and reports it; every other failure (rate limit, 503, network, decoding, …) keeps the tokens and
+/// is surfaced to the caller, so a flaky moment never signs the user out.
 actor TokenRefresher {
 
   // MARK: - Dependencies
@@ -50,11 +52,9 @@ actor TokenRefresher {
         return tokens
       } catch {
         let mapped = APIError.map(error)
-        /// Transient failures keep the session; a rejected refresh token ends it.
-        if let dataError = mapped as? DataError, dataError != .network, dataError != .server {
+        if let dataError = mapped as? DataError, dataError == .unauthorized {
           tokenStore.clear()
           onSessionExpired()
-          throw DataError.unauthorized
         }
         throw mapped
       }
