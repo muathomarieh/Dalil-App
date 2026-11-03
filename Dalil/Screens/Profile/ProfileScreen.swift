@@ -123,12 +123,12 @@ struct ProfileScreen: View {
 #Preview("Dark Mode") {
   ProfileScreen()
     .preferredColorScheme(.dark)
-    .environment(DependencyContainer.shared.makeAppViewModel())
+    .previewEnvironment()
 }
 
 #Preview("Light Mode") {
   ProfileScreen()
     .preferredColorScheme(.light)
-    .environment(DependencyContainer.shared.makeAppViewModel())
+    .previewEnvironment()
 }
 

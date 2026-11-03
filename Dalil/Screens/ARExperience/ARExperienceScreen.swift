@@ -68,11 +68,11 @@ struct ARExperienceScreen: View {
 
 // MARK: - Previews
 #Preview("AR Experience - Dark Mode") {
-  ARExperienceScreen(viewModel: DependencyContainer.shared.makeARExperienceViewModel(placeId: "petra"))
+  ARExperienceScreen(viewModel: PreviewContainer.make().makeARExperienceViewModel(placeId: "petra"))
     .preferredColorScheme(.dark)
 }
 
 #Preview("AR Experience - Light Mode") {
-  ARExperienceScreen(viewModel: DependencyContainer.shared.makeARExperienceViewModel(placeId: "petra"))
+  ARExperienceScreen(viewModel: PreviewContainer.make().makeARExperienceViewModel(placeId: "petra"))
     .preferredColorScheme(.light)
 }

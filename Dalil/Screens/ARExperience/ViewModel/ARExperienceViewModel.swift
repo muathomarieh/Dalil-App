@@ -65,7 +65,7 @@ final class ARExperienceViewModel {
       let experience = try await experienceService.getExperience(placeId: placeId)
       self.experience = experience
       model = try await modelLoader.loadModel(for: experience)
-    } catch RepositoryError.notFound {
+    } catch DataError.notFound {
       errorMessage = "There's no AR experience for this place yet."
     } catch {
       errorMessage = error.localizedDescription

@@ -103,12 +103,12 @@ struct SettingsScreen: View {
 // MARK: - Previews
 #Preview("Settings Screen - Dark Mode") {
   SettingsScreen()
-    .environment(DependencyContainer.shared.makeAppViewModel())
+    .previewEnvironment()
     .preferredColorScheme(.dark)
 }
 
 #Preview("Settings Screen - Light Mode") {
   SettingsScreen()
-    .environment(DependencyContainer.shared.makeAppViewModel())
+    .previewEnvironment()
     .preferredColorScheme(.light)
 }

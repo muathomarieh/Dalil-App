@@ -4,8 +4,13 @@ struct HomeExplorerScreen: View {
   
   // MARK: - Private Properties
   @Environment(AppViewModel.self) private var appViewModel
-  @State private var homeViewModel: HomeViewModel = DependencyContainer.shared.makeHomeViewModel()
+  @State private var homeViewModel: HomeViewModel
   @State private var searchText = ""
+
+  // MARK: - Init
+  init(viewModel: HomeViewModel) {
+    _homeViewModel = State(initialValue: viewModel)
+  }
   
   // MARK: - Body
   var body: some View {
@@ -43,8 +48,7 @@ struct HomeExplorerScreen: View {
             LazyVStack(spacing: 16) {
               ForEach(homeViewModel.filteredPlaces) { place in
                 Button {
-                  guard let placeId = place.id else { return }
-                  appViewModel.router.push(.detail(placeId: placeId))
+                  appViewModel.router.push(.detail(placeId: place.id))
                 } label: {
                   CityCard(place: place)
                 }
@@ -71,6 +75,6 @@ struct HomeExplorerScreen: View {
 
 // MARK: - Preview
 #Preview {
-  HomeExplorerScreen()
-    .environment(DependencyContainer.shared.makeAppViewModel())
+  HomeExplorerScreen(viewModel: PreviewContainer.make().makeHomeViewModel())
+    .previewEnvironment()
 }

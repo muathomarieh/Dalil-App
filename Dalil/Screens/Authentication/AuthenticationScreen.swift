@@ -10,14 +10,15 @@ import SwiftUI
 struct AuthenticationScreen: View {
   
   // MARK: - Private Properties
-  @State private var authViewModel: AuthViewModel = DependencyContainer.shared.makeAuthViewModel()
+  @State private var authViewModel: AuthViewModel
   
   @State private var showPassword: Bool = false
   @Namespace var animation
   @Environment(\.colorScheme) var colorScheme
   
-  init(selectedUserType: UserType) {
-    authViewModel.selectedUserType = selectedUserType
+  // MARK: - Init
+  init(viewModel: AuthViewModel) {
+    _authViewModel = State(initialValue: viewModel)
   }
   
   // MARK: - Body
@@ -136,7 +137,7 @@ struct AuthenticationScreen: View {
 
 // MARK: - Previews
 #Preview {
-  AuthenticationScreen(selectedUserType: .Traveler)
+  AuthenticationScreen(viewModel: PreviewContainer.make().makeAuthViewModel(selectedUserType: .Traveler))
 }
 
 

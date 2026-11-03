@@ -44,12 +44,12 @@ struct DetailsScreen: View {
 // MARK: - Preview
 #Preview("Details Screen - Dark Mode") {
   DetailsScreen(placeId: "petra")
-    .environment(DependencyContainer.shared.makeAppViewModel())
+    .previewEnvironment()
     .preferredColorScheme(.dark)
 }
 
 #Preview("Details Screen - Light Mode") {
   DetailsScreen(placeId: "petra")
-    .environment(DependencyContainer.shared.makeAppViewModel())
+    .previewEnvironment()
     .preferredColorScheme(.light)
 }

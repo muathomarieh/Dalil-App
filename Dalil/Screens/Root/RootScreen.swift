@@ -9,8 +9,17 @@ import SwiftUI
 
 struct RootScreen: View {
   
+  // MARK: - Properties
+  let container: AppContainer
+
   // MARK: - Private Properties
-  @State private var appViewModel: AppViewModel = DependencyContainer.shared.makeAppViewModel()
+  @State private var appViewModel: AppViewModel
+
+  // MARK: - Init
+  init(container: AppContainer) {
+    self.container = container
+    _appViewModel = State(initialValue: container.makeAppViewModel())
+  }
   
   // MARK: - Body
   var body: some View {
@@ -27,7 +36,7 @@ struct RootScreen: View {
               case .detail(let placeId):
                 DetailsScreen(placeId: placeId)
               case .arExperience(let placeId):
-                ARExperienceScreen(viewModel: DependencyContainer.shared.makeARExperienceViewModel(placeId: placeId))
+                ARExperienceScreen(viewModel: container.makeARExperienceViewModel(placeId: placeId))
               case .profile:
                 ProfileScreen()
               case .addPost:
@@ -42,17 +51,18 @@ struct RootScreen: View {
     .preferredColorScheme(appViewModel.isDarkModeEnabled ? .dark : .light)
     .animation(.default, value: appViewModel.isAuthenticated)
     .environment(appViewModel)
+    .environment(container)
   }
   
 }
 
 // MARK: - Previews
 #Preview("RootScreen - Dark Mode") {
-  RootScreen()
+  RootScreen(container: PreviewContainer.make())
     .preferredColorScheme(.dark)
 }
 
 #Preview("RootScreen - Light Mode") {
-  RootScreen()
+  RootScreen(container: PreviewContainer.make())
     .preferredColorScheme(.light)
 }

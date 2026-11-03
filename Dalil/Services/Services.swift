@@ -1,5 +1,5 @@
 //
-//  PlaceService.swift
+//  Services.swift
 //  Dalil
 //
 //  Created by Muath Omarieh on 09/02/2026.
@@ -9,150 +9,107 @@ import Foundation
 
 // MARK: - Place Service
 
-class PlaceService: PlaceServiceProtocol {
-  
+final class PlaceService: PlaceServiceProtocol {
+
   private let repository: PlaceRepositoryProtocol
-  
+
   init(repository: PlaceRepositoryProtocol) {
     self.repository = repository
   }
-  
-  func getAllPlaces() async throws -> [Place] {
-    return try await repository.getAll()
+
+  func getPlaces(category: PlaceCategory?, query: String?, cursor: String?) async throws -> Page<Place> {
+    let query = query?.trimmingCharacters(in: .whitespacesAndNewlines)
+    return try await repository.list(category: category, query: query?.isEmpty == true ? nil : query, cursor: cursor, limit: Page<Place>.defaultLimit)
   }
-  
+
   func getPlace(id: String) async throws -> Place {
-    return try await repository.get(id: id)
+    try await repository.get(id: id)
   }
-  
-  func getPlacesByCategory(_ category: PlaceCategory) async throws -> [Place] {
-    return try await repository.getByCategory(category)
-  }
-  
-  func searchPlaces(query: String) async throws -> [Place] {
-    return try await repository.search(query: query)
-  }
-  
-  func getTrendingPlaces() async throws -> [Place] {
-    let allPlaces = try await repository.getAll()
-    /// Sort by rating and review count
-    return allPlaces.sorted { place1, place2 in
-      let score1 = place1.rating * Double(place1.reviewCount)
-      let score2 = place2.rating * Double(place2.reviewCount)
-      return score1 > score2
-    }
-  }
-  
-  func updatePlaceRating(placeId: String, newRating: Double, reviewCount: Int) async throws {
-    var place = try await repository.get(id: placeId)
-    place.rating = newRating
-    place.reviewCount = reviewCount
-    try await repository.update(place)
+
+  func getTrendingPlaces(limit: Int) async throws -> [Place] {
+    try await repository.trending(limit: limit)
   }
 }
 
 // MARK: - Post Service
 
-class PostService: PostServiceProtocol {
-  
+final class PostService: PostServiceProtocol {
+
   private let repository: PostRepositoryProtocol
-  
-  init(repository: PostRepositoryProtocol) {
+  private let uploads: UploadRepositoryProtocol
+
+  init(repository: PostRepositoryProtocol, uploads: UploadRepositoryProtocol) {
     self.repository = repository
+    self.uploads = uploads
   }
-  
-  func createPost(_ post: Post) async throws -> String {
-    return try await repository.create(post)
+
+  func getPosts(_ filter: PostFilter, cursor: String?) async throws -> Page<Post> {
+    try await repository.list(filter, cursor: cursor, limit: Page<Post>.defaultLimit)
   }
-  
+
   func getPost(id: String) async throws -> Post {
-    return try await repository.get(id: id)
+    try await repository.get(id: id)
   }
-  
-  func getAllPosts() async throws -> [Post] {
-    return try await repository.getAll()
+
+  func createPost(_ draft: PostDraft, images: [ImageUpload]) async throws -> Post {
+    var draft = draft
+    draft.text = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
+    try validate(draft, imageCount: images.count)
+
+    var imageURLs: [String] = []
+    for image in images {
+      imageURLs.append(try await uploads.upload(image, kind: .post))
+    }
+    draft.imageURLs = imageURLs
+    return try await repository.create(draft)
   }
-  
-  func getUserPosts(userId: String) async throws -> [Post] {
-    return try await repository.getByUser(userId: userId)
+
+  func updatePost(id: String, _ update: PostUpdate) async throws -> Post {
+    if let text = update.text, text.count > PostDraft.maxTextLength {
+      throw DataError.validation(reason: "Posts can be at most \(PostDraft.maxTextLength) characters.")
+    }
+    return try await repository.update(id: id, update)
   }
-  
-  func getPlacePosts(placeId: String) async throws -> [Post] {
-    return try await repository.getByPlace(placeId: placeId)
-  }
-  
-  func updatePost(_ post: Post) async throws {
-    try await repository.update(post)
-  }
-  
+
   func deletePost(id: String) async throws {
     try await repository.delete(id: id)
   }
-  
-  func likePost(postId: String) async throws {
-    var post = try await repository.get(id: postId)
-    post.likesCount += 1
-    try await repository.update(post)
+
+  func setLiked(_ liked: Bool, postId: String) async throws -> PostLikeState {
+    try await repository.setLiked(liked, postId: postId)
   }
-  
-  func unlikePost(postId: String) async throws {
-    var post = try await repository.get(id: postId)
-    post.likesCount = max(0, post.likesCount - 1)
-    try await repository.update(post)
+
+  // MARK: - Helpers
+
+  /// Mirrors the server rules (docs/API.md §4) so the user gets feedback before any upload starts.
+  private func validate(_ draft: PostDraft, imageCount: Int) throws {
+    if draft.text.isEmpty && imageCount == 0 {
+      throw DataError.validation(reason: "Add some text or a photo.")
+    }
+    if draft.text.count > PostDraft.maxTextLength {
+      throw DataError.validation(reason: "Posts can be at most \(PostDraft.maxTextLength) characters.")
+    }
+    if imageCount > PostDraft.maxImages {
+      throw DataError.validation(reason: "You can attach up to \(PostDraft.maxImages) photos.")
+    }
   }
 }
 
 // MARK: - Achievement Service
 
-class AchievementService: AchievementServiceProtocol {
-  
+final class AchievementService: AchievementServiceProtocol {
+
   private let repository: AchievementRepositoryProtocol
-  
+
   init(repository: AchievementRepositoryProtocol) {
     self.repository = repository
   }
-  
+
   func getAllAchievements() async throws -> [Achievement] {
-    return try await repository.getAll()
+    try await repository.getAll()
   }
-  
-  func getAchievement(id: String) async throws -> Achievement {
-    return try await repository.get(id: id)
+
+  func getMyAchievements() async throws -> [Achievement] {
+    try await repository.mine()
   }
-  
-  func getUserAchievements(achievementIds: [String]) async throws -> [Achievement] {
-    return try await repository.getMultiple(ids: achievementIds)
-  }
-  
-  //    func checkAndAwardAchievements(for user: User) async throws -> [Achievement] {
-  //        var newAchievements: [Achievement] = []
-  //        let allAchievements = try await repository.getAll()
-  //
-  //        for achievement in allAchievements {
-  //            // Skip if user already has this achievement
-  //            guard !user.achievementsIDs.contains(achievement.id ?? "") else { continue }
-  //
-  //            // Check achievement conditions
-  //            if shouldAwardAchievement(achievement, to: user) {
-  //                newAchievements.append(achievement)
-  //            }
-  //        }
-  //
-  //        return newAchievements
-  //    }
-  //
-  //    private func shouldAwardAchievement(_ achievement: Achievement, to user: User) -> Bool {
-  //        // This would contain your achievement logic
-  //        // Example: "Visit 5 places" achievement
-  //        if achievement.title.contains("5 places") && user.stats.placesVisited >= 5 {
-  //            return true
-  //        }
-  //
-  //        // Example: "Reach level 10" achievement
-  //        if achievement.title.contains("Level 10") && user.stats.level >= 10 {
-  //            return true
-  //        }
-  //
-  //        return false
-  //    }
 }

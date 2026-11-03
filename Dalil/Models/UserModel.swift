@@ -5,10 +5,11 @@
 //  Created by Muath Omarieh on 09/02/2026.
 //
 
-import SwiftUI
+import Foundation
 
-struct UserModel: Identifiable, Codable {
-  var id: String?
+/// The signed-in user's full profile (`User` in docs/API.md §2).
+nonisolated struct UserModel: Identifiable, Hashable, Sendable {
+  let id: String
   let email: String
   let userType: UserType
   var displayName: String
@@ -18,29 +19,55 @@ struct UserModel: Identifiable, Codable {
   var settings: UserSettings
   let createdAt: Date
   var updatedAt: Date
-  var achievementsIDs: [String]
-  var likedPostIDs: [String]
-  
-  var viewID: String {
-    id ?? UUID().uuidString
+
+  /// The public projection of this user, as embedded in posts.
+  var summary: UserSummary {
+    UserSummary(id: id, displayName: displayName, avatarURL: avatarURL, level: stats.level)
   }
 }
 
-struct UserStats: Codable {
+/// Public projection of any user (`UserSummary` in docs/API.md §2).
+nonisolated struct UserSummary: Identifiable, Hashable, Sendable {
+  let id: String
+  let displayName: String
+  let avatarURL: String?
+  let level: Int
+}
+
+nonisolated struct UserStats: Hashable, Sendable {
   var level: Int
   var currentXP: Int
   var currentTitle: String
   var stampsCollected: Int
   var placesVisited: Int
+
+  static let newUser = UserStats(level: 1, currentXP: 0, currentTitle: "Beginner Explorer", stampsCollected: 0, placesVisited: 0)
 }
 
-struct UserSettings: Codable {
+nonisolated struct UserSettings: Hashable, Sendable {
   var notificationsEnabled: Bool
   var emailNotifications: Bool
   var pushNotifications: Bool
   var locationSharing: Bool
   var language: String
   var isDarkTheme: Bool
+
+  static let defaults = UserSettings(
+    notificationsEnabled: true,
+    emailNotifications: true,
+    pushNotifications: true,
+    locationSharing: true,
+    language: "en",
+    isDarkTheme: true
+  )
+}
+
+/// Fields the user may change on their own profile (`PATCH /me`). `nil` leaves a field unchanged.
+nonisolated struct UserProfileUpdate: Hashable, Sendable {
+  var displayName: String?
+  var bio: String?
+  var avatarURL: String?
+  var settings: UserSettings?
 }
 
 enum AuthTab: String, CaseIterable, Identifiable {
@@ -49,12 +76,8 @@ enum AuthTab: String, CaseIterable, Identifiable {
   var id: String { rawValue }
 }
 
-enum UserType:  String, CaseIterable, Identifiable, Codable {
+nonisolated enum UserType: String, CaseIterable, Identifiable, Hashable, Sendable {
   case Traveler
   case Business
   var id: String { rawValue }
 }
-
-
-
-

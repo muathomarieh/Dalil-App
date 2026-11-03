@@ -1,0 +1,13 @@
+// Debug.xcconfig — committed, no secrets.
+// Values reach the app through Info.plist ($(API_BASE_URL)) → AppConfig.
+// `//` starts a comment in xcconfig, so URLs are written as http:/$()/host.
+
+API_BASE_URL = http:/$()/localhost:8080
+GOOGLE_CLIENT_ID =
+
+// Lets Info.plist include the localhost-only ATS exception (Debug only).
+INFOPLIST_PREPROCESS = YES
+INFOPLIST_PREPROCESSOR_DEFINITIONS = DALIL_ALLOW_LOCALHOST_HTTP=1
+
+// Local overrides (git-ignored): copy Secrets.xcconfig.example → Secrets.xcconfig.
+#include? "Secrets.xcconfig"

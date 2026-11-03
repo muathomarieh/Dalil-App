@@ -5,104 +5,45 @@
 //  Created by Muath Omarieh on 09/02/2026.
 //
 
-
 import Foundation
 
-class UserService: UserServiceProtocol {
-  
-  // MARK: - Private Properties
+/// Profile reads and edits for the signed-in user. XP, levels and titles are computed by the server.
+final class UserService: UserServiceProtocol {
+
+  // MARK: - Dependencies
   private let repository: UserRepositoryProtocol
-  
+  private let uploads: UploadRepositoryProtocol
+
   // MARK: - Init
-  init(repository: UserRepositoryProtocol) {
+  init(repository: UserRepositoryProtocol, uploads: UploadRepositoryProtocol) {
     self.repository = repository
+    self.uploads = uploads
   }
-  
-  // MARK: - Create User
-  func createUser(_ user: UserModel) async throws {
-    try await repository.create(user)
+
+  // MARK: - Read
+  func getCurrentUser() async throws -> UserModel {
+    try await repository.me()
   }
-  
-  // MARK: - Get User
-  func getUser(id: String) async throws -> UserModel {
-    return try await repository.get(id: id)
+
+  func getUserSummary(id: String) async throws -> UserSummary {
+    try await repository.summary(id: id)
   }
-  
-  // MARK: - Update User
-  func updateUser(_ user: UserModel) async throws {
-    try await repository.update(user)
-  }
-  
-  // MARK: - Update User Stats
-  func updateUserStats(userId: String, stats: UserStats) async throws {
-    var user = try await repository.get(id: userId)
-    user.stats = stats
-    try await repository.update(user)
-  }
-  
-  // MARK: - Add Achievement
-  func addAchievement(userId: String, achievementId: String) async throws {
-    var user = try await repository.get(id: userId)
-    
-    if !user.achievementsIDs.contains(achievementId) {
-      user.achievementsIDs.append(achievementId)
-      try await repository.update(user)
+
+  // MARK: - Update
+  func updateProfile(displayName: String?, bio: String?) async throws -> UserModel {
+    let displayName = displayName?.trimmingCharacters(in: .whitespacesAndNewlines)
+    if displayName?.isEmpty == true {
+      throw DataError.validation(reason: "Display name can't be empty.")
     }
+    return try await repository.updateMe(UserProfileUpdate(displayName: displayName, bio: bio))
   }
-  
-  // MARK: - Like Post
-  func likePost(userId: String, postId: String) async throws {
-    var user = try await repository.get(id: userId)
-    
-    if !user.likedPostIDs.contains(postId) {
-      user.likedPostIDs.append(postId)
-      try await repository.update(user)
-    }
+
+  func updateSettings(_ settings: UserSettings) async throws -> UserModel {
+    try await repository.updateMe(UserProfileUpdate(settings: settings))
   }
-  
-  // MARK: - Unlike Post
-  func unlikePost(userId: String, postId: String) async throws {
-    var user = try await repository.get(id: userId)
-    
-    if let index = user.likedPostIDs.firstIndex(of: postId) {
-      user.likedPostIDs.remove(at: index)
-      try await repository.update(user)
-    }
-  }
-  
-  // MARK: - Calculate Level and XP
-  func addXP(userId: String, amount: Int) async throws -> (leveledUp: Bool, newLevel: Int) {
-    var user = try await repository.get(id: userId)
-    let oldLevel = user.stats.level
-    
-    user.stats.currentXP += amount
-    
-    // Level up logic
-    while user.stats.currentXP >= xpRequiredForLevel(user.stats.level + 1) {
-      user.stats.level += 1
-      user.stats.currentTitle = titleForLevel(user.stats.level)
-    }
-    
-    try await repository.update(user)
-    
-    return (leveledUp: user.stats.level > oldLevel, newLevel: user.stats.level)
-  }
-  
-  // MARK: - Helpers
-  
-  private func xpRequiredForLevel(_ level: Int) -> Int {
-    return level * 100
-  }
-  
-  private func titleForLevel(_ level: Int) -> String {
-    switch level {
-    case 1...5: return "Beginner Explorer"
-    case 6...10: return "Curious Traveler"
-    case 11...15: return "Seasoned Adventurer"
-    case 16...20: return "Expert Navigator"
-    case 21...30: return "Master Explorer"
-    case 31...40: return "Legendary Wayfarer"
-    default: return "Heritage Guardian"
-    }
+
+  func updateAvatar(_ image: ImageUpload) async throws -> UserModel {
+    let url = try await uploads.upload(image, kind: .avatar)
+    return try await repository.updateMe(UserProfileUpdate(avatarURL: url))
   }
 }

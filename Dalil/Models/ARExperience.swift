@@ -7,21 +7,17 @@
 
 import Foundation
 
-struct ARExperience: Identifiable, Codable, Hashable {
-  var id: String?
+nonisolated struct ARExperience: Identifiable, Hashable, Sendable {
+  let id: String
   let placeId: String
   let title: String
   let subtitle: String
   let modelSource: ARModelSource
   /// Longest side of the model, in meters, when first placed on a surface
   let initialSize: Float
-
-  var viewID: String {
-    id ?? UUID().uuidString
-  }
 }
 
-enum ARModelSource: Codable, Hashable {
+nonisolated enum ARModelSource: Hashable, Sendable {
   /// A .usdz / .reality file shipped in the app bundle (name without extension)
   case bundled(fileName: String)
   /// A .usdz file downloaded on demand and cached on disk

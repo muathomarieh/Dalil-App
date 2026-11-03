@@ -1,5 +1,5 @@
 //
-//  UserRepositoryProtocol.swift
+//  RepositoryProtocols.swift
 //  Dalil
 //
 //  Created by Muath Omarieh on 09/02/2026.
@@ -7,63 +7,56 @@
 
 import Foundation
 
-// MARK: - User Repository Protocol
-protocol UserRepositoryProtocol {
-    func create(_ user: UserModel) async throws
-    func get(id: String) async throws -> UserModel
-    func update(_ user: UserModel) async throws
-    func delete(id: String) async throws
+// Repositories speak domain models only and throw `DataError`.
+// Implementations: `API*Repository` (our server) and `InMemory*Repository` (previews, tests, offline fallback).
+
+// MARK: - User Repository Protocol (§2)
+protocol UserRepositoryProtocol: Sendable {
+  /// The signed-in user (`GET /me`)
+  func me() async throws -> UserModel
+  func updateMe(_ update: UserProfileUpdate) async throws -> UserModel
+  /// Deletes the signed-in account and everything it owns (`DELETE /me`)
+  func deleteMe() async throws
+  func summary(id: String) async throws -> UserSummary
 }
 
-// MARK: - Place Repository Protocol
-protocol PlaceRepositoryProtocol {
-    func getAll() async throws -> [Place]
-    func get(id: String) async throws -> Place
-    func getByCategory(_ category: PlaceCategory) async throws -> [Place]
-    func search(query: String) async throws -> [Place]
-    func update(_ place: Place) async throws
+// MARK: - Place Repository Protocol (§3)
+protocol PlaceRepositoryProtocol: Sendable {
+  func list(category: PlaceCategory?, query: String?, cursor: String?, limit: Int) async throws -> Page<Place>
+  /// Ordered by `rating * reviewCount` desc
+  func trending(limit: Int) async throws -> [Place]
+  func get(id: String) async throws -> Place
 }
 
-// MARK: - Post Repository Protocol
-protocol PostRepositoryProtocol {
-    func create(_ post: Post) async throws -> String
-    func get(id: String) async throws -> Post
-    func getAll() async throws -> [Post]
-    func getByUser(userId: String) async throws -> [Post]
-    func getByPlace(placeId: String) async throws -> [Post]
-    func update(_ post: Post) async throws
-    func delete(id: String) async throws
+// MARK: - AR Experience Repository Protocol (§3)
+protocol ARExperienceRepositoryProtocol: Sendable {
+  func getByPlace(placeId: String) async throws -> ARExperience
 }
 
-// MARK: - Achievement Repository Protocol
-protocol AchievementRepositoryProtocol {
-    func getAll() async throws -> [Achievement]
-    func get(id: String) async throws -> Achievement
-    func getMultiple(ids: [String]) async throws -> [Achievement]
+// MARK: - Post Repository Protocol (§4)
+protocol PostRepositoryProtocol: Sendable {
+  func list(_ filter: PostFilter, cursor: String?, limit: Int) async throws -> Page<Post>
+  func get(id: String) async throws -> Post
+  func create(_ draft: PostDraft) async throws -> Post
+  func update(id: String, _ update: PostUpdate) async throws -> Post
+  func delete(id: String) async throws
+  /// Idempotent like / unlike; the server owns the count.
+  func setLiked(_ liked: Bool, postId: String) async throws -> PostLikeState
 }
 
-// MARK: - AR Experience Repository Protocol
-protocol ARExperienceRepositoryProtocol {
-    func getByPlace(placeId: String) async throws -> ARExperience
+// MARK: - Achievement Repository Protocol (§2, §5)
+protocol AchievementRepositoryProtocol: Sendable {
+  func getAll() async throws -> [Achievement]
+  /// Achievements earned by the signed-in user (`GET /me/achievements`)
+  func mine() async throws -> [Achievement]
 }
 
-// MARK: - Repository Errors
-enum RepositoryError: LocalizedError {
-  case invalidData
-  case notFound
-  case updateFailed
-  case deleteFailed
-  
-  var errorDescription: String? {
-    switch self {
-    case .invalidData:
-      return "Invalid data provided"
-    case .notFound:
-      return "Resource not found"
-    case .updateFailed:
-      return "Update operation failed"
-    case .deleteFailed:
-      return "Delete operation failed"
-    }
-  }
+// MARK: - Upload Repository Protocol (§6)
+protocol UploadRepositoryProtocol: Sendable {
+  /// Uploads the bytes (two-step `/uploads` flow) and returns the public URL to reference later.
+  func upload(_ image: ImageUpload, kind: UploadKind) async throws -> String
 }
+
+// MARK: - §7 Store
+// Commerce repositories (products, cart, orders, entitlements) are added in their own files
+// under `Repositories/Protocols/Commerce/` with matching `API`/`InMemory` implementations.

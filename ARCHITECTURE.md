@@ -1,17 +1,18 @@
 # Dalil — App Architecture & Conventions
 
-> Status: **DRAFT — for agreement.** Nothing in the code changes until this is approved.
-> Once agreed, every new file and every refactor follows these rules.
+> Every new file and every refactor follows these rules. Backend decisions: [`docs/PLAN.md`](docs/PLAN.md).
+> Wire contract (binding for app and server): [`docs/API.md`](docs/API.md).
 
 ---
 
 ## 1. Principles
 
-1. **Layered, one direction:** `View → ViewModel → Service → Repository → Supabase`. A layer only talks to the one directly below it.
+1. **Layered, one direction:** `View → ViewModel → Service → Repository → APIClient → our server (Vapor + Postgres)`. A layer only talks to the one directly below it.
 2. **Protocol-first OOP:** every Service and Repository has a protocol. Concrete classes are `final` and implement exactly one protocol.
 3. **Dependency injection, not singletons:** dependencies come in through `init`. No `static let shared` in our code (third-party SDK singletons are wrapped and injected once).
-4. **Backend-agnostic models:** files in `Models/` import only `Foundation` (and `SwiftUI` only when a model needs `Color`). No SDK types leak into Models, ViewModels or Views.
-5. **The database enforces the rules:** integrity, permissions and counters live in Postgres (constraints, RLS, triggers, functions), not only in Swift.
+4. **Backend-agnostic models:** files in `Models/` import only `Foundation` (and `SwiftUI` only when a model needs `Color`). No DTOs, `URLSession` or SDK types leak into Models, ViewModels or Views.
+5. **The server enforces the rules:** integrity, permissions, counters (likes, XP, levels, achievements) live on the server and in Postgres. The app may *pre-validate* for fast feedback (e.g. post length) but never does read-modify-write on shared state.
+6. **In-memory for previews & tests:** every repository has an `InMemory*` twin. Previews and unit tests never touch the network.
 
 ---
 
@@ -20,49 +21,47 @@
 ```
 Dalil/                                  ← repo root
 ├── ARCHITECTURE.md
-├── supabase/                           ← backend as code (Supabase CLI), NOT in the Xcode target
-│   ├── config.toml
-│   ├── migrations/                     ← versioned SQL, one change per file
-│   │   ├── 20261101000000_init_profiles.sql
-│   │   ├── 20261101000100_places.sql
-│   │   └── ...
-│   └── seed.sql                        ← local/dev data only
+├── docs/                               ← PLAN.md, API.md (contract)
+├── server/                             ← Vapor backend, NOT in the Xcode target
 │
-└── Dalil/                              ← app target
+└── Dalil/                              ← app target (file-system synchronized group)
     ├── App/
-    │   ├── DalilApp.swift              ← @main, builds AppContainer (composition root)
-    │   ├── AppContainer.swift          ← creates & wires all dependencies, ViewModel factories
+    │   ├── DalilApp.swift              ← @main, builds AppContainer once
+    │   ├── AppContainer.swift          ← composition root: wires dependencies, ViewModel factories
     │   ├── AppViewModel.swift          ← session + global app state
     │   └── Router.swift
     │
     ├── Config/
-    │   ├── AppConfig.swift             ← reads SUPABASE_URL / SUPABASE_ANON_KEY from Info.plist
-    │   ├── Debug.xcconfig              ← keys live here (git-ignored)
-    │   └── Release.xcconfig
+    │   ├── AppConfig.swift             ← reads API_BASE_URL / GOOGLE_CLIENT_ID from Info.plist
+    │   ├── Debug.xcconfig              ← committed, no secrets (API_BASE_URL = localhost)
+    │   ├── Release.xcconfig            ← committed, no secrets
+    │   └── Secrets.xcconfig.example    ← copy to Secrets.xcconfig (git-ignored) for local values
     │
-    ├── Models/                         ← pure domain models (Place, Post, UserModel, Achievement…)
+    ├── Models/                         ← pure domain models (Place, Post, UserModel, Page…)
     │
-    ├── Data/                           ← everything that knows about Supabase
-    │   ├── Supabase/
-    │   │   └── SupabaseClientFactory.swift   ← builds ONE SupabaseClient, injected (no singleton)
-    │   ├── DTOs/                       ← row types that mirror tables (snake_case CodingKeys)
-    │   │   ├── ProfileRow.swift
-    │   │   ├── PlaceRow.swift
-    │   │   └── PostRow.swift
-    │   ├── Mappers/                    ← DTO ⇄ Model conversion
-    │   ├── Repositories/
-    │   │   ├── Protocols/              ← UserRepositoryProtocol, PlaceRepositoryProtocol…
-    │   │   └── Supabase/               ← SupabaseUserRepository, SupabasePlaceRepository…
-    │   └── DataError.swift             ← maps PostgrestError / AuthError → app errors
+    ├── Data/                           ← everything that knows about HTTP / JSON
+    │   ├── DataError.swift             ← the only error type thrown upward
+    │   ├── Network/
+    │   │   ├── APIClient.swift         ← URLSession, bearer token, 401 → refresh → retry once
+    │   │   ├── TokenRefresher.swift    ← actor: single-flight refresh
+    │   │   ├── TokenStore.swift        ← TokenStore protocol, KeychainTokenStore, InMemoryTokenStore
+    │   │   ├── Endpoint.swift          ← Endpoint<Response> description type
+    │   │   ├── APIEndpoints.swift      ← one namespace per API.md section
+    │   │   ├── APIError.swift          ← server { error, code, reason } → DataError
+    │   │   └── JSONCoding.swift        ← camelCase, ISO-8601 (fractional seconds optional)
+    │   ├── DTOs/                       ← Codable wire types, mirror API.md exactly
+    │   ├── Mappers/                    ← DTO ⇄ Model (`dto.toDomain()`, `RequestDTO(model)`)
+    │   └── Repositories/
+    │       ├── Protocols/              ← UserRepositoryProtocol, PostRepositoryProtocol…
+    │       ├── API/                    ← APIUserRepository, APIPostRepository…
+    │       └── InMemory/               ← InMemoryStore + InMemory*Repository + SampleData
     │
     ├── Services/                       ← business logic, backend-agnostic
     │   ├── Protocols/                  ← AuthServiceProtocol, UserServiceProtocol…
-    │   ├── AuthService.swift
+    │   ├── Auth/                       ← APIAuthService, InMemoryAuthService, AuthStateBroadcaster
+    │   ├── AR/
     │   ├── UserService.swift
-    │   ├── PlaceService.swift
-    │   ├── PostService.swift
-    │   ├── AchievementService.swift
-    │   └── StorageService.swift
+    │   └── Services.swift              ← PlaceService, PostService, AchievementService
     │
     ├── Screens/                        ← one folder per screen
     │   ├── Home/
@@ -70,32 +69,20 @@ Dalil/                                  ← repo root
     │   │   ├── ViewModel/
     │   │   │   └── HomeViewModel.swift
     │   │   └── Views/                  ← views used ONLY by Home
-    │   │       ├── CitiesExplorerHeader.swift
-    │   │       └── CityCard.swift
-    │   ├── Details/
-    │   │   ├── DetailsScreen.swift
-    │   │   ├── ViewModel/
-    │   │   ├── SectionsView/
-    │   │   └── Views/
-    │   ├── Authentication/  Community/  Profile/  Settings/
-    │   ├── AI/  AddPost/  Store/  Main/  Root/  Welcome/
+    │   ├── Details/  Authentication/  Community/  Profile/  Settings/
+    │   ├── AI/  AddPost/  Store/  Main/  Root/  Welcome/  ARExperience/
     │   └── …
     │
     ├── Views/                          ← views shared by 2+ screens
-    │   ├── General/                    ← small generic pieces (GlassCard, SearchBar, TopBarView…)
-    │   ├── ButtonsStyles/
-    │   ├── AppTextField/
-    │   └── AITextField/
+    │   ├── General/  ButtonsStyles/  AppTextField/  AITextField/
     │
-    ├── Utils/                          ← extensions & helpers (Array, Color&Gradient, Text…)
+    ├── Utils/                          ← extensions & helpers
     ├── Resources/                      ← Assets, Localizable, fonts
     │
     └── Preview/
-        └── PreviewContainer.swift      ← AppContainer built with mock repositories, for #Preview
+        └── PreviewContainer.swift      ← AppContainer.preview() + `.previewEnvironment()`
 
-DalilTests/
-    ├── Mocks/                          ← MockUserRepository, MockPlaceService…
-    └── …Tests.swift
+DalilTests/                             ← Swift Testing; Support/ has StubURLProtocol + JSON fixtures
 ```
 
 ### Screen rules
@@ -116,86 +103,54 @@ DalilTests/
 
 ### Composition root
 
-`DalilApp` creates **one** `AppContainer` and hands it down. Nothing else constructs services.
+`DalilApp` creates **one** `AppContainer`. Nothing else constructs services or repositories.
 
 ```swift
 @main
 struct DalilApp: App {
-  @State private var container = AppContainer.live()
+  @State private var container = AppContainer.live(config: .current)
 
   var body: some Scene {
-    WindowGroup {
-      RootScreen(container: container)
-        .environment(container)
-    }
+    WindowGroup { RootScreen(container: container) }
   }
 }
 ```
 
-```swift
-@MainActor
-final class AppContainer {
-  // Services (exposed as protocols only)
-  let authService: AuthServiceProtocol
-  let userService: UserServiceProtocol
-  let placeService: PlaceServiceProtocol
-  let postService: PostServiceProtocol
-  let achievementService: AchievementServiceProtocol
-  let storageService: StorageServiceProtocol
+`AppContainer` (`@MainActor @Observable final class`) exposes services as protocols and ViewModel factories:
 
-  init(authService: AuthServiceProtocol, userService: UserServiceProtocol, /* … */) { /* assign */ }
+| Factory | Wiring |
+|---|---|
+| `live(config:)` | `APIClient` + `KeychainTokenStore` + `API*Repository` when `config.apiBaseURL` is set; **falls back to `inMemory()`** when it isn't (app runs before the server is deployed) |
+| `inMemory()` / `inMemory(store:)` | `InMemory*Repository` over one shared `InMemoryStore`, signed out |
+| `preview()` | `inMemory` with the sample traveler signed in |
 
-  /// Production wiring
-  static func live() -> AppContainer {
-    let client = SupabaseClientFactory.make(config: .current)
-    let userRepo = SupabaseUserRepository(client: client)
-    let placeRepo = SupabasePlaceRepository(client: client)
-    // …
-    return AppContainer(
-      authService: AuthService(auth: client.auth, userRepository: userRepo),
-      userService: UserService(repository: userRepo),
-      placeService: PlaceService(repository: placeRepo),
-      // …
-    )
-  }
-
-  // ViewModel factories
-  func makeAppViewModel() -> AppViewModel { AppViewModel(authService: authService, userService: userService, …) }
-  func makeHomeViewModel() -> HomeViewModel { HomeViewModel(placeService: placeService) }
-  func makeDetailsViewModel(placeId: UUID) -> DetailsViewModel { … }
-}
-```
-
-> `static func live()` is a **factory**, not a singleton — it returns a new instance and holds no global state.
+These are factories, not singletons — they return a new instance and hold no global state.
 
 ### How screens get their ViewModel
 
 ```swift
 struct HomeExplorerScreen: View {
-  @State private var viewModel: HomeViewModel
-
-  init(viewModel: HomeViewModel) {
-    _viewModel = State(initialValue: viewModel)
-  }
+  @State private var homeViewModel: HomeViewModel
+  init(viewModel: HomeViewModel) { _homeViewModel = State(initialValue: viewModel) }
 }
 
-// parent / router:
+// parent:
+@Environment(AppContainer.self) private var container
 HomeExplorerScreen(viewModel: container.makeHomeViewModel())
 ```
 
-- Screen-scoped ViewModels: created by the parent via the container factory and passed in `init`.
-- App-wide state (`AppViewModel`, `AppRouter`): placed once with `.environment(...)` at `RootScreen`, read with `@Environment(AppViewModel.self)`.
-- **Banned:** `DependencyContainer.shared`, calling `Supabase`/`client` from a View or ViewModel, creating a Service inside a ViewModel.
+- `RootScreen` creates `AppViewModel` from the container and places `.environment(appViewModel)` and `.environment(container)` once.
+- Screen-scoped ViewModels are created by the parent via a container factory and passed in `init`.
+- **Banned:** `DependencyContainer.shared` (removed), `APIClient`/`URLSession` in a View or ViewModel, creating a Service inside a ViewModel.
 
 ### Previews & tests
 
 ```swift
-#Preview {
-  HomeExplorerScreen(viewModel: PreviewContainer.make().makeHomeViewModel())
-}
+#Preview { HomeExplorerScreen(viewModel: PreviewContainer.make().makeHomeViewModel()) }
+#Preview { ProfileScreen().previewEnvironment() }   // injects container + AppViewModel
 ```
 
-`PreviewContainer` builds an `AppContainer` with in-memory mock repositories — previews never hit the network. Tests do the same with `DalilTests/Mocks`.
+Tests build services directly over `InMemoryStore`, or an `APIClient` with a `StubURLProtocol` session.
 
 ---
 
@@ -204,102 +159,70 @@ HomeExplorerScreen(viewModel: container.makeHomeViewModel())
 | Layer | Knows about | Does | Must NOT |
 |---|---|---|---|
 | **View** | ViewModel, shared Views | Layout, binding, user events → ViewModel | Call services, hold business logic |
-| **ViewModel** (`@MainActor @Observable final class`) | Service protocols, Models | Screen state (`isLoading`, `errorMessage`, data), user intents | Import Supabase, build queries |
-| **Service** (`final class`) | Repository protocols, Models | Business rules (XP/levels, validation, combining repos) | Import Supabase, build queries |
-| **Repository** (`final class`) | `SupabaseClient`, DTOs, Mappers | Queries, RPC calls, mapping DTO ⇄ Model, error mapping | Contain business rules, touch UI |
+| **ViewModel** (`@MainActor @Observable final class`) | Service protocols, Models | Screen state (`isLoading`, `errorMessage`, data), user intents | Touch DTOs, endpoints, networking |
+| **Service** (`final class`) | Repository protocols, Models | Business rules (validation, combining repos, upload-then-create) | Build requests, decode JSON |
+| **Repository** (`final class`) | `APIClient`, Endpoints, DTOs, Mappers | One call per method, DTO ⇄ Model, pagination | Contain business rules, touch UI |
+| **APIClient** (`nonisolated`, `Sendable`) | `URLSession`, `TokenStore` | Auth header, refresh, error mapping, coding | Know about domain models |
 
-Concurrency: protocols are `Sendable`, all repository/service methods are `async throws`. Long-lived listeners (auth state, realtime) are exposed as `AsyncStream`, not callbacks.
+`APIAuthService` is the one service that uses `APIClient` directly, because it owns the token lifecycle (save to Keychain, restore at launch, revoke on sign-out). Tokens never leave the data/auth layer; `AuthSession` carries only the user.
+
+### Concurrency
+- Build setting: default actor isolation = `MainActor`. ViewModels, Services and Repositories are main-actor; `APIClient.send` is `@concurrent`, so network and JSON decoding run off the main actor.
+- Models and DTOs are `nonisolated struct … : Sendable`. Protocols are `Sendable`; all repository/service methods are `async throws`.
+- Long-lived state is an `AsyncStream` (e.g. `authStateChanges`), never callbacks. `TokenRefresher` is an `actor` so concurrent 401s share one refresh.
 
 ```swift
 protocol AuthServiceProtocol: Sendable {
-  var authStateChanges: AsyncStream<AuthSession?> { get }   // our own type, not Supabase's
+  var authStateChanges: AsyncStream<AuthSession?> { get }
   func signInWithEmail(email: String, password: String) async throws -> UserModel
   func signUpWithEmail(email: String, password: String, displayName: String, userType: UserType) async throws -> UserModel
-  func signInWithGoogle(idToken: String, accessToken: String) async throws -> UserModel
+  func signInWithApple(identityToken: String, displayName: String?, userType: UserType?) async throws -> UserModel
+  func signInWithGoogle(idToken: String, userType: UserType?) async throws -> UserModel
   func signOut() async throws
+  func deleteAccount() async throws
 }
 ```
 
 ---
 
-## 5. Database (Supabase + Postgres) — Rules
+## 5. Data Layer Rules
 
-### 5.1 Schema-as-code
-- All schema changes are **SQL migrations** in `supabase/migrations/`, created with `supabase migration new <name>`, reviewed, committed. **Never** edit the production schema by hand in the dashboard.
-- Develop against the local stack (`supabase start`), then push migrations to the remote project.
-- `seed.sql` holds sample places/achievements for local dev only.
+### 5.1 Contract first
+- `docs/API.md` is the source of truth. Change it first, then server and app.
+- DTOs mirror the wire shape exactly (camelCase, no `CodingKeys` needed). Enum-like fields are decoded as `String` and mapped with a safe fallback, so a new server value never breaks a whole page.
+- Endpoints live in `APIEndpoints.swift`, one namespace per API section (`PostEndpoints.like(id:)`). Paths are relative to `/v1`.
 
-### 5.2 Table design
-- Primary keys: `uuid primary key default gen_random_uuid()`. User-owned profile row uses `id uuid references auth.users(id) on delete cascade`.
-- Naming: `snake_case`, plural tables (`places`, `posts`), FK columns `<entity>_id`.
-- Every table has `created_at timestamptz not null default now()` and `updated_at timestamptz not null default now()` maintained by a shared `set_updated_at()` trigger — the app never sets timestamps.
-- `not null` by default; `check` constraints for ranges (`rating between 0 and 5`, `level >= 1`).
-- Fixed sets → Postgres `enum` types (`user_type`, `place_category`, `achievement_rarity`).
-- **Normalize — no ID arrays.** Many-to-many is a join table with a composite PK:
-  - `user_achievements(user_id, achievement_id, earned_at)` replaces `UserModel.achievementsIDs`
-  - `post_likes(user_id, post_id, created_at)` replaces `UserModel.likedPostIDs`
-  - `place_images(place_id, path, position)` replaces `Place.images`
-- Nested value objects that are always read with their parent (e.g. `opening_hours`, `settings`) may be `jsonb` **with a check on shape**; anything we filter or join on gets real columns.
-- Never duplicate a whole row: `Post` stores `author_id`, and the author profile is fetched with an embedded select (`select("*, author:profiles(*)")`) instead of copying `UserModel` into the post.
+### 5.2 Errors
+- Repositories throw only `DataError`: `notFound`, `unauthorized`, `forbidden`, `conflict`, `validation(reason:)`, `network`, `server`, `decoding`. `CancellationError` passes through.
+- The server's `code` decides the case; the HTTP status is the fallback. `validation(reason:)` carries the server's message for display.
+- Services may translate to a domain error with a better message (`AuthError.invalidCredentials` for a 401 on login).
 
-### 5.3 Indexes & performance
-- Index every foreign key and every column used in `where` / `order by` (e.g. `posts(author_id, created_at desc)`, `places(category, rating desc)`).
-- Search uses Postgres full-text: a generated `tsvector` column + `GIN` index on `places`, queried via `textSearch`. **No "download everything and filter in Swift."**
-- Every list query is **paginated** (keyset on `created_at, id`, or `.range()` for small lists).
-- Select only needed columns for list screens.
+### 5.3 Auth & tokens
+- Access token (15 min) + rotating refresh token (30 d) in the Keychain (`KeychainTokenStore`, this-device-only, after-first-unlock).
+- On `401` the client refreshes **once** (single-flight) and retries; a rejected refresh clears the Keychain and `APIClient.sessionExpired` signs the user out. Network failures during refresh keep the session.
 
-### 5.4 Correctness & atomicity
-- **No read-modify-write from the client.** Counters and multi-step changes run in Postgres:
-  - `likes_count` maintained by a trigger on `post_likes` insert/delete (or computed with a view).
-  - XP / level-up / awarding achievements → `security definer` SQL functions called via `.rpc("award_xp", …)`, executed in one transaction.
-- Profile row is created by an `after insert on auth.users` trigger, so signup can never leave a user without a profile.
-- Unique constraints back business rules (one like per user per post = composite PK).
+### 5.4 Lists & uploads
+- Every list is paginated: `Page<T> { items, nextCursor }`; pass `nextCursor` back to get the next page. No "download everything and filter in Swift".
+- Images use the two-step `/uploads` flow (`UploadRepositoryProtocol`): get a ticket, `PUT` raw bytes, use `publicURL`. Max 10 MB, max 4 images per post.
+- Counters (likes) come back from the server (`PostLikeState`); never increment locally and write back.
 
-### 5.5 Security
-- **RLS enabled on every table**, with explicit policies per operation (`select`, `insert`, `update`, `delete`). Example: anyone authenticated can read posts; only `auth.uid() = author_id` can update/delete.
-- Use `(select auth.uid())` in policies (evaluated once per query — Supabase performance recommendation).
-- The app ships **only the anon/publishable key**. The `service_role` key never enters the app or the repo.
-- Keys live in git-ignored `.xcconfig` files → `Info.plist` → `AppConfig`.
-- Storage: buckets `avatars` and `post-images`, files under `<user_id>/…`, with storage policies so users can only write to their own folder.
-- Run Supabase **security & performance advisors** after each migration.
+### 5.5 Config & secrets
+- `Config/*.xcconfig` → `Info.plist` (`$(API_BASE_URL)`) → `AppConfig`. In xcconfig, `//` starts a comment, so URLs are written `http:/$()/localhost:8080`.
+- `Debug.xcconfig` / `Release.xcconfig` are committed and contain no secrets; local values go in git-ignored `Secrets.xcconfig` (see `.example`). Leave `API_BASE_URL` empty to run fully in memory.
+- Plain HTTP is allowed **only** for `localhost` and **only** in Debug (ATS exception inside `#ifdef DALIL_ALLOW_LOCALHOST_HTTP` in `Info.plist`, preprocessed per configuration). Edit that block as text — Xcode's plist editor drops `#ifdef` lines.
+- The app never ships server secrets (JWT signing key, storage keys, payment keys).
 
-### 5.6 Swift side
-- DTOs mirror table rows exactly (`CodingKeys` in snake_case, or a decoder with `.convertFromSnakeCase`).
-- Mappers convert DTO → domain Model; Views never see DTOs.
-- Repositories translate `PostgrestError` / `AuthError` into our `DataError` (`notFound`, `unauthorized`, `conflict`, `network`, `unknown`).
+### 5.6 Store (API.md §7)
+Commerce gets its own models (`Models/Commerce/`), DTOs, `StoreEndpoints`, repository protocols and `API`/`InMemory` implementations in new files, wired through `AppContainer` like everything else.
 
 ---
 
-## 6. Firebase Removal Plan
+## 6. Naming & Style
 
-After this document is approved, in this order:
-
-1. **Remove SDKs:** drop the `firebase-ios-sdk` package (FirebaseAuth, FirebaseCore, FirebaseDatabase, FirebaseFirestore, FirebaseStorage) from the project; update `Package.resolved`.
-2. **Delete files:** `GoogleService-Info.plist`, `AppDelegate.swift` (only used for `FirebaseApp.configure()`), the whole `Services/Firebase/` folder.
-3. **Clean models:** remove `import FirebaseFirestore` / `FirebaseAuth` and `@DocumentID` from `Achievement`, `Place`, `Post`, `UserModel`; IDs become `UUID`.
-4. **Clean ViewModels:** remove `FirebaseAuth` imports from `AppViewModel`, `AuthViewModel`; auth state comes from `AuthServiceProtocol.authStateChanges`.
-5. **Add Supabase:** `supabase-swift` package, `AppConfig`, `SupabaseClientFactory`, DTOs, repositories, services in the new folders.
-6. **Replace `DependencyContainer.shared`** (RootScreen, HomeExplorerScreen, AuthenticationScreen, and all `#Preview`s) with `AppContainer` injection + `PreviewContainer`.
-7. **Google Sign-In:** keep the `GoogleSignIn-iOS` package (native sheet), then pass the ID token to `supabase.auth.signInWithIdToken(credentials: .init(provider: .google, idToken:, accessToken:))`. The client ID moves from `GoogleService-Info.plist` to the xcconfig; the URL scheme in `Info.plist` stays.
-8. **Migrations:** write the initial schema (profiles, places, place_images, posts, post_likes, achievements, user_achievements, RLS, triggers, functions).
-
----
-
-## 7. Naming & Style
-
-- Screens: `<Name>Screen` · ViewModels: `<Name>ViewModel` · Protocols: `<Name>Protocol` · Supabase impls: `Supabase<Name>Repository`.
+- Screens: `<Name>Screen` · ViewModels: `<Name>ViewModel` · Protocols: `<Name>Protocol` · Implementations: `API<Name>Repository`, `InMemory<Name>Repository` · Wire types: `<Name>DTO`, `<Name>RequestDTO`.
 - Classes are `final` unless designed for inheritance.
 - `// MARK: -` sections: Properties, Dependencies, Init, Body / Actions, Helpers (matches current code).
-- 2-space indentation (matches current code).
+- 2-space indentation. No force unwraps in production paths.
 - Errors are shown via the ViewModel's `errorMessage`; no `print` for user-facing failures.
 
-Small cleanups we'll do along the way: rename `struct CPGAAApp` → `DalilApp`, fix typo `QuikAccessView` → `QuickAccessView`, update leftover `CPGAA` file headers.
-
----
-
-## 8. Open Questions
-
-1. Supabase project: use an existing project or create a new one? (Region close to users — e.g. `eu-central-1` / `me-central-1`.)
-2. Do we need **realtime** (live community feed / likes), or is pull-to-refresh enough for now?
-3. Should `Place` data be editable by `Business` users (needs ownership column + RLS), or admin-only?
-4. Keep Google Sign-In, and add **Sign in with Apple** (required by App Store if any third-party login exists)?
+Small cleanups still open: typo `QuikAccessView` → `QuickAccessView`, leftover `CPGAA` file headers.

@@ -5,40 +5,35 @@
 //  Created by Muath Omarieh on 09/02/2026.
 //
 
-import SwiftUI
+import Foundation
 
 // TODO: - // Will replace the InfoCardModel in Details Screen
-struct Place: Identifiable, Codable {
-  var id: String?
+nonisolated struct Place: Identifiable, Hashable, Sendable {
+  let id: String
   let name: String
   let subtitle: String
-  let description: String // dis
-  let location: GeoLocation //
+  let description: String
+  let location: GeoLocation
   let category: PlaceCategory
-  var images: [String] // URLs
+  var images: [String] // URLs or bundled asset names
   var rating: Double
   var reviewCount: Int
   let keyFacts: [String]
-  let openingHours: OpeningHours //
-  var pricing: Int //
-  let accessibility: Bool //
+  let openingHours: OpeningHours
+  var pricing: Int
+  let accessibility: Bool
   let createdAt: Date
   var updatedAt: Date
-  var relatedAchievements: String
-  
-  var viewID: String {
-    id ?? UUID().uuidString
-  }
 }
 
-struct GeoLocation: Codable {
+nonisolated struct GeoLocation: Hashable, Sendable {
   let latitude: Double
   let longitude: Double
   let address: String
   let city: String
 }
 
-enum PlaceCategory: String, Codable {
+nonisolated enum PlaceCategory: String, CaseIterable, Hashable, Sendable {
   case historical
   case cultural
   case natural
@@ -48,7 +43,7 @@ enum PlaceCategory: String, Codable {
   case shopping
 }
 
-struct OpeningHours: Codable {
+nonisolated struct OpeningHours: Hashable, Sendable {
   let monday: DaySchedule
   let tuesday: DaySchedule
   let wednesday: DaySchedule
@@ -58,8 +53,9 @@ struct OpeningHours: Codable {
   let sunday: DaySchedule
 }
 
-struct DaySchedule: Codable {
+nonisolated struct DaySchedule: Hashable, Sendable {
   let isOpen: Bool
+  /// "HH:mm", e.g. "09:00"
   let openTime: String?
   let closeTime: String?
 }

@@ -1,115 +1,97 @@
 //
-//  AuthenticationServiceProtocol.swift
+//  ServiceProtocols.swift
 //  Dalil
 //
 //  Created by Muath Omarieh on 09/02/2026.
 //
 
-
 import Foundation
 import RealityKit
 
-// MARK: - Authentication Service Protocol
-protocol AuthenticationServiceProtocol {
-    func signInWithGoogle() async throws -> UserModel
-    func signInWithEmail(email: String, password: String) async throws -> UserModel
-    func signUpWithEmail(email: String, password: String, displayName: String, userType: UserType) async throws -> UserModel
-    func signOut() throws
-    func getCurrentUser() -> AuthUser?
-    func listenToAuthState(completion: @escaping (AuthUser?) -> Void)
+// MARK: - Auth Service Protocol
+protocol AuthServiceProtocol: Sendable {
+  /// Emits the current session to each new subscriber (once known), then every change.
+  /// `nil` means signed out. The API implementation restores the Keychain session at launch.
+  var authStateChanges: AsyncStream<AuthSession?> { get }
+  /// Last known session, `nil` while signed out or not yet restored.
+  var currentSession: AuthSession? { get }
+
+  func signInWithEmail(email: String, password: String) async throws -> UserModel
+  func signUpWithEmail(email: String, password: String, displayName: String, userType: UserType) async throws -> UserModel
+  /// `identityToken` from `ASAuthorizationAppleIDCredential`; `displayName` is only provided by Apple on first sign-in.
+  func signInWithApple(identityToken: String, displayName: String?, userType: UserType?) async throws -> UserModel
+  /// `idToken` from the Google Sign-In SDK.
+  func signInWithGoogle(idToken: String, userType: UserType?) async throws -> UserModel
+  func signOut() async throws
+  /// Permanently deletes the account and all owned data, then signs out (guideline 5.1.1(v)).
+  func deleteAccount() async throws
 }
 
 // MARK: - User Service Protocol
-protocol UserServiceProtocol {
-    func createUser(_ user: UserModel) async throws
-    func getUser(id: String) async throws -> UserModel
-    func updateUser(_ user: UserModel) async throws
-    func updateUserStats(userId: String, stats: UserStats) async throws
-    func addAchievement(userId: String, achievementId: String) async throws
-    func likePost(userId: String, postId: String) async throws
-    func unlikePost(userId: String, postId: String) async throws
+protocol UserServiceProtocol: Sendable {
+  func getCurrentUser() async throws -> UserModel
+  func updateProfile(displayName: String?, bio: String?) async throws -> UserModel
+  func updateSettings(_ settings: UserSettings) async throws -> UserModel
+  /// Uploads the image, then points the profile at it.
+  func updateAvatar(_ image: ImageUpload) async throws -> UserModel
+  func getUserSummary(id: String) async throws -> UserSummary
 }
 
 // MARK: - Place Service Protocol
-protocol PlaceServiceProtocol {
-    func getAllPlaces() async throws -> [Place]
-    func getPlace(id: String) async throws -> Place
-    func getPlacesByCategory(_ category: PlaceCategory) async throws -> [Place]
-    func searchPlaces(query: String) async throws -> [Place]
-    func getTrendingPlaces() async throws -> [Place]
-    func updatePlaceRating(placeId: String, newRating: Double, reviewCount: Int) async throws
+protocol PlaceServiceProtocol: Sendable {
+  func getPlaces(category: PlaceCategory?, query: String?, cursor: String?) async throws -> Page<Place>
+  func getPlace(id: String) async throws -> Place
+  func getTrendingPlaces(limit: Int) async throws -> [Place]
 }
 
 // MARK: - Post Service Protocol
-protocol PostServiceProtocol {
-    func createPost(_ post: Post) async throws -> String
-    func getPost(id: String) async throws -> Post
-    func getAllPosts() async throws -> [Post]
-    func getUserPosts(userId: String) async throws -> [Post]
-    func getPlacePosts(placeId: String) async throws -> [Post]
-    func updatePost(_ post: Post) async throws
-    func deletePost(id: String) async throws
-    func likePost(postId: String) async throws
-    func unlikePost(postId: String) async throws
+protocol PostServiceProtocol: Sendable {
+  func getPosts(_ filter: PostFilter, cursor: String?) async throws -> Page<Post>
+  func getPost(id: String) async throws -> Post
+  /// Validates the draft, uploads `images`, then creates the post.
+  func createPost(_ draft: PostDraft, images: [ImageUpload]) async throws -> Post
+  func updatePost(id: String, _ update: PostUpdate) async throws -> Post
+  func deletePost(id: String) async throws
+  func setLiked(_ liked: Bool, postId: String) async throws -> PostLikeState
 }
 
 // MARK: - Achievement Service Protocol
-protocol AchievementServiceProtocol {
-    func getAllAchievements() async throws -> [Achievement]
-    func getAchievement(id: String) async throws -> Achievement
-    func getUserAchievements(achievementIds: [String]) async throws -> [Achievement]
-    ///func checkAndAwardAchievements(for user: User) async throws -> [Achievement]
-}
-
-// MARK: - Storage Service Protocol
-protocol StorageServiceProtocol {
-    func uploadImage(_ imageData: Data, path: String) async throws -> String
-    func uploadImages(_ imageDatas: [Data], basePath: String) async throws -> [String]
-    func deleteImage(url: String) async throws
+protocol AchievementServiceProtocol: Sendable {
+  func getAllAchievements() async throws -> [Achievement]
+  func getMyAchievements() async throws -> [Achievement]
 }
 
 // MARK: - AR Experience Service Protocol
-protocol ARExperienceServiceProtocol {
-    func getExperience(placeId: String) async throws -> ARExperience
+protocol ARExperienceServiceProtocol: Sendable {
+  func getExperience(placeId: String) async throws -> ARExperience
 }
 
 // MARK: - AR Model Loader Protocol
 protocol ARModelLoaderProtocol {
-    /// Returns a ready-to-display entity, scaled so its longest side equals `experience.initialSize`
-    func loadModel(for experience: ARExperience) async throws -> ModelEntity
+  /// Returns a ready-to-display entity, scaled so its longest side equals `experience.initialSize`
+  func loadModel(for experience: ARExperience) async throws -> ModelEntity
 }
 
 // MARK: - AR Capability Protocol
 protocol ARCapabilityProviding {
-    var isWorldTrackingSupported: Bool { get }
+  var isWorldTrackingSupported: Bool { get }
 }
 
 // MARK: - Auth Errors
-enum AuthError: LocalizedError {
-  case invalidConfiguration
-  case notAvailable
+/// Auth-specific failures with user-facing messages; everything else surfaces as `DataError`.
+nonisolated enum AuthError: LocalizedError, Equatable, Sendable {
   case invalidCredentials
-  case userNotFound
-  case weakPassword
   case emailAlreadyInUse
-  case invalidEmail
-  
+  case weakPassword
+
   var errorDescription: String? {
     switch self {
-    case .invalidConfiguration:
-      return "Authentication configuration is invalid"
-    case .notAvailable:
-      return "This sign-in method is not available yet"
     case .invalidCredentials:
       return "Invalid email or password"
-    case .userNotFound:
-      return "User not found"
-    case .weakPassword:
-      return "Password is too weak"
     case .emailAlreadyInUse:
       return "Email is already in use"
-    case .invalidEmail:
-      return "Email is invalid"
+    case .weakPassword:
+      return "Password must be at least 8 characters"
     }
   }
 }

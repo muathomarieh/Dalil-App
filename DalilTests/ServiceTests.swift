@@ -1,0 +1,207 @@
+//
+//  ServiceTests.swift
+//  DalilTests
+//
+//  Created by Muath Omarieh on 03/11/2026.
+//
+
+import Foundation
+import Testing
+@testable import Dalil
+
+@MainActor
+struct PostServiceTests {
+
+  private let store = SampleData.makeStore(signedIn: true)
+
+  private var service: PostService {
+    PostService(repository: InMemoryPostRepository(store: store), uploads: InMemoryUploadRepository())
+  }
+
+  @Test func rejectsEmptyPost() async {
+    await #expect(throws: DataError.validation(reason: "Add some text or a photo.")) {
+      try await service.createPost(PostDraft(text: "   ", hashtags: [], category: .personal), images: [])
+    }
+  }
+
+  @Test func rejectsTooLongTextAndTooManyImages() async {
+    let image = ImageUpload(data: Data([1]), contentType: .png)
+
+    await #expect(throws: DataError.self) {
+      try await service.createPost(PostDraft(text: String(repeating: "a", count: 501), hashtags: [], category: .food), images: [])
+    }
+    await #expect(throws: DataError.self) {
+      try await service.createPost(PostDraft(text: "Hi", hashtags: [], category: .food), images: Array(repeating: image, count: 5))
+    }
+  }
+
+  @Test func createsPostWithUploadedImagesAndCurrentAuthor() async throws {
+    let image = ImageUpload(data: Data([1, 2, 3]), contentType: .jpeg)
+
+    let post = try await service.createPost(
+      PostDraft(text: " Sunset at Wadi Rum ", hashtags: ["wadirum"], category: .adventure, placeId: "petra"),
+      images: [image, image]
+    )
+
+    #expect(post.text == "Sunset at Wadi Rum")
+    #expect(post.author.id == SampleData.traveler.id)
+    #expect(post.placeName == "Petra")
+    #expect(post.imageURLs.count == 2)
+    #expect(post.imageURLs.allSatisfy { $0.hasPrefix("file://") })
+
+    let feed = try await service.getPosts(.feed, cursor: nil)
+    #expect(feed.items.first?.id == post.id)
+  }
+
+  @Test func likeIsIdempotentAndCounted() async throws {
+    let post = try await service.createPost(PostDraft(text: "Hello", hashtags: [], category: .personal), images: [])
+
+    _ = try await service.setLiked(true, postId: post.id)
+    let liked = try await service.setLiked(true, postId: post.id)
+    #expect(liked == PostLikeState(likesCount: 1, likedByMe: true))
+
+    let fetched = try await service.getPost(id: post.id)
+    #expect(fetched.likesCount == 1)
+    #expect(fetched.likedByMe)
+
+    let unliked = try await service.setLiked(false, postId: post.id)
+    #expect(unliked == PostLikeState(likesCount: 0, likedByMe: false))
+  }
+
+  @Test func onlyAuthorCanEditOrDelete() async throws {
+    let other = UserModel(
+      id: "other", email: "o@dalil.app", userType: .Traveler, displayName: "Other", bio: "", avatarURL: nil,
+      stats: .newUser, settings: .defaults, createdAt: Date(), updatedAt: Date()
+    )
+    store.users[other.id] = other
+    store.currentUserId = other.id
+
+    await #expect(throws: DataError.forbidden) {
+      try await service.deletePost(id: "post-treasury")
+    }
+    await #expect(throws: DataError.forbidden) {
+      try await service.updatePost(id: "post-treasury", PostUpdate(text: "mine now"))
+    }
+  }
+
+  @Test func paginatesWithCursor() async throws {
+    for index in 0..<25 {
+      _ = try await service.createPost(PostDraft(text: "Post \(index)", hashtags: [], category: .personal), images: [])
+    }
+
+    let first = try await service.getPosts(.feed, cursor: nil)
+    let second = try await service.getPosts(.feed, cursor: first.nextCursor)
+
+    #expect(first.items.count == 20)
+    #expect(first.hasMore)
+    #expect(second.items.count == 7)
+    #expect(!second.hasMore)
+    #expect(Set(first.items.map(\.id)).isDisjoint(with: second.items.map(\.id)))
+  }
+}
+
+@MainActor
+struct AuthAndUserServiceTests {
+
+  @Test func inMemorySignUpEmitsSessionAndProfileUpdates() async throws {
+    let store = SampleData.makeStore(signedIn: false)
+    let auth = InMemoryAuthService(store: store)
+    let users = UserService(repository: InMemoryUserRepository(store: store), uploads: InMemoryUploadRepository())
+
+    var states = auth.authStateChanges.makeAsyncIterator()
+    #expect(await states.next() == .some(nil))
+
+    let user = try await auth.signUpWithEmail(email: "new@dalil.app", password: "password1", displayName: "New", userType: .Business)
+    #expect(await states.next() == .some(AuthSession(user: user)))
+
+    let updated = try await users.updateProfile(displayName: "Renamed", bio: "Bio")
+    #expect(updated.displayName == "Renamed")
+    #expect(try await users.getCurrentUser().bio == "Bio")
+
+    await #expect(throws: AuthError.emailAlreadyInUse) {
+      try await auth.signUpWithEmail(email: "NEW@dalil.app", password: "password1", displayName: "Dup", userType: .Traveler)
+    }
+  }
+
+  @Test func inMemoryDeleteAccountRemovesData() async throws {
+    let store = SampleData.makeStore(signedIn: true)
+    let auth = InMemoryAuthService(store: store)
+
+    try await auth.deleteAccount()
+
+    #expect(auth.currentSession == nil)
+    #expect(store.users[SampleData.traveler.id] == nil)
+    #expect(store.posts.isEmpty)
+  }
+
+  @Test func apiAuthStoresTokensAndSignsOut() async throws {
+    let logouts = Counter()
+    let (session, baseURL) = StubURLProtocol.make { request in
+      switch request.url?.path() {
+      case "/v1/auth/login": return .json(200, Fixtures.authResponse(access: "a1", refresh: "r1"))
+      case "/v1/auth/logout": logouts.increment(); return .json(204, "")
+      default: return .json(404, "")
+      }
+    }
+    let tokens = InMemoryTokenStore()
+    let client = APIClient(baseURL: baseURL, tokenStore: tokens, session: session)
+    let auth = APIAuthService(client: client, tokenStore: tokens, userRepository: APIUserRepository(client: client))
+
+    let user = try await auth.signInWithEmail(email: "sara@dalil.app", password: "password1")
+
+    #expect(user.displayName == "Sara")
+    #expect(tokens.load()?.accessToken == "a1")
+    #expect(auth.currentSession?.userId == user.id)
+
+    try await auth.signOut()
+    #expect(tokens.load() == nil)
+    #expect(auth.currentSession == nil)
+    #expect(logouts.count == 1)
+  }
+
+  @Test func apiAuthMapsBadCredentials() async {
+    let (session, baseURL) = StubURLProtocol.make { _ in
+      .json(401, #"{ "error": true, "code": "unauthorized", "reason": "Invalid credentials" }"#)
+    }
+    let tokens = InMemoryTokenStore()
+    let client = APIClient(baseURL: baseURL, tokenStore: tokens, session: session)
+    let auth = APIAuthService(client: client, tokenStore: tokens, userRepository: APIUserRepository(client: client))
+
+    await #expect(throws: AuthError.invalidCredentials) {
+      try await auth.signInWithEmail(email: "x@dalil.app", password: "wrongpass")
+    }
+  }
+
+  @Test func apiAuthRestoresSessionFromStoredTokens() async throws {
+    let (session, baseURL) = StubURLProtocol.make { request in
+      request.url?.path() == "/v1/me" && request.bearerToken == "a1" ? .json(200, Fixtures.user()) : .json(401, "")
+    }
+    let tokens = InMemoryTokenStore(tokens: Fixtures.tokens(access: "a1"))
+    let client = APIClient(baseURL: baseURL, tokenStore: tokens, session: session)
+    let auth = APIAuthService(client: client, tokenStore: tokens, userRepository: APIUserRepository(client: client))
+
+    var states = auth.authStateChanges.makeAsyncIterator()
+    let restored = await states.next()
+    #expect(restored??.user.displayName == "Sara")
+  }
+}
+
+struct AppConfigTests {
+
+  @Test func readsValuesFromInfoDictionary() {
+    let config = AppConfig(infoDictionary: ["API_BASE_URL": "http://localhost:8080", "GOOGLE_CLIENT_ID": "abc.apps.googleusercontent.com"])
+
+    #expect(config.apiBaseURL == URL(string: "http://localhost:8080"))
+    #expect(config.googleClientID == "abc.apps.googleusercontent.com")
+  }
+
+  @Test(arguments: ["", "  ", "$(API_BASE_URL)", "localhost"])
+  func treatsMissingValuesAsUnset(value: String) {
+    #expect(AppConfig(infoDictionary: ["API_BASE_URL": value]).apiBaseURL == nil)
+  }
+
+  @Test @MainActor func liveFallsBackToInMemoryWithoutBaseURL() {
+    #expect(AppContainer.live(config: .offline).isUsingAPI == false)
+    #expect(AppContainer.live(config: AppConfig(apiBaseURL: URL(string: "http://localhost:8080"))).isUsingAPI)
+  }
+}

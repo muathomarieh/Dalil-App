@@ -197,10 +197,10 @@ struct CommunityScreen: View {
 #Preview("CommunityScreen - Dark Mode") {
   CommunityScreen()
     .preferredColorScheme(.dark)
-    .environment(DependencyContainer.shared.makeAppViewModel())
+    .previewEnvironment()
 }
 #Preview("CommunityScreen - Light Mode") {
   CommunityScreen()
     .preferredColorScheme(.light)
-    .environment(DependencyContainer.shared.makeAppViewModel())
+    .previewEnvironment()
 }

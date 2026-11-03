@@ -10,6 +10,7 @@ import SwiftUI
 struct WelcomeView: View {
   
   // MARK: - Private Properties
+  @Environment(AppContainer.self) private var container
   @State private var userType: UserType?
   
   // MARK: - Body
@@ -99,7 +100,7 @@ struct WelcomeView: View {
       .padding(.horizontal, 32)
     }
     .fullScreenCover(item: $userType) { userType in
-      AuthenticationScreen(selectedUserType: userType)
+      AuthenticationScreen(viewModel: container.makeAuthViewModel(selectedUserType: userType))
     }
     
   }
@@ -108,4 +109,5 @@ struct WelcomeView: View {
 // MARK: - Previews
 #Preview {
   WelcomeView()
+    .previewEnvironment()
 }

@@ -5,23 +5,69 @@
 //  Created by Muath Omarieh on 12/02/2026.
 //
 
-import SwiftUI
+import Foundation
 
-struct Post: Identifiable, Codable {
-  var id: String?
-  let userId: String
-  var userProfile: UserModel
+/// A community post (`Post` in docs/API.md §4). The author is a `UserSummary`, never a full profile copy.
+nonisolated struct Post: Identifiable, Hashable, Sendable {
+  let id: String
+  let author: UserSummary
+  var title: String?
+  var text: String
+  var hashtags: [String]
+  var category: PostCategory
   let placeId: String?
   let placeName: String?
-  let location: String?
-  var content: PostContent
+  var location: String?
+  var imageURLs: [String]
   var likesCount: Int
+  var likedByMe: Bool
   let createdAt: Date
   var updatedAt: Date
 }
 
-struct PostContent: Codable {
-  let title: String
-  let hashtags: [String]
-  let description: String
+nonisolated enum PostCategory: String, CaseIterable, Hashable, Sendable {
+  case trending
+  case historical
+  case food
+  case culture
+  case adventure
+  case personal
+}
+
+/// Everything needed to publish a new post. Images are uploaded first; `imageURLs` holds their public URLs.
+nonisolated struct PostDraft: Hashable, Sendable {
+  var title: String?
+  var text: String
+  var hashtags: [String]
+  var category: PostCategory
+  var placeId: String?
+  var location: String?
+  var imageURLs: [String] = []
+
+  static let maxTextLength = 500
+  static let maxImages = 4
+}
+
+/// Author-editable fields of a post (`PATCH /posts/:id`). `nil` leaves a field unchanged.
+nonisolated struct PostUpdate: Hashable, Sendable {
+  var title: String?
+  var text: String?
+  var hashtags: [String]?
+  var category: PostCategory?
+  var location: String?
+}
+
+/// Which posts to list (`GET /posts` filters). All `nil` → the whole feed.
+nonisolated struct PostFilter: Hashable, Sendable {
+  var category: PostCategory?
+  var placeId: String?
+  var authorId: String?
+
+  static let feed = PostFilter()
+}
+
+/// Result of liking / unliking a post, as counted by the server.
+nonisolated struct PostLikeState: Hashable, Sendable {
+  let likesCount: Int
+  let likedByMe: Bool
 }

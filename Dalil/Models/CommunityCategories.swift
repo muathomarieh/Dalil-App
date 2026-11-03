@@ -1,6 +1,6 @@
 //
 //  CommunityCategories.swift
-//  CPGAA
+//  Dalil
 //
 //  Created by Muath Omarieh on 29/01/2026.
 //
@@ -22,4 +22,16 @@ enum CommunityCategories: String, Hashable, CaseIterable, Identifiable {
   }
   
   var id: String { rawValue }
+
+  /// The API category this UI chip filters by.
+  var postCategory: PostCategory {
+    switch self {
+    case .Trending: return .trending
+    case .Historical: return .historical
+    case .food: return .food
+    case .culture: return .culture
+    case .adventure: return .adventure
+    case .personal: return .personal
+    }
+  }
 }

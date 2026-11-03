@@ -7,8 +7,8 @@
 
 import Foundation
 
-// TEMPORARY: seed content for the in-memory repositories, removed when Supabase is wired in.
-enum SampleData {
+/// Seed content for the in-memory repositories (previews, tests, offline fallback).
+nonisolated enum SampleData {
 
   // MARK: - Places
   static let places: [Place] = [
@@ -27,8 +27,7 @@ enum SampleData {
       pricing: 50,
       accessibility: false,
       createdAt: Date(),
-      updatedAt: Date(),
-      relatedAchievements: ""
+      updatedAt: Date()
     ),
     Place(
       id: "siq",
@@ -45,8 +44,7 @@ enum SampleData {
       pricing: 0,
       accessibility: false,
       createdAt: Date(),
-      updatedAt: Date(),
-      relatedAchievements: ""
+      updatedAt: Date()
     ),
     Place(
       id: "dead-sea",
@@ -63,8 +61,7 @@ enum SampleData {
       pricing: 0,
       accessibility: true,
       createdAt: Date(),
-      updatedAt: Date(),
-      relatedAchievements: ""
+      updatedAt: Date()
     )
   ]
 
@@ -79,6 +76,83 @@ enum SampleData {
       initialSize: 0.35
     )
   ]
+
+  // MARK: - Achievements
+  static let achievements: [Achievement] = [
+    Achievement(id: "first-steps", title: "First Steps", description: "Visit your first place", imageURL: "", rarity: .common, xpReward: 50),
+    Achievement(id: "rose-city", title: "Rose City", description: "Explore Petra", imageURL: "", rarity: .rare, xpReward: 150),
+    Achievement(id: "lowest-point", title: "Lowest Point", description: "Float in the Dead Sea", imageURL: "", rarity: .epic, xpReward: 300)
+  ]
+
+  // MARK: - Users
+  static let traveler = UserModel(
+    id: "sample-traveler",
+    email: "traveler@dalil.app",
+    userType: .Traveler,
+    displayName: "Muath Omarieh",
+    bio: "Chasing sunsets across Jordan",
+    avatarURL: nil,
+    stats: UserStats(level: 3, currentXP: 240, currentTitle: "Beginner Explorer", stampsCollected: 4, placesVisited: 6),
+    settings: .defaults,
+    createdAt: Date(),
+    updatedAt: Date()
+  )
+
+  /// Password for `traveler` in the in-memory auth service.
+  static let travelerPassword = "password123"
+
+  // MARK: - Posts
+  static let posts: [Post] = [
+    Post(
+      id: "post-treasury",
+      author: traveler.summary,
+      title: "Al-Khazneh at dawn",
+      text: "Walked the Siq before sunrise and had the Treasury almost to myself.",
+      hashtags: ["petra", "sunrise"],
+      category: .historical,
+      placeId: "petra",
+      placeName: "Petra",
+      location: "Wadi Musa",
+      imageURLs: [],
+      likesCount: 0,
+      likedByMe: false,
+      createdAt: Date(timeIntervalSinceNow: -3_600),
+      updatedAt: Date(timeIntervalSinceNow: -3_600)
+    ),
+    Post(
+      id: "post-dead-sea",
+      author: traveler.summary,
+      title: nil,
+      text: "You really do float. Bring water shoes!",
+      hashtags: ["deadsea"],
+      category: .adventure,
+      placeId: "dead-sea",
+      placeName: "Dead Sea",
+      location: "Sweimeh",
+      imageURLs: [],
+      likesCount: 0,
+      likedByMe: false,
+      createdAt: Date(timeIntervalSinceNow: -86_400),
+      updatedAt: Date(timeIntervalSinceNow: -86_400)
+    )
+  ]
+
+  // MARK: - Store
+
+  /// A store seeded with places, AR experiences, achievements and posts.
+  /// - Parameter signedIn: also inserts `traveler` and signs them in (previews of profile screens).
+  @MainActor
+  static func makeStore(signedIn: Bool) -> InMemoryStore {
+    let store = InMemoryStore(places: places, arExperiences: arExperiences, achievements: achievements)
+    store.users[traveler.id] = traveler
+    store.posts = posts
+    store.earnedAchievementIds[traveler.id] = ["first-steps", "rose-city"]
+    store.likes["post-treasury"] = [traveler.id]
+    if signedIn {
+      store.currentUserId = traveler.id
+    }
+    return store
+  }
 
   // MARK: - Helpers
   private static let openDay = DaySchedule(isOpen: true, openTime: "06:00", closeTime: "18:00")

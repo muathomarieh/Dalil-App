@@ -377,6 +377,6 @@ struct AddPostScreen: View {
 // MARK: - Previews
 #Preview {
   AddPostScreen()
-    .environment(DependencyContainer.shared.makeAppViewModel())
+    .previewEnvironment()
     .preferredColorScheme(.dark)
 }

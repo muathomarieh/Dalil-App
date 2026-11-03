@@ -1,0 +1,12 @@
+.build/
+.swiftpm/
+Packages/
+Storage/
+.pgdata/
+.env
+.env.*
+!.env.example
+*.xcodeproj
+xcuserdata/
+DerivedData/
+.DS_Store

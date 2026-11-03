@@ -10,7 +10,7 @@ import SwiftUI
 
 @MainActor
 @Observable
-class HomeViewModel {
+final class HomeViewModel {
   
   // MARK: - Properties
   var places: [Place] = []
@@ -28,15 +28,12 @@ class HomeViewModel {
   var errorMessage: String?
   
   // MARK: - Dependencies
-  private let userService: UserServiceProtocol
   private let placeService: PlaceServiceProtocol
   private let postService: PostServiceProtocol
   
   // MARK: - Initialization
-  init(userService: UserServiceProtocol,
-       placeService: PlaceServiceProtocol,
+  init(placeService: PlaceServiceProtocol,
        postService: PostServiceProtocol) {
-    self.userService = userService
     self.placeService = placeService
     self.postService = postService
   }
@@ -54,7 +51,7 @@ class HomeViewModel {
   
   func loadPlaces() async {
     do {
-      places = try await placeService.getPlacesByCategory(selectedCategory)
+      places = try await placeService.getPlaces(category: selectedCategory, query: nil, cursor: nil).items
     } catch {
       errorMessage = error.localizedDescription
     }

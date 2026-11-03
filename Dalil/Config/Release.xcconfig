@@ -1,0 +1,11 @@
+// Release.xcconfig — committed, no secrets.
+// Leave API_BASE_URL empty until the server is deployed: the app then falls back to in-memory data.
+// Set it to the HTTPS host, e.g. https:/$()/api.dalil.app (no trailing /v1).
+
+API_BASE_URL =
+GOOGLE_CLIENT_ID =
+
+INFOPLIST_PREPROCESS = YES
+INFOPLIST_PREPROCESSOR_DEFINITIONS =
+
+#include? "Secrets.xcconfig"

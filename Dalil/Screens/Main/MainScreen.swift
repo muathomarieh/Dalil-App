@@ -10,6 +10,7 @@ import SwiftUI
 struct MainScreen: View {
   
   @Environment(AppViewModel.self) private var appVM
+  @Environment(AppContainer.self) private var container
   
   // MARK: - Body
   var body: some View {
@@ -18,7 +19,7 @@ struct MainScreen: View {
     TabView(selection: $appVM.selectedTap) {
       
       Tab(value: .home) {
-        HomeExplorerScreen()
+        HomeExplorerScreen(viewModel: container.makeHomeViewModel())
       } label: {
         Image(systemName: "house.fill")
         
@@ -52,7 +53,7 @@ struct MainScreen: View {
 // MARK: - Previews
 #Preview {
   MainScreen()
-    .environment(DependencyContainer.shared.makeAppViewModel())
+    .previewEnvironment()
 }
 
 enum NavTabs: Hashable {
