@@ -20,6 +20,6 @@ enum Features {
         AchievementsFeature(),
         PostsFeature(),
         UploadsFeature(),
-        // StoreFeature() — API.md §7, next phase.
+        StoreFeature(),
     ]
 }

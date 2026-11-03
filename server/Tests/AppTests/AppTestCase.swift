@@ -15,6 +15,7 @@ class AppTestCase: XCTestCase {
         app = try await Application.make(.testing)
         try await configure(app)
         app.identityVerifier = FakeIdentityVerifier()
+        app.appleTransactionVerifier = FakeAppleVerifier()
 
         if !Self.migrated {
             try await app.autoRevert()
@@ -22,7 +23,11 @@ class AppTestCase: XCTestCase {
             Self.migrated = true
         }
         try await (app.db as any Database).execute([
-            "TRUNCATE users, auth_identities, refresh_tokens, places, ar_experiences, posts, post_likes, achievements, user_achievements CASCADE",
+            """
+            TRUNCATE users, auth_identities, refresh_tokens, places, ar_experiences, posts, post_likes, achievements,
+                user_achievements, seller_profiles, products, cart_items, orders, order_items, order_fulfillments,
+                payment_events, entitlements CASCADE
+            """,
         ])
         try? FileManager.default.removeItem(atPath: app.config.localStorageRoot + "/media")
         try FileManager.default.createDirectory(atPath: app.config.localStorageRoot + "/media", withIntermediateDirectories: true)

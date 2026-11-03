@@ -45,6 +45,10 @@ struct APIErrorMiddleware: AsyncMiddleware {
         case let error as PSQLError where error.isUniqueViolation:
             return (.conflict, .init(error: true, code: .conflict, reason: "Resource already exists."), [:])
 
+        case let error as PSQLError where error.isCheckViolation:
+            let constraint = error.serverInfo?[.constraintName] ?? "constraint"
+            return (.unprocessableEntity, .init(error: true, code: .validationFailed, reason: "Violates \(constraint)."), [:])
+
         case let error as any AbortError:
             let reason = error.status.code >= 500 && environment.isRelease ? "Something went wrong." : error.reason
             return (error.status, .init(error: true, code: APIErrorCode(status: error.status), reason: reason), error.headers)
@@ -59,5 +63,9 @@ struct APIErrorMiddleware: AsyncMiddleware {
 extension PSQLError {
     var isUniqueViolation: Bool {
         serverInfo?[.sqlState] == "23505"
+    }
+
+    var isCheckViolation: Bool {
+        serverInfo?[.sqlState] == "23514"
     }
 }

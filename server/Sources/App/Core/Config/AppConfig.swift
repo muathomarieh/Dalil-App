@@ -35,6 +35,19 @@ struct AppConfig: Sendable {
     let refreshTokenTTL: TimeInterval
     let uploadURLTTL: TimeInterval
 
+    // Store (API.md §7)
+    /// `PAYMENT_PROVIDER` — `mock` in development; production refuses `mock`.
+    let paymentProvider: String
+    /// Shared secret used to verify payment webhooks (`PAYMENT_WEBHOOK_SECRET`).
+    let paymentWebhookSecret: String
+    /// Numeric App Store app id (`APPLE_APP_APPLE_ID`); required to accept Production transactions.
+    let appleAppAppleID: Int64?
+    /// Accept StoreKit transactions from Xcode's local `.storekit` testing, which Apple does not sign.
+    /// Development only; production refuses it.
+    let appleAllowXcodeTransactions: Bool
+    /// OCSP revocation checks against Apple when verifying StoreKit JWS (production).
+    let appleOnlineChecks: Bool
+
     static func load(for environment: Environment, workingDirectory: String) throws -> AppConfig {
         var reader = EnvironmentReader(isProduction: environment == .production)
 
@@ -82,11 +95,36 @@ struct AppConfig: Sendable {
 
         let bcryptCost = Int(reader.optional("BCRYPT_COST") ?? "") ?? (environment == .testing ? 4 : 12)
 
+        let paymentProvider = reader.required("PAYMENT_PROVIDER", devDefault: "mock").lowercased()
+        let paymentWebhookSecret = reader.required("PAYMENT_WEBHOOK_SECRET", devDefault: "dev-only-payment-webhook-secret")
+        let appleAppAppleIDRaw = environment == .production
+            ? reader.requiredAlways("APPLE_APP_APPLE_ID")
+            : reader.optional("APPLE_APP_APPLE_ID") ?? ""
+        var appleAppAppleID: Int64?
+        if !appleAppAppleIDRaw.isEmpty {
+            guard let parsed = Int64(appleAppAppleIDRaw), parsed > 0 else {
+                throw ConfigError.invalid("APPLE_APP_APPLE_ID", "must be the numeric App Store app id")
+            }
+            appleAppAppleID = parsed
+        }
+        let allowXcodeRaw = reader.optional("APPLE_ALLOW_XCODE_TRANSACTIONS")
+        let appleAllowXcodeTransactions = allowXcodeRaw.map { ["1", "true", "yes"].contains($0.lowercased()) }
+            ?? (environment == .development)
+
         if !reader.missing.isEmpty {
             throw ConfigError.missing(reader.missing)
         }
         if environment == .production && jwtSecret.utf8.count < 32 {
             throw ConfigError.invalid("JWT_SECRET", "must be at least 32 bytes")
+        }
+        if environment == .production && paymentProvider == "mock" {
+            throw ConfigError.invalid("PAYMENT_PROVIDER", "'mock' is not allowed in production")
+        }
+        if environment == .production && paymentWebhookSecret.utf8.count < 32 {
+            throw ConfigError.invalid("PAYMENT_WEBHOOK_SECRET", "must be at least 32 bytes")
+        }
+        if environment == .production && appleAllowXcodeTransactions {
+            throw ConfigError.invalid("APPLE_ALLOW_XCODE_TRANSACTIONS", "unsigned Xcode transactions are not allowed in production")
         }
 
         return AppConfig(
@@ -102,7 +140,12 @@ struct AppConfig: Sendable {
             bcryptCost: bcryptCost,
             accessTokenTTL: 15 * 60,
             refreshTokenTTL: 30 * 24 * 60 * 60,
-            uploadURLTTL: 15 * 60
+            uploadURLTTL: 15 * 60,
+            paymentProvider: paymentProvider,
+            paymentWebhookSecret: paymentWebhookSecret,
+            appleAppAppleID: appleAppAppleID,
+            appleAllowXcodeTransactions: appleAllowXcodeTransactions,
+            appleOnlineChecks: environment == .production
         )
     }
 }
