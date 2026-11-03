@@ -65,15 +65,39 @@ enum OrderTransitions {
         try await db.transaction { tx in
             let order = try await lockOrder(orderID, on: tx)
             guard order.status == .pendingPayment else { return false }
-            try await restoreStock(orderID: orderID, sellerID: nil, on: tx)
-            try await tx.sql.raw("""
-                UPDATE order_fulfillments SET status = 'cancelled', updated_at = now() WHERE order_id = \(bind: orderID)
-                """).run()
-            try await tx.sql.raw("""
-                UPDATE orders SET status = 'cancelled', updated_at = now() WHERE id = \(bind: orderID)
-                """).run()
+            try await cancelLockedUnpaid(orderID: orderID, on: tx)
             return true
         }
+    }
+
+    /// Cancels abandoned checkouts: `pendingPayment` orders created before `cutoff` (stock restored).
+    ///
+    /// One order per transaction, claimed with `FOR UPDATE SKIP LOCKED`, so several server instances
+    /// can run this concurrently without blocking each other or cancelling the same order twice, and
+    /// an order that is being paid right now (row locked by `markPaid`) is simply skipped this round.
+    /// A payment confirmed after expiry gets 409 from `markPaid`. Returns how many were cancelled.
+    @discardableResult
+    static func expireUnpaid(createdBefore cutoff: Date, limit: Int = 100, on db: any Database) async throws -> Int {
+        var expired = 0
+        while expired < limit {
+            let didExpire = try await db.transaction { tx -> Bool in
+                guard let row = try await tx.sql.raw("""
+                    SELECT id FROM orders
+                    WHERE status = 'pendingPayment' AND created_at < \(bind: cutoff)
+                    ORDER BY created_at, id
+                    LIMIT 1
+                    FOR UPDATE SKIP LOCKED
+                    """).first()
+                else {
+                    return false
+                }
+                try await cancelLockedUnpaid(orderID: try row.decode(column: "id", as: UUID.self), on: tx)
+                return true
+            }
+            guard didExpire else { break }
+            expired += 1
+        }
+        return expired
     }
 
     /// A seller moves their slice of an order. Returns the updated slice.
@@ -135,6 +159,17 @@ enum OrderTransitions {
             throw APIError.notFound("Order not found.")
         }
         return order
+    }
+
+    /// `pendingPayment → cancelled` for an order row already locked by `tx`; restores all stock.
+    private static func cancelLockedUnpaid(orderID: UUID, on tx: any Database) async throws {
+        try await restoreStock(orderID: orderID, sellerID: nil, on: tx)
+        try await tx.sql.raw("""
+            UPDATE order_fulfillments SET status = 'cancelled', updated_at = now() WHERE order_id = \(bind: orderID)
+            """).run()
+        try await tx.sql.raw("""
+            UPDATE orders SET status = 'cancelled', updated_at = now() WHERE id = \(bind: orderID)
+            """).run()
     }
 
     /// Puts reserved quantities back for limited-stock products of an order (optionally one

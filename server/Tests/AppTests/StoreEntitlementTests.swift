@@ -98,7 +98,7 @@ final class StoreEntitlementTests: AppTestCase {
 
         let chain = try TestAppleChain.make()
         let verifier = try AppStoreTransactionVerifier(
-            rootCertificates: [chain.rootDER], bundleID: "com.muath.Dalil", appAppleID: nil, allowXcode: false, onlineChecks: false
+            rootCertificates: [chain.rootDER], bundleID: "com.eightbitbiss.Dalil", appAppleID: nil, allowXcode: false, onlineChecks: false
         )
         let payload = TestAppleChain.transactionPayload(productID: "com.dalil.ar.petra.premium", originalTransactionID: "3000001")
         let valid = try chain.sign(payload)
@@ -133,7 +133,7 @@ final class StoreEntitlementTests: AppTestCase {
 
         // Signed by a chain that does not end at the trusted root (here: the real Apple root).
         let appleRooted = try AppStoreTransactionVerifier(
-            rootCertificates: try AppleRootCertificates.load(), bundleID: "com.muath.Dalil", appAppleID: nil,
+            rootCertificates: try AppleRootCertificates.load(), bundleID: "com.eightbitbiss.Dalil", appAppleID: nil,
             allowXcode: false, onlineChecks: false
         )
         await assertRejected(valid, appleRooted, "untrusted chain")
@@ -161,7 +161,7 @@ final class StoreEntitlementTests: AppTestCase {
     func testProductionConfigFailsFast() throws {
         let base: [String: String] = [
             "DATABASE_URL": "postgres://x@localhost/x", "JWT_SECRET": String(repeating: "s", count: 40),
-            "APPLE_BUNDLE_ID": "com.muath.Dalil", "GOOGLE_CLIENT_ID": "g", "PUBLIC_BASE_URL": "https://api.dalil.app",
+            "APPLE_BUNDLE_ID": "com.eightbitbiss.Dalil", "GOOGLE_CLIENT_ID": "g", "PUBLIC_BASE_URL": "https://api.dalil.app",
             "PAYMENT_WEBHOOK_SECRET": String(repeating: "w", count: 40), "APPLE_APP_APPLE_ID": "1234567890",
         ]
         func load(_ overrides: [String: String?]) throws -> AppConfig {
@@ -179,7 +179,9 @@ final class StoreEntitlementTests: AppTestCase {
             return try AppConfig.load(for: .production, workingDirectory: "/tmp/")
         }
         XCTAssertThrowsError(try load(["PAYMENT_PROVIDER": "mock"]))
-        XCTAssertThrowsError(try load(["PAYMENT_PROVIDER": nil]), "PAYMENT_PROVIDER is required in production")
+        let defaulted = try load(["PAYMENT_PROVIDER": nil, "PAYMENT_WEBHOOK_SECRET": nil])
+        XCTAssertEqual(defaulted.paymentProvider, "disabled", "production boots with checkout disabled by default")
+        XCTAssertThrowsError(try load(["PAYMENT_PROVIDER": "tap", "PAYMENT_WEBHOOK_SECRET": nil]), "a real provider needs the webhook secret")
         XCTAssertThrowsError(try load(["PAYMENT_PROVIDER": "tap", "APPLE_APP_APPLE_ID": nil]))
         XCTAssertThrowsError(try load(["PAYMENT_PROVIDER": "tap", "APPLE_ALLOW_XCODE_TRANSACTIONS": "true"]))
         let config = try load(["PAYMENT_PROVIDER": "tap"])

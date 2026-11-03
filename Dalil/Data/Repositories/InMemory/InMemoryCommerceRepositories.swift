@@ -22,6 +22,11 @@ final class InMemoryStoreRepository: StoreRepositoryProtocol {
     self.store = store
   }
 
+  /// The in-memory store always "accepts" (simulated) payments.
+  func config() async throws -> StoreConfig {
+    .default
+  }
+
   func home() async throws -> StoreHome {
     let active = store.products.filter(\.isActive).map(store.view(of:))
     let byRating = active.sorted { ($0.rating, $0.reviewCount) > ($1.rating, $1.reviewCount) }
@@ -188,6 +193,24 @@ final class InMemorySellerRepository: SellerRepositoryProtocol {
     store.sellerOrders[index] = order
     store.syncOrderStatus(orderId: orderId)
     return order
+  }
+
+  /// Same rules as `GET /me/seller/stats`: current calendar month, paid / shipped / delivered slices.
+  func stats() async throws -> SellerStats {
+    let seller = try store.requireSeller()
+    let products = store.products.filter { $0.seller?.id == seller.id }
+    let orders = store.sellerOrders.filter { order in order.items.contains { $0.sellerId == seller.id } }
+    let monthStart = Calendar.current.dateInterval(of: .month, for: .now)?.start ?? .distantPast
+    let earning: Set<OrderStatus> = [.paid, .shipped, .delivered]
+    let revenueMinor = orders
+      .filter { $0.createdAt >= monthStart && earning.contains($0.status) }
+      .reduce(0) { $0 + $1.subtotalMinor }
+    return SellerStats(
+      activeProducts: products.filter(\.isActive).count,
+      inactiveProducts: products.filter { !$0.isActive }.count,
+      openOrders: orders.filter(\.isOpen).count,
+      revenueThisMonth: Money(minorUnits: revenueMinor, currency: orders.first?.currency ?? Money.defaultCurrency)
+    )
   }
 
   // MARK: - Helpers

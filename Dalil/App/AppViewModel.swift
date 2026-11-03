@@ -181,13 +181,6 @@ final class AppViewModel {
   }
 
   var progressToNextLevel: Double {
-    guard let user = user else { return 0 }
-    let currentXP = Double(user.stats.currentXP)
-    let requiredXP = Double(xpRequiredForLevel(user.stats.level + 1))
-    return currentXP / requiredXP
-  }
-
-  private func xpRequiredForLevel(_ level: Int) -> Int {
-    return level * 100
+    user?.stats.levelProgress ?? 0
   }
 }

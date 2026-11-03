@@ -37,11 +37,19 @@ nonisolated struct UserSummary: Identifiable, Hashable, Sendable {
 nonisolated struct UserStats: Hashable, Sendable {
   var level: Int
   var currentXP: Int
+  /// XP needed to reach `level + 1`, decided by the server (docs/API.md §2) — never computed in the app.
+  var nextLevelXP: Int
   var currentTitle: String
   var stampsCollected: Int
   var placesVisited: Int
 
-  static let newUser = UserStats(level: 1, currentXP: 0, currentTitle: "Beginner Explorer", stampsCollected: 0, placesVisited: 0)
+  /// 0...1 progress from `currentXP` towards `nextLevelXP`.
+  var levelProgress: Double {
+    guard nextLevelXP > 0 else { return 0 }
+    return min(max(Double(currentXP) / Double(nextLevelXP), 0), 1)
+  }
+
+  static let newUser = UserStats(level: 1, currentXP: 0, nextLevelXP: 200, currentTitle: "Beginner Explorer", stampsCollected: 0, placesVisited: 0)
 }
 
 nonisolated struct UserSettings: Hashable, Sendable {

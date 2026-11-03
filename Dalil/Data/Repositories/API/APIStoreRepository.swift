@@ -15,6 +15,10 @@ final class APIStoreRepository: StoreRepositoryProtocol {
     self.client = client
   }
 
+  func config() async throws -> StoreConfig {
+    try await client.send(StoreEndpoints.config).toDomain()
+  }
+
   func home() async throws -> StoreHome {
     try await client.send(StoreEndpoints.home).toDomain()
   }

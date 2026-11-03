@@ -22,7 +22,7 @@ struct PaymentWebhooksController: RouteCollection {
     @Sendable
     func receive(req: Request) async throws -> Ack {
         let provider = req.application.paymentProvider
-        guard req.parameters.get("provider") == provider.id else {
+        guard provider.acceptsPayments, req.parameters.get("provider") == provider.id else {
             throw APIError.notFound("Unknown payment provider.")
         }
         let event = try await provider.parseWebhook(req)

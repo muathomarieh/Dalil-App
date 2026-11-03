@@ -44,16 +44,8 @@ final class ProfileViewModel {
 
   // MARK: - Level
 
-  /// XP needed to reach the level after `level`. Matches `AppViewModel.progressToNextLevel`.
-  /// TODO: - Phase 3: take this from the server so the rule lives in one place.
-  func requiredXP(after level: Int) -> Int {
-    (level + 1) * 100
-  }
-
-  /// 0...1 progress towards the next level.
+  /// 0...1 progress towards the next level. The threshold (`stats.nextLevelXP`) comes from the server.
   func progress(for stats: UserStats) -> Double {
-    let required = Double(requiredXP(after: stats.level))
-    guard required > 0 else { return 0 }
-    return min(max(Double(stats.currentXP) / required, 0), 1)
+    stats.levelProgress
   }
 }

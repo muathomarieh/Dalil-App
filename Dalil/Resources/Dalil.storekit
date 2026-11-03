@@ -15,12 +15,10 @@
     ]
   },
   "identifier" : "4D1A7C2E",
-  "nonRenewingSubscriptions" : [
-
-  ],
+  "nonRenewingSubscriptions" : [],
   "products" : [
     {
-      "displayPrice" : "6.99",
+      "displayPrice" : "3.99",
       "familyShareable" : true,
       "internalID" : "6743210001",
       "localizations" : [
@@ -35,7 +33,7 @@
       "type" : "NonConsumable"
     },
     {
-      "displayPrice" : "4.99",
+      "displayPrice" : "3.49",
       "familyShareable" : true,
       "internalID" : "6743210002",
       "localizations" : [
@@ -50,7 +48,7 @@
       "type" : "NonConsumable"
     },
     {
-      "displayPrice" : "3.99",
+      "displayPrice" : "2.99",
       "familyShareable" : true,
       "internalID" : "6743210003",
       "localizations" : [
@@ -65,7 +63,7 @@
       "type" : "NonConsumable"
     },
     {
-      "displayPrice" : "2.99",
+      "displayPrice" : "1.99",
       "familyShareable" : true,
       "internalID" : "6743210004",
       "localizations" : [
@@ -80,18 +78,18 @@
       "type" : "NonConsumable"
     },
     {
-      "displayPrice" : "0.99",
+      "displayPrice" : "1.49",
       "familyShareable" : false,
       "internalID" : "6743210005",
       "localizations" : [
         {
           "description" : "A gold Nabataean frame for your Dalil profile.",
-          "displayName" : "Golden Explorer Frame",
+          "displayName" : "Golden Profile Frame",
           "locale" : "en_US"
         }
       ],
-      "productID" : "com.dalil.frame.golden.explorer",
-      "referenceName" : "Golden Explorer Profile Frame",
+      "productID" : "com.dalil.cosmetic.frame.golden",
+      "referenceName" : "Golden Profile Frame",
       "type" : "NonConsumable"
     }
   ],
@@ -99,26 +97,18 @@
     "_failTransactionsEnabled" : false,
     "_locale" : "en_US",
     "_storefront" : "USA",
-    "_storeKitErrors" : [
-
-    ]
+    "_storeKitErrors" : []
   },
   "subscriptionGroups" : [
     {
       "id" : "21543001",
-      "localizations" : [
-
-      ],
+      "localizations" : [],
       "name" : "Dalil Pro",
       "subscriptions" : [
         {
-          "adHocOffers" : [
-
-          ],
-          "codeOffers" : [
-
-          ],
-          "displayPrice" : "4.99",
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "5.99",
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "6743210010",

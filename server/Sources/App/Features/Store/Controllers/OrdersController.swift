@@ -13,6 +13,7 @@ struct OrdersController: RouteCollection {
 
     @Sendable
     func checkout(req: Request) async throws -> Response {
+        guard req.application.paymentProvider.acceptsPayments else { throw PaymentProviders.checkoutUnavailable }
         try CheckoutRequest.validate(content: req)
         let body = try req.content.decode(CheckoutRequest.self)
         let service = CheckoutService(db: req.db, provider: req.application.paymentProvider, logger: req.logger)
@@ -39,6 +40,7 @@ struct OrdersController: RouteCollection {
     /// via the webhook. Idempotent for orders that are already paid.
     @Sendable
     func confirmPayment(req: Request) async throws -> OrderDTO {
+        guard req.application.paymentProvider.acceptsPayments else { throw PaymentProviders.checkoutUnavailable }
         let order = try await findOwnedOrder(req)
         let body = (try? req.content.decode(ConfirmPaymentRequest.self)) ?? ConfirmPaymentRequest(providerReference: nil)
         let orderID = try order.requireID()

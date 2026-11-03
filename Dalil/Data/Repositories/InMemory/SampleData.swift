@@ -87,19 +87,20 @@ nonisolated enum SampleData {
   // MARK: - Users
   static let traveler = UserModel(
     id: "sample-traveler",
-    email: "traveler@dalil.app",
+    email: "traveler@dalil.dev",
     userType: .Traveler,
     displayName: "Muath Omarieh",
     bio: "Chasing sunsets across Jordan",
     avatarURL: nil,
-    stats: UserStats(level: 3, currentXP: 240, currentTitle: "Beginner Explorer", stampsCollected: 4, placesVisited: 6),
+    stats: UserStats(level: 3, currentXP: 240, nextLevelXP: 400, currentTitle: "Beginner Explorer", stampsCollected: 4, placesVisited: 6),
     settings: .defaults,
     createdAt: Date(),
     updatedAt: Date()
   )
 
-  /// Password for `traveler` in the in-memory auth service.
-  static let travelerPassword = "password123"
+  /// Password for `traveler` in the in-memory auth service — the same demo credentials as the
+  /// server's dev seed (`server/README.md`), so one login works against both backends.
+  static let travelerPassword = "DalilDemo123!"
 
   // MARK: - Posts
   static let posts: [Post] = [

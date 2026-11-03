@@ -8,6 +8,7 @@ struct SellerController: RouteCollection {
         let seller = routes.grouped(AuthGuard()).grouped("me", "seller")
         seller.get(use: showProfile)
         seller.put(use: upsertProfile)
+        seller.get("stats", use: stats)
         seller.get("products", use: listProducts)
         seller.post("products", use: createProduct)
         seller.patch("products", ":productID", use: updateProduct)
@@ -49,6 +50,39 @@ struct SellerController: RouteCollection {
         profile.city = city
         try await profile.save(on: req.db)
         return try await ProductCatalog(db: req.db).render(profile)
+    }
+
+    /// Dashboard numbers. "This month" is the current calendar month in UTC; revenue counts the
+    /// seller's paid / shipped / delivered slices created in it, in the currency they earned most in
+    /// (JOD when there is none yet), so mixed-currency sellers never get a meaningless sum.
+    @Sendable
+    func stats(req: Request) async throws -> SellerStatsDTO {
+        let sellerID = try (try await req.requireSellerProfile()).requireID()
+        let sql = try req.db.sql
+
+        let products = try await sql.raw("""
+            SELECT count(*) FILTER (WHERE is_active)::int AS active, count(*) FILTER (WHERE NOT is_active)::int AS inactive
+            FROM products WHERE seller_id = \(bind: sellerID)
+            """).first()
+        let open = try await sql.raw("""
+            SELECT count(*)::int AS n FROM order_fulfillments
+            WHERE seller_id = \(bind: sellerID) AND status IN ('paid', 'shipped')
+            """).first()
+        let revenue = try await sql.raw("""
+            SELECT currency, sum(subtotal_minor)::bigint AS total FROM order_fulfillments
+            WHERE seller_id = \(bind: sellerID)
+              AND status IN ('paid', 'shipped', 'delivered')
+              AND created_at >= date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+            GROUP BY currency ORDER BY total DESC, currency LIMIT 1
+            """).first()
+
+        return SellerStatsDTO(
+            activeProducts: try products?.decode(column: "active", as: Int.self) ?? 0,
+            inactiveProducts: try products?.decode(column: "inactive", as: Int.self) ?? 0,
+            openOrders: try open?.decode(column: "n", as: Int.self) ?? 0,
+            revenueThisMonthMinor: try revenue?.decode(column: "total", as: Int64.self) ?? 0,
+            currency: try revenue?.decode(column: "currency", as: String.self) ?? StorePolicy.defaultCurrency
+        )
     }
 
     // MARK: - Products

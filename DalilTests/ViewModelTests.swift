@@ -53,8 +53,12 @@ struct CommunityViewModelTests {
     #expect(viewModel.posts.map(\.id) == ["post-dead-sea"])
 
     await viewModel.selectCategory(.Trending)
-    viewModel.searchText = "treasury"
-    #expect(viewModel.visiblePosts.map(\.id) == ["post-treasury"])
+    #expect(viewModel.posts.map(\.id) == ["post-treasury", "post-dead-sea"], "trending ranks the liked post first")
+
+    viewModel.searchText = "#sunr"
+    await viewModel.searchTextChanged()
+    #expect(viewModel.posts.map(\.id) == ["post-treasury"], "hashtag prefix search")
+    #expect(viewModel.activeQuery == "#sunr")
   }
 
   @Test func likeAppliesServerCount() async throws {
@@ -254,7 +258,7 @@ struct DetailsAndProfileViewModelTests {
     #expect(viewModel.earnedAchievements.map(\.id) == ["first-steps", "rose-city"])
 
     var stats = SampleData.traveler.stats
-    #expect(viewModel.requiredXP(after: stats.level) == 400)
+    #expect(stats.nextLevelXP == 400)
     #expect(viewModel.progress(for: stats) == 0.6)
     stats.currentXP = 10_000
     #expect(viewModel.progress(for: stats) == 1)

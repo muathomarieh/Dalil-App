@@ -89,7 +89,7 @@ struct ProfileScreen: View {
 
         LevelProgressCard(
           stats: user.stats,
-          requiredXP: viewModel.requiredXP(after: user.stats.level),
+          requiredXP: user.stats.nextLevelXP,
           progress: viewModel.progress(for: user.stats)
         )
         .padding(.horizontal, Spacing.md)

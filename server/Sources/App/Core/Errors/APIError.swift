@@ -9,6 +9,8 @@ enum APIErrorCode: String, Codable, Sendable {
     case conflict
     case validationFailed = "validation_failed"
     case paymentFailed = "payment_failed"
+    /// 503 — temporarily unavailable (checkout disabled, Apple unreachable). Safe to retry later.
+    case unavailable
     case `internal`
 
     init(status: HTTPResponseStatus) {
@@ -19,6 +21,7 @@ enum APIErrorCode: String, Codable, Sendable {
         case 409: self = .conflict
         case 422: self = .validationFailed
         case 402: self = .paymentFailed
+        case 503: self = .unavailable
         case 400..<500: self = .badRequest
         default: self = .internal
         }

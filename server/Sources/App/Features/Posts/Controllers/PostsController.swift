@@ -1,4 +1,5 @@
 import Fluent
+import FluentSQL
 import Vapor
 
 struct PostsController: RouteCollection {
@@ -17,9 +18,14 @@ struct PostsController: RouteCollection {
         writable.delete(":postID", "like", use: unlike)
     }
 
+    /// `?category&placeId&authorId&q&sort=newest|trending&limit&cursor`. `q` is a prefix full-text
+    /// match over title, hashtags and text; it combines with every filter and both sorts.
     @Sendable
     func list(req: Request) async throws -> Page<PostDTO> {
-        let page = try req.pageRequest()
+        let sortRaw = req.query[String.self, at: "sort"]?.trimmingCharacters(in: .whitespaces).nonEmpty ?? PostSort.newest.rawValue
+        guard let sort = PostSort(rawValue: sortRaw) else {
+            throw APIError.badRequest("sort must be one of \(PostSort.allCases.map(\.rawValue).joined(separator: ", ")).")
+        }
         let query = Post.query(on: req.db).with(\.$author).with(\.$place)
 
         if let raw = req.query[String.self, at: "category"], !raw.isEmpty {
@@ -34,8 +40,18 @@ struct PostsController: RouteCollection {
         if let authorID = try uuidQuery(req, "authorId") {
             query.filter(\.$author.$id == authorID)
         }
+        if let q = req.query[String.self, at: "q"], let tsquery = PlaceSearchQuery.tsquery(from: q) {
+            query.filter(.sql(embed: "\(ident: Post.schema).\(ident: "search_vector") @@ to_tsquery('simple', \(bind: tsquery))"))
+        }
 
-        let result = try await query.paginate(page)
+        let result: (items: [Post], nextCursor: String?)
+        switch sort {
+        case .newest:
+            result = try await query.paginate(try req.pageRequest())
+        case .trending:
+            let limit = (try? req.query.get(Int.self, at: "limit")) ?? 20
+            result = try await query.paginateTrending(limit: limit, cursor: req.query[String.self, at: "cursor"], on: req.db)
+        }
         return Page(items: try await render(result.items, req: req), nextCursor: result.nextCursor)
     }
 

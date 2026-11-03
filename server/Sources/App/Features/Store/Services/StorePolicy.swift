@@ -11,6 +11,9 @@ enum StorePolicy {
         "EUR": 350,
     ]
 
+    /// API.md §0 default currency.
+    static let defaultCurrency = "JOD"
+
     static var supportedCurrencies: [String] { shippingFeePerSeller.keys.sorted() }
 
     static func normalizedCurrency(_ raw: String) throws -> String {

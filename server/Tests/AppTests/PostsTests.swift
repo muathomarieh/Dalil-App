@@ -140,7 +140,80 @@ final class PostsTests: AppTestCase {
         XCTAssertEqual(value4, 3)
     }
 
+    func testSearchMatchesTitleHashtagsAndTextAsPrefixes() async throws {
+        let alice = try await register()
+        let treasury = try await createPost(alice.token, body: [
+            "title": "Sunrise at the Treasury", "text": "Pink stone at 6am", "category": "historical", "hashtags": .init(["#Petra"]),
+        ])
+        let knafeh = try await createPost(alice.token, body: [
+            "text": "Best knafeh in downtown Amman", "category": "food", "hashtags": .init(["FoodJo"]),
+        ])
+        _ = try await createPost(alice.token, body: ["text": "Floating in the Dead Sea", "category": "adventure"])
+
+        let byHashtag = try await feed("v1/posts?q=petr").items.map(\.id)
+        XCTAssertEqual(byHashtag, [treasury], "hashtags are searchable, prefix match")
+        let withHash = try await feed("v1/posts?q=%23petra").items.map(\.id)
+        XCTAssertEqual(withHash, [treasury], "a leading # is ignored")
+        let byText = try await feed("v1/posts?q=KNAF").items.map(\.id)
+        XCTAssertEqual(byText, [knafeh], "case-insensitive")
+        let allTerms = try await feed("v1/posts?q=treasury%20sunrise").items.map(\.id)
+        XCTAssertEqual(allTerms, [treasury], "every term must match")
+        let none = try await feed("v1/posts?q=zzz").items
+        XCTAssertTrue(none.isEmpty)
+        let filtered = try await feed("v1/posts?q=amman&category=historical").items
+        XCTAssertTrue(filtered.isEmpty, "q combines with filters")
+        let blank = try await feed("v1/posts?q=%20%23%20").items.count
+        XCTAssertEqual(blank, 3, "a query without letters or digits is ignored")
+    }
+
+    func testTrendingOrdersByRecentLikesWithAStableCursor() async throws {
+        let alice = try await register()
+        let fans = [try await register(), try await register(), try await register()]
+        let a = try await createPost(alice.token)
+        let b = try await createPost(alice.token)
+        let c = try await createPost(alice.token)
+        let d = try await createPost(alice.token)
+
+        _ = try await likeRequest(.PUT, a, fans[0].token)
+        _ = try await likeRequest(.PUT, b, fans[0].token)
+        _ = try await likeRequest(.PUT, b, fans[1].token)
+        for fan in fans { _ = try await likeRequest(.PUT, c, fan.token) }
+        // C's likes are older than the 7-day window, so they don't count.
+        try await app.db.sql.raw("UPDATE post_likes SET created_at = now() - interval '8 days' WHERE post_id = \(bind: UUID(uuidString: c))").run()
+
+        var page = try await feed("v1/posts?sort=trending&limit=2")
+        XCTAssertEqual(page.items.map(\.id), [b, a])
+        let cursor = try XCTUnwrap(page.nextCursor)
+
+        // Likes arriving mid-scroll don't reshuffle the next page.
+        for fan in fans { _ = try await likeRequest(.PUT, d, fan.token) }
+        page = try await feed("v1/posts?sort=trending&limit=2&cursor=\(cursor)")
+        XCTAssertEqual(page.items.map(\.id), [d, c], "ties (0 likes in window) are newest first")
+        XCTAssertNil(page.nextCursor)
+
+        let fresh = try await feed("v1/posts?sort=trending").items.map(\.id)
+        XCTAssertEqual(fresh, [d, b, a, c])
+
+        try await app.test(.GET, "v1/posts?sort=popular", afterResponse: { res async in
+            self.assertError(res, .badRequest, "bad_request")
+        })
+        try await app.test(.GET, "v1/posts?cursor=\(cursor)", afterResponse: { res async in
+            self.assertError(res, .badRequest, "bad_request")
+        })
+    }
+
     // MARK: - Helpers
+
+    private func createPost(_ token: String, body: [String: AnyEncodable]) async throws -> String {
+        var id: String?
+        try await app.test(.POST, "v1/posts", headers: bearer(token), beforeRequest: { req in
+            try req.content.encode(body, as: .json)
+        }, afterResponse: { res async throws in
+            XCTAssertEqual(res.status, .created, res.body.string)
+            id = try res.content.decode(PostDTO.self).id
+        })
+        return try XCTUnwrap(id)
+    }
 
     private func createPost(_ token: String, category: String = "personal") async throws -> String {
         var id: String?

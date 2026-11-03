@@ -12,6 +12,7 @@ import Foundation
 
 // MARK: - Store Repository Protocol (§7.2)
 protocol StoreRepositoryProtocol: Sendable {
+  func config() async throws -> StoreConfig
   func home() async throws -> StoreHome
   func products(_ query: ProductQuery, cursor: String?, limit: Int) async throws -> Page<Product>
   func product(id: String) async throws -> Product
@@ -32,6 +33,8 @@ protocol SellerRepositoryProtocol: Sendable {
   func orders(status: OrderStatus?, cursor: String?, limit: Int) async throws -> Page<SellerOrder>
   /// `orderId` is the buyer's `Order.id`.
   func updateOrder(orderId: String, _ update: SellerOrderUpdate) async throws -> SellerOrder
+  /// Dashboard numbers for the current month (`GET /me/seller/stats`).
+  func stats() async throws -> SellerStats
 }
 
 // MARK: - Cart Repository Protocol (§7.4)

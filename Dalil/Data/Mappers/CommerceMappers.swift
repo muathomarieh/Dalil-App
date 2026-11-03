@@ -57,6 +57,12 @@ nonisolated extension ProductDTO {
   }
 }
 
+nonisolated extension StoreConfigDTO {
+  func toDomain() -> StoreConfig {
+    StoreConfig(checkoutEnabled: checkoutEnabled, currencies: currencies)
+  }
+}
+
 nonisolated extension StoreHomeDTO {
   func toDomain() -> StoreHome {
     StoreHome(
@@ -115,6 +121,17 @@ nonisolated extension UpdateProductRequestDTO {
 nonisolated extension UpdateSellerOrderRequestDTO {
   init(_ update: SellerOrderUpdate) {
     self.init(status: update.status.rawValue, trackingNumber: update.trackingNumber)
+  }
+}
+
+nonisolated extension SellerStatsDTO {
+  func toDomain() -> SellerStats {
+    SellerStats(
+      activeProducts: activeProducts,
+      inactiveProducts: inactiveProducts,
+      openOrders: openOrders,
+      revenueThisMonth: Money(minorUnits: revenueThisMonthMinor, currency: currency)
+    )
   }
 }
 

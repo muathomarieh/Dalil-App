@@ -16,18 +16,18 @@ nonisolated enum CommerceSampleData {
   /// Business user who owns "Nabataean Silver House" — signs in to the seller hub.
   static let businessUser = UserModel(
     id: "sample-business",
-    email: "seller@dalil.app",
+    email: "business@dalil.dev",
     userType: .Business,
     displayName: "Rami Nawafleh",
     bio: "Third-generation silversmith in Wadi Musa",
     avatarURL: nil,
-    stats: UserStats(level: 5, currentXP: 420, currentTitle: "Local Artisan", stampsCollected: 9, placesVisited: 14),
+    stats: UserStats(level: 5, currentXP: 420, nextLevelXP: 600, currentTitle: "Local Artisan", stampsCollected: 9, placesVisited: 14),
     settings: .defaults,
     createdAt: Date(timeIntervalSinceNow: -400 * day),
     updatedAt: Date()
   )
 
-  static let businessPassword = "password123"
+  static let businessPassword = SampleData.travelerPassword
 
   // MARK: - Sellers
   static let silverHouse = SellerProfile(
@@ -138,25 +138,25 @@ nonisolated enum CommerceSampleData {
             "The camp's own blend of wild desert sage and za'atar. Brew it sweet, the Bedouin way. 120 g.",
             6_500, ["art:spice:leaf.fill"], rumCamp, stock: 0, city: "Wadi Rum", rating: 4.8, reviews: 305, age: 30),
 
-    // Dalil digital (In-App Purchase only)
+    // Dalil digital (In-App Purchase only). Canonical App Store ids + JOD display prices = server `StoreSeed.digitalItems`.
     digital("dig-petra-ar", .arTours, "Petra Premium AR Tour", appStoreId: "com.dalil.ar.petra.premium",
             "Rebuild Petra around you. Eight life-size AR reconstructions — from Al-Khazneh's lost facade to the Great Temple's colonnade — with narration by a Nabataean historian and offline maps.",
-            4_990, image: "art:aurora:arkit", placeId: "petra", rating: 4.9, reviews: 1_204, age: 2),
+            2_990, image: "art:aurora:arkit", placeId: "petra", rating: 4.9, reviews: 1_204, age: 2),
     digital("dig-jerash-ar", .arTours, "Jerash Time Travel AR", appStoreId: "com.dalil.ar.jerash.premium",
             "Watch chariots race in the Hippodrome and the Oval Plaza fill with traders, overlaid on the ruins in front of you.",
-            3_490, image: "art:night:building.columns.fill", rating: 4.7, reviews: 388, age: 45),
+            2_490, image: "art:night:building.columns.fill", rating: 4.7, reviews: 388, age: 45),
     digital("dig-amman-food", .guides, "Amman Food Guide", appStoreId: "com.dalil.guide.amman.food",
             "62 hand-picked spots from street stalls to family kitchens, with dish-by-dish ordering tips in Arabic and English. Works offline.",
-            2_990, image: "art:spice:book.pages.fill", rating: 4.8, reviews: 642, age: 60),
+            1_990, image: "art:spice:book.pages.fill", rating: 4.8, reviews: 642, age: 60),
     digital("dig-rum-sky", .guides, "Wadi Rum Night Sky Guide", appStoreId: "com.dalil.guide.wadirum.nightsky",
             "Point your phone at the desert sky to name stars the Bedouin have navigated by for centuries.",
-            1_990, image: "art:night:moon.stars.fill", rating: 4.6, reviews: 210, age: 75),
-    digital("dig-golden-frame", .souvenirs, "Golden Explorer Profile Frame", appStoreId: "com.dalil.frame.golden.explorer",
+            1_490, image: "art:night:moon.stars.fill", rating: 4.6, reviews: 210, age: 75),
+    digital("dig-golden-frame", .cosmetics, "Golden Profile Frame", appStoreId: "com.dalil.cosmetic.frame.golden",
             "A hand-illustrated gold frame for your Dalil profile, inspired by Nabataean capitals. Shows on your posts and in the community.",
             990, image: "art:gold:laurel.leading", rating: 4.5, reviews: 98, age: 90),
     digital("dig-dalil-pro", .subscription, "Dalil Pro", appStoreId: "com.dalil.pro.monthly",
             "Every premium AR tour and city guide, offline maps, and early access to new places. Billed monthly; cancel anytime in Settings.",
-            3_490, image: "art:gold:crown.fill", rating: 4.8, reviews: 2_310, age: 1)
+            3_990, image: "art:gold:crown.fill", rating: 4.8, reviews: 2_310, age: 1)
   ]
 
   // MARK: - Store

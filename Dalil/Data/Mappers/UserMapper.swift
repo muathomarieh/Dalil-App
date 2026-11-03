@@ -28,7 +28,7 @@ nonisolated extension UserDTO {
 
 nonisolated extension UserStatsDTO {
   func toDomain() -> UserStats {
-    UserStats(level: level, currentXP: currentXP, currentTitle: currentTitle, stampsCollected: stampsCollected, placesVisited: placesVisited)
+    UserStats(level: level, currentXP: currentXP, nextLevelXP: nextLevelXP, currentTitle: currentTitle, stampsCollected: stampsCollected, placesVisited: placesVisited)
   }
 }
 

@@ -176,11 +176,11 @@ final class PreviewAppStoreClient: AppStoreClientProtocol {
   }
 
   static let defaultCatalog: [AppStoreProductInfo] = [
-    AppStoreProductInfo(appStoreProductId: "com.dalil.ar.petra.premium", displayName: "Petra Premium AR Tour", displayPrice: "$6.99", subscriptionPeriod: nil),
-    AppStoreProductInfo(appStoreProductId: "com.dalil.ar.jerash.premium", displayName: "Jerash Time Travel AR", displayPrice: "$4.99", subscriptionPeriod: nil),
-    AppStoreProductInfo(appStoreProductId: "com.dalil.guide.amman.food", displayName: "Amman Food Guide", displayPrice: "$3.99", subscriptionPeriod: nil),
-    AppStoreProductInfo(appStoreProductId: "com.dalil.guide.wadirum.nightsky", displayName: "Wadi Rum Night Sky Guide", displayPrice: "$2.99", subscriptionPeriod: nil),
-    AppStoreProductInfo(appStoreProductId: "com.dalil.frame.golden.explorer", displayName: "Golden Explorer Frame", displayPrice: "$0.99", subscriptionPeriod: nil),
-    AppStoreProductInfo(appStoreProductId: "com.dalil.pro.monthly", displayName: "Dalil Pro", displayPrice: "$4.99", subscriptionPeriod: "month")
+    AppStoreProductInfo(appStoreProductId: "com.dalil.ar.petra.premium", displayName: "Petra Premium AR Tour", displayPrice: "$3.99", subscriptionPeriod: nil),
+    AppStoreProductInfo(appStoreProductId: "com.dalil.ar.jerash.premium", displayName: "Jerash Time Travel AR", displayPrice: "$3.49", subscriptionPeriod: nil),
+    AppStoreProductInfo(appStoreProductId: "com.dalil.guide.amman.food", displayName: "Amman Food Guide", displayPrice: "$2.99", subscriptionPeriod: nil),
+    AppStoreProductInfo(appStoreProductId: "com.dalil.guide.wadirum.nightsky", displayName: "Wadi Rum Night Sky Guide", displayPrice: "$1.99", subscriptionPeriod: nil),
+    AppStoreProductInfo(appStoreProductId: "com.dalil.cosmetic.frame.golden", displayName: "Golden Profile Frame", displayPrice: "$1.49", subscriptionPeriod: nil),
+    AppStoreProductInfo(appStoreProductId: "com.dalil.pro.monthly", displayName: "Dalil Pro", displayPrice: "$5.99", subscriptionPeriod: "month")
   ]
 }

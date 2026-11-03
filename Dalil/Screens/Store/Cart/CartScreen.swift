@@ -93,20 +93,31 @@ struct CartScreen: View {
     .refreshable { await viewModel.load() }
     .animation(.snappy, value: viewModel.cart)
     .safeAreaInset(edge: .bottom) {
-      Button {
-        appViewModel.router.push(.checkout)
-      } label: {
-        HStack {
-          Text("Checkout")
-          Spacer()
-          Text(viewModel.cart.subtotal.formatted()).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+      VStack(spacing: 6) {
+        Button {
+          appViewModel.router.push(.checkout)
+        } label: {
+          HStack {
+            Text(viewModel.isCheckoutEnabled ? "Checkout" : "Checkout coming soon")
+            Spacer()
+            Text(viewModel.cart.subtotal.formatted()).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+          }
+        }
+        .buttonStyle(StoreCTAButtonStyle())
+        .disabled(!viewModel.isCheckoutEnabled)
+        .accessibilityLabel(viewModel.isCheckoutEnabled
+          ? "Checkout, subtotal \(viewModel.cart.subtotal.formatted())"
+          : "Checkout coming soon")
+
+        if !viewModel.isCheckoutEnabled {
+          Text("Payments open soon. Your bag is saved.")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
         }
       }
-      .buttonStyle(StoreCTAButtonStyle())
       .padding(.horizontal, Spacing.screen)
       .padding(.vertical, 10)
       .background(.bar)
-      .accessibilityLabel("Checkout, subtotal \(viewModel.cart.subtotal.formatted())")
     }
   }
 

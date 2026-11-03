@@ -1,0 +1,16 @@
+# Keep the build context small and secret-free.
+.build/
+.swiftpm/
+Packages/
+Storage/
+.pgdata/
+.env
+.env.*
+*.xcodeproj
+xcuserdata/
+DerivedData/
+.DS_Store
+Dockerfile
+.dockerignore
+docker-compose*.yml
+README.md

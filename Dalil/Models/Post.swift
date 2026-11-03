@@ -57,13 +57,24 @@ nonisolated struct PostUpdate: Hashable, Sendable {
   var location: String?
 }
 
-/// Which posts to list (`GET /posts` filters). All `nil` → the whole feed.
+/// Which posts to list (`GET /posts` filters). All `nil` → the whole feed, newest first.
 nonisolated struct PostFilter: Hashable, Sendable {
   var category: PostCategory?
   var placeId: String?
   var authorId: String?
+  /// Server-side full-text search over title, hashtags and text (prefix match; `#` ignored).
+  var query: String?
+  var sort: PostSort = .newest
 
   static let feed = PostFilter()
+}
+
+/// `sort=` of `GET /posts`.
+nonisolated enum PostSort: String, CaseIterable, Hashable, Sendable {
+  /// Newest first (default).
+  case newest
+  /// Most likes in the last 7 days, then newest.
+  case trending
 }
 
 /// Result of liking / unliking a post, as counted by the server.

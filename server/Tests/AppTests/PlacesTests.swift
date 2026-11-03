@@ -80,8 +80,8 @@ final class PlacesTests: AppTestCase {
             let json = try JSONSerialization.jsonObject(with: Data(res.body.readableBytesView)) as? [String: Any]
             let source = try XCTUnwrap(json?["modelSource"] as? [String: Any])
             XCTAssertEqual(source["type"] as? String, "placeholder")
-            XCTAssertTrue(source["fileName"] is NSNull)
-            XCTAssertTrue(source["url"] is NSNull)
+            XCTAssertNil(source["fileName"], "nil fields are omitted")
+            XCTAssertNil(source["url"])
             let experience = try res.content.decode(ARExperienceDTO.self)
             XCTAssertEqual(experience.placeId, petraID)
             XCTAssertEqual(experience.title, "Al-Khazneh")

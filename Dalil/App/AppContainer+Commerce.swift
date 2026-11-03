@@ -89,7 +89,7 @@ extension AppContainer {
   }
 
   func makeCartViewModel() -> CartViewModel {
-    CartViewModel(cartService: commerce.cart)
+    CartViewModel(cartService: commerce.cart, storeService: commerce.store)
   }
 
   func makeCheckoutViewModel(defaultFullName: String? = nil) -> CheckoutViewModel {

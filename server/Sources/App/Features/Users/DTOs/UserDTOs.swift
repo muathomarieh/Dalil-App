@@ -3,9 +3,19 @@ import Vapor
 struct UserStatsDTO: Content {
     let level: Int
     let currentXP: Int
+    /// XP needed to reach `level + 1` (`UserLevels.xpRequired`). The app never derives it itself.
+    let nextLevelXP: Int
     let currentTitle: String
     let stampsCollected: Int
     let placesVisited: Int
+}
+
+/// Levelling rules — the single source of truth (API.md §2 `UserStats.nextLevelXP`).
+enum UserLevels {
+    /// Total XP a user at `level` needs to reach the next level.
+    static func xpRequired(after level: Int) -> Int {
+        (max(level, 1) + 1) * 100
+    }
 }
 
 /// API.md §2 `User`.
@@ -32,6 +42,7 @@ struct UserDTO: Content {
         self.stats = UserStatsDTO(
             level: user.level,
             currentXP: user.currentXP,
+            nextLevelXP: UserLevels.xpRequired(after: user.level),
             currentTitle: user.currentTitle,
             stampsCollected: user.stampsCollected,
             placesVisited: user.placesVisited

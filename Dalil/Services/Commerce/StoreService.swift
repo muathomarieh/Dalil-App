@@ -19,6 +19,10 @@ final class StoreService: StoreServiceProtocol {
   }
 
   // MARK: - Browse
+  func config() async throws -> StoreConfig {
+    try await repository.config()
+  }
+
   func home() async throws -> StoreHome {
     try await repository.home()
   }

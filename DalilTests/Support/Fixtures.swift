@@ -16,7 +16,7 @@ enum Fixtures {
     {
       "id": "\(id)", "email": "sara@dalil.app", "userType": "Business", "displayName": "Sara", "bio": "Hi",
       "avatarURL": null,
-      "stats": { "level": 4, "currentXP": 320, "currentTitle": "Curious Traveler", "stampsCollected": 2, "placesVisited": 5 },
+      "stats": { "level": 4, "currentXP": 320, "nextLevelXP": 500, "currentTitle": "Curious Traveler", "stampsCollected": 2, "placesVisited": 5 },
       "settings": { "notificationsEnabled": true, "emailNotifications": false, "pushNotifications": true,
                     "locationSharing": false, "language": "ar", "isDarkTheme": true },
       "createdAt": "\(createdAt)", "updatedAt": "2026-11-03T10:15:00.123Z"

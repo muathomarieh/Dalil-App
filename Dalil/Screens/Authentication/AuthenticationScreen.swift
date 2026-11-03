@@ -81,11 +81,15 @@ struct AuthenticationScreen: View {
         .padding(.horizontal, Spacing.screen)
 
         // MARK: - Quick Access
-        QuickAccessView {
-          Task { await authViewModel.signInWithGoogle() }
-        } appleSignIn: {
-          Task { await authViewModel.signInWithApple() }
-        }
+        QuickAccessView(
+          isGoogleAvailable: authViewModel.isGoogleSignInAvailable,
+          isBusy: authViewModel.isLoading,
+          googleSignIn: { Task { await authViewModel.signInWithGoogle() } },
+          appleSignIn: { identityToken, displayName in
+            Task { await authViewModel.signInWithApple(identityToken: identityToken, displayName: displayName) }
+          },
+          appleSignInFailed: { authViewModel.appleSignInFailed($0) }
+        )
       }
     }
     .scrollDismissesKeyboard(.interactively)

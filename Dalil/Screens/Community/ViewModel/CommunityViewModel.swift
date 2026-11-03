@@ -26,18 +26,8 @@ final class CommunityViewModel {
   /// `true` once a page with no `nextCursor` has been loaded.
   var hasMore: Bool { nextCursor != nil }
 
-  /// Loaded posts matching the search text.
-  /// TODO: - Phase 3: server-side search once `GET /posts` accepts a query.
-  var visiblePosts: [Post] {
-    let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !query.isEmpty else { return posts }
-    return posts.filter { post in
-      [post.title, post.text, post.location, post.placeName, post.author.displayName]
-        .compactMap { $0 }
-        .contains { $0.localizedCaseInsensitiveContains(query) } ||
-      post.hashtags.contains { $0.localizedCaseInsensitiveContains(query) }
-    }
-  }
+  /// The search the loaded `posts` belong to (trimmed `searchText` when they were requested).
+  private(set) var activeQuery = ""
 
   // MARK: - Dependencies
   private let postService: PostServiceProtocol
@@ -59,9 +49,11 @@ final class CommunityViewModel {
     isLoading = true
     loadError = nil
     do {
+      let filter = filter
       let page = try await postService.getPosts(filter, cursor: nil)
       posts = page.items
       nextCursor = page.nextCursor
+      activeQuery = filter.query ?? ""
     } catch is CancellationError {
       // The view went away; keep what we have.
     } catch {
@@ -72,6 +64,20 @@ final class CommunityViewModel {
       }
     }
     isLoading = false
+  }
+
+  /// Debounced server-side search: call whenever `searchText` changes (the view's `.task(id:)`
+  /// cancels the previous call, so only the last keystroke reaches the server).
+  func searchTextChanged() async {
+    let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard query != activeQuery else { return }
+    do {
+      try await Task.sleep(for: Self.searchDebounce)
+    } catch {
+      return
+    }
+    nextCursor = nil
+    await refresh()
   }
 
   func selectCategory(_ category: CommunityCategories) async {
@@ -136,10 +142,18 @@ final class CommunityViewModel {
 
   // MARK: - Helpers
 
-  /// `Trending` is the whole feed; the other chips filter by category.
+  /// `Trending` is the whole feed ranked by recent likes (`sort=trending`); the other chips filter
+  /// by category, newest first. The search text is sent to the server as `q`.
   private var filter: PostFilter {
-    selectedCategory == .Trending ? .feed : PostFilter(category: selectedCategory.postCategory)
+    let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+    var filter = selectedCategory == .Trending
+      ? PostFilter(sort: .trending)
+      : PostFilter(category: selectedCategory.postCategory)
+    filter.query = query.isEmpty ? nil : query
+    return filter
   }
+
+  private static let searchDebounce: Duration = .milliseconds(300)
 
   /// Applies `change` to the post with `id` if it is still loaded (the list may have been refreshed meanwhile).
   private func update(_ id: String, _ change: (inout Post) -> Void) {

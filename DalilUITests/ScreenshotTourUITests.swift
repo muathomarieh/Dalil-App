@@ -51,10 +51,10 @@ final class ScreenshotTourUITests: XCTestCase {
     XCTAssertTrue(email.waitForExistence(timeout: 5))
     snap("05-auth")
     email.tap()
-    email.typeText("traveler@dalil.app")
+    email.typeText("traveler@dalil.dev")
     let password = app.secureTextFields["Password"]
     password.tap()
-    password.typeText("password123")
+    password.typeText("DalilDemo123!")
     app.buttons["Sign In"].firstMatch.tap()
 
     // Signed in: the cover closes and Profile shows its edit button.

@@ -347,5 +347,6 @@ final class StoreCheckoutTests: AppTestCase {
     func testPaymentProviderSelection() throws {
         XCTAssertThrowsError(try PaymentProviders.make("tap", config: app.config))
         XCTAssertEqual(try PaymentProviders.make("mock", config: app.config).id, "mock")
+        XCTAssertFalse(try PaymentProviders.make("disabled", config: app.config).acceptsPayments)
     }
 }

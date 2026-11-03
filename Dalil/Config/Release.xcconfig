@@ -3,7 +3,8 @@
 // Set it to the HTTPS host, e.g. https:/$()/api.dalil.app (no trailing /v1).
 
 API_BASE_URL =
-GOOGLE_CLIENT_ID =
+// Google OAuth iOS client id — public (not a secret); the server's GOOGLE_CLIENT_ID must match.
+GOOGLE_CLIENT_ID = 364982276746-955om5tv9g3nghejjbgku45rj6vinoe3.apps.googleusercontent.com
 
 INFOPLIST_PREPROCESS = YES
 INFOPLIST_PREPROCESSOR_DEFINITIONS =

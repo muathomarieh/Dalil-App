@@ -63,10 +63,16 @@ nonisolated enum PlaceEndpoints {
 
 // MARK: - §4 Posts
 nonisolated enum PostEndpoints {
-  static func list(category: String?, placeId: String?, authorId: String?, cursor: String?, limit: Int) -> Endpoint<PageDTO<PostDTO>> {
+  /// `sort` is omitted for the default (`newest`).
+  static func list(
+    category: String?, placeId: String?, authorId: String?, query: String? = nil, sort: String? = nil,
+    cursor: String?, limit: Int
+  ) -> Endpoint<PageDTO<PostDTO>> {
     Endpoint(
       .get, "/posts",
-      query: .make([("category", category), ("placeId", placeId), ("authorId", authorId)]) + .page(cursor: cursor, limit: limit),
+      query: .make([
+        ("category", category), ("placeId", placeId), ("authorId", authorId), ("q", query), ("sort", sort)
+      ]) + .page(cursor: cursor, limit: limit),
       auth: .optional
     )
   }

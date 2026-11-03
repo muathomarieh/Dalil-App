@@ -20,6 +20,8 @@ final class APIPostRepository: PostRepositoryProtocol {
       category: filter.category?.rawValue,
       placeId: filter.placeId,
       authorId: filter.authorId,
+      query: filter.query,
+      sort: filter.sort == .newest ? nil : filter.sort.rawValue,
       cursor: cursor,
       limit: limit
     )

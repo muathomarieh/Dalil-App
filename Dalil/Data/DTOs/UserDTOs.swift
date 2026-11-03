@@ -23,6 +23,7 @@ nonisolated struct UserDTO: Codable, Sendable {
 nonisolated struct UserStatsDTO: Codable, Sendable {
   let level: Int
   let currentXP: Int
+  let nextLevelXP: Int
   let currentTitle: String
   let stampsCollected: Int
   let placesVisited: Int

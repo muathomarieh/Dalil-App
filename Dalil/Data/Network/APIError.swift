@@ -26,7 +26,8 @@ nonisolated enum APIError {
     case "unauthorized": return .unauthorized
     case "forbidden": return .forbidden
     case "conflict": return .conflict
-    case "validation_failed", "bad_request", "payment_failed":
+    // `unavailable` (503): e.g. checkout disabled on the server — show its reason.
+    case "validation_failed", "bad_request", "payment_failed", "unavailable":
       return .validation(reason: body?.reason ?? "The request was invalid.")
     case "internal": return .server
     default: break

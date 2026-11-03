@@ -1,0 +1,105 @@
+# Caddy: automatic HTTPS (Let's Encrypt) + reverse proxy for every app on this server.
+# {$DOMAIN} and {$ACME_EMAIL} come from /srv/stack/.env (passed in by docker-compose.prod.yml).
+# After editing: `./scripts/deploy.sh --infra-only` (restarts Caddy when this file changed), or
+#   docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile
+#   docker compose restart caddy
+{
+	email {$ACME_EMAIL}
+	# Uncomment while testing DNS/HTTPS to avoid Let's Encrypt rate limits (certs will be untrusted):
+	# acme_ca https://acme-staging-v02.api.letsencrypt.org/directory
+	servers {
+		# Only the `X-Forwarded-*` headers of these proxies are trusted. If you turn the Cloudflare
+		# proxy ("orange cloud") on for an app hostname, list Cloudflare's ranges here
+		# (https://www.cloudflare.com/ips/), e.g.:
+		# trusted_proxies static 173.245.48.0/20 103.21.244.0/22 ...
+		# client_ip_headers CF-Connecting-IP X-Forwarded-For
+	}
+}
+
+# Shared by every site: compression, security headers, JSON access log to stdout (`./scripts/logs.sh caddy`).
+(common) {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		-Server
+	}
+	log {
+		output stdout
+		format json
+	}
+}
+
+# ---------------------------------------------------------------------------
+# Dalil API  ->  https://api.dalil.<domain>
+# ---------------------------------------------------------------------------
+api.dalil.{$DOMAIN} {
+	import common
+
+	# Matches the server's 10 MiB upload limit (local driver); JSON bodies are far smaller.
+	request_body {
+		max_size 10MiB
+	}
+
+	# The API is JSON only; it is never framed or rendered as a document.
+	header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+
+	reverse_proxy {
+		# Resolve every running dalil-api replica, so scripts/deploy.sh can start the new version next
+		# to the old one and stop the old one with no dropped requests.
+		dynamic a {
+			name dalil-api
+			port 8080
+			refresh 2s
+		}
+		lb_policy round_robin
+		# Retry another replica for up to 15 s if one is starting/stopping (passive health).
+		lb_try_duration 15s
+		lb_try_interval 250ms
+		fail_duration 10s
+		transport http {
+			dial_timeout 3s
+			response_header_timeout 60s
+		}
+	}
+}
+
+# ---------------------------------------------------------------------------
+# Dalil public pages (privacy policy, terms, support)  ->  https://dalil.<domain>
+# Needed by App Store Connect. Files: deploy/site/dalil/.
+# ---------------------------------------------------------------------------
+dalil.{$DOMAIN} {
+	import common
+	header Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'"
+	root * /srv/site/dalil
+	try_files {path} {path}/ {path}.html
+	file_server
+}
+
+# ---------------------------------------------------------------------------
+# Example: app #2 on the same server (uncomment + rename; see docs/DEPLOYMENT.md §15)
+# ---------------------------------------------------------------------------
+# api.example-app.{$DOMAIN} {
+# 	import common
+# 	request_body {
+# 		max_size 5MiB
+# 	}
+# 	reverse_proxy {
+# 		dynamic a {
+# 			name example-app
+# 			port 8080
+# 			refresh 2s
+# 		}
+# 		lb_try_duration 15s
+# 	}
+# }
+
+# Optional: a landing page or redirect for the bare domain (needs an A record for <domain> too).
+# {$DOMAIN}, www.{$DOMAIN} {
+# 	import common
+# 	redir https://dalil.{$DOMAIN}{uri}
+# }

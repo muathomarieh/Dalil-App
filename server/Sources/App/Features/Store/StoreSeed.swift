@@ -19,7 +19,9 @@ enum StoreSeed {
         let city: String?
     }
 
-    /// `priceMinor` is the display price; the charged price is whatever App Store Connect sets.
+    /// The canonical list of App Store product ids — `Dalil/Resources/Dalil.storekit`, the iOS in-memory
+    /// `CommerceSampleData` and docs/API.md §7.5 mirror it. `priceMinor` is the display price; the
+    /// charged price is whatever App Store Connect (or the `.storekit` file) sets.
     static let digitalItems: [DigitalItem] = [
         DigitalItem(
             id: "3eb95b0b-dedb-444b-847a-3325900134d0", appStoreProductID: "com.dalil.ar.petra.premium",
@@ -28,10 +30,22 @@ enum StoreSeed {
             priceMinor: 2_990, images: ["petra5", "gate_for_petra"], placeSlug: "petra", city: "Petra"
         ),
         DigitalItem(
+            id: "c5f0a2e4-3b8d-4f61-9a7e-2d4c6b8e1f03", appStoreProductID: "com.dalil.ar.jerash.premium",
+            category: .arTours, title: "Jerash Time Travel AR",
+            description: "Chariots race in the Hippodrome and traders fill the Oval Plaza, overlaid on the ruins in front of you.",
+            priceMinor: 2_490, images: ["gate_for_petra"], placeSlug: nil, city: "Jerash"
+        ),
+        DigitalItem(
             id: "f4d92de1-91be-4d80-800a-dc27a70a1987", appStoreProductID: "com.dalil.guide.amman.food",
             category: .guides, title: "Amman Food Guide",
             description: "40 hand-picked spots from Rainbow Street falafel to downtown knafeh, with offline maps.",
             priceMinor: 1_990, images: ["petra6"], placeSlug: nil, city: "Amman"
+        ),
+        DigitalItem(
+            id: "9a3e7c51-6d2f-4b8a-8e15-7f0b3c9d2a64", appStoreProductID: "com.dalil.guide.wadirum.nightsky",
+            category: .guides, title: "Wadi Rum Night Sky Guide",
+            description: "Point your phone at the desert sky to name the stars the Bedouin have navigated by for centuries.",
+            priceMinor: 1_490, images: ["Siq"], placeSlug: nil, city: "Wadi Rum"
         ),
         DigitalItem(
             id: "1ebaee36-7dfb-4227-be5e-5fa27cf9ab2a", appStoreProductID: "com.dalil.cosmetic.frame.golden",

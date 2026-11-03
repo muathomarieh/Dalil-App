@@ -1,0 +1,138 @@
+# Manual production deploy: build the server image, push it to GitHub Container Registry (GHCR),
+# copy deploy/ to the server and run deploy/scripts/deploy.sh there (zero-downtime, auto rollback).
+#
+# Run it: GitHub > Actions > Deploy > Run workflow.
+#
+# Required repository secrets (Settings > Secrets and variables > Actions > New repository secret):
+#   DEPLOY_HOST           server IP or hostname, e.g. 203.0.113.10
+#   DEPLOY_USER           SSH user created by bootstrap-server.sh, e.g. deploy
+#   DEPLOY_SSH_KEY        PRIVATE key of a key pair made only for CI (its .pub is in the server's
+#                         ~deploy/.ssh/authorized_keys). See docs/DEPLOYMENT.md §9.
+#   DEPLOY_KNOWN_HOSTS    output of `ssh-keyscan -t ed25519 <server-ip>` (pins the server's identity)
+# Optional:
+#   DEPLOY_PORT           SSH port if not 22
+# Nothing else: the image is pulled with this run's short-lived GITHUB_TOKEN. App secrets stay in
+# /srv/stack/*.env on the server and never pass through GitHub.
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: "Server CPU architecture (Hetzner CAX / AWS Graviton = arm64)"
+        type: choice
+        options: [amd64, arm64]
+        default: amd64
+      deploy:
+        description: "Deploy after pushing the image (untick to only build + push)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: Build & push image
+    runs-on: ${{ inputs.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.names.outputs.image }}:sha-${{ steps.names.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Image name
+        id: names
+        run: |
+          echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/dalil-server" >> "$GITHUB_OUTPUT"
+          echo "sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: server
+          platforms: linux/${{ inputs.arch }}
+          push: true
+          tags: |
+            ${{ steps.names.outputs.image }}:sha-${{ steps.names.outputs.sha }}
+            ${{ steps.names.outputs.image }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=dalil-server-${{ inputs.arch }}
+          cache-to: type=gha,mode=max,scope=dalil-server-${{ inputs.arch }}
+
+  deploy:
+    name: Deploy to server
+    needs: image
+    if: ${{ inputs.deploy }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: production # add "required reviewers" here in repo settings if you want an approval step
+    permissions:
+      contents: read
+      packages: read
+    env:
+      IMAGE: ${{ needs.image.outputs.image }}
+      SSH_HOST: ${{ secrets.DEPLOY_HOST }}
+      SSH_USER: ${{ secrets.DEPLOY_USER }}
+      SSH_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          test -n "$SSH_HOST" && test -n "$SSH_USER" && test -n "$SSH_KEY" && test -n "$KNOWN_HOSTS" \
+            || { echo "::error::Missing DEPLOY_* secrets (see the header of deploy.yml)"; exit 1; }
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host server\n  HostName %s\n  User %s\n  Port %s\n  IdentityFile ~/.ssh/id_deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' \
+            "$SSH_HOST" "$SSH_USER" "$SSH_PORT" > ~/.ssh/config
+
+      - name: Sync deploy kit to /srv/stack
+        # Never touches .env, *.env (secrets) or .deploy/ (deploy state) on the server.
+        run: |
+          rsync -rlptz --exclude '.env' --exclude '*.env' --exclude '.deploy/' --exclude '.gitignore' \
+            deploy/ server:/srv/stack/
+
+      - name: Run deploy.sh on the server
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # The token travels inside the script on stdin (not on a command line) and is used through a
+          # throwaway DOCKER_CONFIG, so nothing is left logged in on the server.
+          {
+            printf 'GHCR_TOKEN=%q\nGHCR_USER=%q\nIMAGE=%q\n' "$GHCR_TOKEN" "$GITHUB_ACTOR" "$IMAGE"
+            cat <<'EOF'
+          set -euo pipefail
+          DOCKER_CONFIG="$(mktemp -d)"
+          export DOCKER_CONFIG
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
+          unset GHCR_TOKEN
+          /srv/stack/scripts/deploy.sh "$IMAGE" </dev/null
+          EOF
+          } | ssh server 'bash -s'
+
+      - name: Summary
+        run: echo "Deployed \`$IMAGE\`" >> "$GITHUB_STEP_SUMMARY"

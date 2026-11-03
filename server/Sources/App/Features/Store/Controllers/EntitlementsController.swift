@@ -24,7 +24,7 @@ struct EntitlementsController: RouteCollection {
         do {
             transaction = try await req.application.appleTransactionVerifier.verify(signedTransaction: body.signedTransaction)
         } catch AppleTransactionVerificationError.retryable {
-            throw APIError(.serviceUnavailable, .internal, "Could not reach Apple to verify this purchase. Try again shortly.")
+            throw APIError(.serviceUnavailable, .unavailable, "Could not reach Apple to verify this purchase. Try again shortly.")
         } catch AppleTransactionVerificationError.invalid(let why) {
             req.logger.info("Rejected StoreKit transaction: \(why)")
             throw APIError.validation("signedTransaction failed verification (\(why)).")

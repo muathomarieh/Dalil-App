@@ -23,6 +23,8 @@ final class AppContainer {
   let arModelLoader: ARModelLoaderProtocol
   let arCapabilities: ARCapabilityProviding
   let commerce: CommerceServices
+  /// Wraps the Google SDK; the app forwards OAuth redirects to it from `.onOpenURL`.
+  let googleSignIn: GoogleSignInProviding
 
   /// `true` when backed by our server, `false` for in-memory data.
   let isUsingAPI: Bool
@@ -37,6 +39,7 @@ final class AppContainer {
        arModelLoader: ARModelLoaderProtocol,
        arCapabilities: ARCapabilityProviding,
        commerce: CommerceServices,
+       googleSignIn: GoogleSignInProviding,
        isUsingAPI: Bool) {
     self.authService = authService
     self.userService = userService
@@ -47,6 +50,7 @@ final class AppContainer {
     self.arModelLoader = arModelLoader
     self.arCapabilities = arCapabilities
     self.commerce = commerce
+    self.googleSignIn = googleSignIn
     self.isUsingAPI = isUsingAPI
   }
 
@@ -55,10 +59,21 @@ final class AppContainer {
   /// Production wiring: API repositories when `config.apiBaseURL` is set, otherwise in-memory data
   /// so the app keeps running before the server is deployed.
   static func live(config: AppConfig) -> AppContainer {
-    guard let baseURL = config.apiBaseURL else { return inMemory() }
+    let googleSignIn = GoogleSignInClient(clientID: config.googleClientID)
+    guard let baseURL = config.apiBaseURL else { return inMemory(googleSignIn: googleSignIn) }
+    return api(baseURL: baseURL, tokenStore: KeychainTokenStore(), appStore: StoreKitClient(), googleSignIn: googleSignIn)
+  }
 
-    let tokenStore = KeychainTokenStore()
-    let client = APIClient(baseURL: baseURL, tokenStore: tokenStore)
+  /// Everything backed by our server at `baseURL` — `live()` with the Keychain, integration tests with
+  /// an `InMemoryTokenStore`.
+  static func api(
+    baseURL: URL,
+    tokenStore: any TokenStore,
+    session: URLSession = .shared,
+    appStore: AppStoreClientProtocol,
+    googleSignIn: GoogleSignInProviding = UnavailableGoogleSignIn()
+  ) -> AppContainer {
+    let client = APIClient(baseURL: baseURL, tokenStore: tokenStore, session: session)
     let userRepository = APIUserRepository(client: client)
     let uploadRepository = APIUploadRepository(client: client)
 
@@ -71,22 +86,27 @@ final class AppContainer {
       arExperienceService: ARExperienceService(repository: APIARExperienceRepository(client: client)),
       arModelLoader: ARModelLoader(),
       arCapabilities: ARKitCapabilityProvider(),
-      commerce: .api(client: client, uploads: uploadRepository, appStore: StoreKitClient()),
+      commerce: .api(client: client, uploads: uploadRepository, appStore: appStore),
+      googleSignIn: googleSignIn,
       isUsingAPI: true
     )
   }
 
   /// Everything in memory over sample content, signed out.
-  static func inMemory() -> AppContainer {
+  static func inMemory(googleSignIn: GoogleSignInProviding = UnavailableGoogleSignIn()) -> AppContainer {
     let store = SampleData.makeStore(signedIn: false)
     #if DEBUG
     StoreDemoLaunch.signInIfRequested(store: store)
     #endif
-    return inMemory(store: store, appStore: StoreKitClient())
+    return inMemory(store: store, appStore: StoreKitClient(), googleSignIn: googleSignIn)
   }
 
   /// Everything in memory over one shared `store`. `appStore` defaults to the simulated App Store (`PreviewAppStoreClient`).
-  static func inMemory(store: InMemoryStore, appStore: AppStoreClientProtocol? = nil) -> AppContainer {
+  static func inMemory(
+    store: InMemoryStore,
+    appStore: AppStoreClientProtocol? = nil,
+    googleSignIn: GoogleSignInProviding = UnavailableGoogleSignIn()
+  ) -> AppContainer {
     let userRepository = InMemoryUserRepository(store: store)
     let uploadRepository = InMemoryUploadRepository()
     let commerceStore = CommerceSampleData.makeStore(base: store)
@@ -107,6 +127,7 @@ final class AppContainer {
       arModelLoader: ARModelLoader(),
       arCapabilities: ARKitCapabilityProvider(),
       commerce: .inMemory(store: commerceStore, uploads: uploadRepository, appStore: appStore ?? PreviewAppStoreClient()),
+      googleSignIn: googleSignIn,
       isUsingAPI: false
     )
   }
@@ -127,7 +148,7 @@ final class AppContainer {
   }
 
   func makeAuthViewModel(selectedUserType: UserType? = nil) -> AuthViewModel {
-    AuthViewModel(authService: authService, selectedUserType: selectedUserType)
+    AuthViewModel(authService: authService, googleSignIn: googleSignIn, selectedUserType: selectedUserType)
   }
 
   func makeHomeViewModel() -> HomeViewModel {

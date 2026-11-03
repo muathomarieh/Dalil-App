@@ -13,6 +13,7 @@ nonisolated enum StoreEndpoints {
 
   // MARK: - §7.2 Browse (auth optional: `isOwned` reflects the caller when signed in)
   static let home = Endpoint<StoreHomeDTO>(.get, "/store/home", auth: .optional)
+  static let config = Endpoint<StoreConfigDTO>(.get, "/store/config")
 
   static func products(_ query: ProductQuery, cursor: String?, limit: Int) -> Endpoint<PageDTO<ProductDTO>> {
     Endpoint(
@@ -43,6 +44,8 @@ nonisolated enum StoreEndpoints {
   static func upsertSeller(_ body: UpsertSellerRequestDTO) -> Endpoint<SellerProfileDTO> {
     Endpoint(.put, "/me/seller", body: body, auth: .required)
   }
+
+  static let sellerStats = Endpoint<SellerStatsDTO>(.get, "/me/seller/stats", auth: .required)
 
   static func myProducts(cursor: String?, limit: Int) -> Endpoint<PageDTO<ProductDTO>> {
     Endpoint(.get, "/me/seller/products", query: .page(cursor: cursor, limit: limit), auth: .required)

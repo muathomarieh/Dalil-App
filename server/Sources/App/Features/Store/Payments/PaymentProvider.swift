@@ -65,12 +65,35 @@ protocol PaymentProvider: Sendable {
     func parseWebhook(_ request: Request) async throws -> PaymentWebhookEvent
 }
 
+extension PaymentProvider {
+    /// `false` for `disabled`: checkout and confirm-payment answer 503, webhooks 404.
+    var acceptsPayments: Bool { id != DisabledPaymentProvider.id }
+}
+
+/// `PAYMENT_PROVIDER=disabled` — the production default until a real gateway is integrated.
+/// The rest of the Store (browse, cart, seller hub, StoreKit entitlements) keeps working;
+/// `OrdersController` refuses checkout before any of these methods is reached.
+struct DisabledPaymentProvider: PaymentProvider {
+    static let id = "disabled"
+    var id: String { Self.id }
+
+    func createPayment(for intent: PaymentIntent) async throws -> ProviderPayment { throw PaymentProviders.checkoutUnavailable }
+    func payment(reference: String, orderStatus: OrderStatus) async throws -> PaymentDTO { throw PaymentProviders.checkoutUnavailable }
+    func confirm(reference: String, providerReference: String?) async throws -> PaymentConfirmation { throw PaymentProviders.checkoutUnavailable }
+    func parseWebhook(_ request: Request) async throws -> PaymentWebhookEvent { throw APIError.notFound("Unknown payment provider.") }
+}
+
 enum PaymentProviders {
     /// Every implemented provider id. `stripe`, `tap` and `hyperpay` are reserved by the contract.
-    static let implemented = [MockPaymentProvider.id]
+    static let implemented = [MockPaymentProvider.id, DisabledPaymentProvider.id]
+
+    /// 503 for checkout / confirm-payment while `PAYMENT_PROVIDER=disabled`.
+    static let checkoutUnavailable = APIError(.serviceUnavailable, .unavailable, "Checkout is not available yet. You can keep items in your bag.")
 
     static func make(_ id: String, config: AppConfig) throws -> any PaymentProvider {
         switch id {
+        case DisabledPaymentProvider.id:
+            return DisabledPaymentProvider()
         case MockPaymentProvider.id:
             return MockPaymentProvider(webhookSecret: config.paymentWebhookSecret)
         default:

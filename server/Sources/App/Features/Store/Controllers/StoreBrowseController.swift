@@ -9,9 +9,21 @@ struct StoreBrowseController: RouteCollection {
     func boot(routes: any RoutesBuilder) throws {
         let open = routes.grouped(OptionalAuthentication())
         open.get("store", "home", use: home)
+        open.get("store", "config", use: storeConfig)
         open.get("products", use: list)
         open.get("products", ":productID", use: show)
         open.get("sellers", ":sellerID", use: seller)
+    }
+
+    /// What the client may offer: checkout is off while `PAYMENT_PROVIDER=disabled`.
+    @Sendable
+    func storeConfig(req: Request) async throws -> StoreConfigDTO {
+        let provider = req.application.paymentProvider
+        return StoreConfigDTO(
+            checkoutEnabled: provider.acceptsPayments,
+            paymentProvider: provider.id,
+            currencies: StorePolicy.supportedCurrencies
+        )
     }
 
     @Sendable

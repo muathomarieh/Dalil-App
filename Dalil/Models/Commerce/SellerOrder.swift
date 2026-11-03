@@ -35,8 +35,8 @@ nonisolated struct SellerOrder: Identifiable, Hashable, Sendable {
     switch status {
     case .paid: return needsShipping ? [.shipped, .delivered, .cancelled] : [.delivered, .cancelled]
     case .shipped: return [.delivered]
-    case .pendingPayment: return [.cancelled]
-    case .delivered, .cancelled, .refunded: return []
+    /// Unpaid slices belong to the payment flow (the server answers 409); they expire on their own.
+    case .delivered, .cancelled, .refunded, .pendingPayment: return []
     }
   }
 }

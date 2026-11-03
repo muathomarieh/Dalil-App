@@ -35,7 +35,7 @@ struct CommunityScreen: View {
 
       if isSearching {
         HStack(spacing: Spacing.sm) {
-          SearchBar(text: $viewModel.searchText, prompt: "Search posts, places or people")
+          SearchBar(text: $viewModel.searchText, prompt: "Search posts and #hashtags")
             .matchedGeometryEffect(id: "SearchBar", in: searchAnimation)
           Button("Cancel") {
             withAnimation(.easeInOut) {
@@ -71,6 +71,9 @@ struct CommunityScreen: View {
       // Runs on every appearance, so a post created in AddPost shows up on return.
       await viewModel.refresh()
     }
+    .task(id: viewModel.searchText) {
+      await viewModel.searchTextChanged()
+    }
     .alert("Something Went Wrong", isPresented: Binding(
       get: { viewModel.errorMessage != nil },
       set: { if !$0 { viewModel.errorMessage = nil } }
@@ -98,15 +101,15 @@ struct CommunityScreen: View {
         }
         .tint(Color.accentBrand)
       }
-    } else if viewModel.visiblePosts.isEmpty {
-      if viewModel.searchText.isEmpty {
+    } else if viewModel.posts.isEmpty {
+      if viewModel.activeQuery.isEmpty {
         ContentUnavailableView(
           "No Stories Yet",
           systemImage: "text.bubble",
           description: Text("Be the first to share a moment from \(viewModel.selectedCategory.rawValue.lowercased()) Jordan.")
         )
       } else {
-        ContentUnavailableView.search(text: viewModel.searchText)
+        ContentUnavailableView.search(text: viewModel.activeQuery)
       }
     } else {
       feed
@@ -116,7 +119,7 @@ struct CommunityScreen: View {
   private var feed: some View {
     ScrollView {
       LazyVStack(spacing: Spacing.xl) {
-        ForEach(viewModel.visiblePosts) { post in
+        ForEach(viewModel.posts) { post in
           card(for: post)
             .task {
               await viewModel.loadMoreIfNeeded(after: post)

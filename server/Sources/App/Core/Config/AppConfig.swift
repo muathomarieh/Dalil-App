@@ -36,7 +36,7 @@ struct AppConfig: Sendable {
     let uploadURLTTL: TimeInterval
 
     // Store (API.md §7)
-    /// `PAYMENT_PROVIDER` — `mock` in development; production refuses `mock`.
+    /// `PAYMENT_PROVIDER` — `mock` in development, `disabled` by default in production (which refuses `mock`).
     let paymentProvider: String
     /// Shared secret used to verify payment webhooks (`PAYMENT_WEBHOOK_SECRET`).
     let paymentWebhookSecret: String
@@ -47,6 +47,10 @@ struct AppConfig: Sendable {
     let appleAllowXcodeTransactions: Bool
     /// OCSP revocation checks against Apple when verifying StoreKit JWS (production).
     let appleOnlineChecks: Bool
+    /// Unpaid orders older than this are cancelled and their stock restored (`ORDER_PAYMENT_TIMEOUT_MINUTES`).
+    let orderPaymentTimeout: TimeInterval
+    /// How often the expiry sweep runs (`ORDER_EXPIRY_INTERVAL_SECONDS`); `0` disables it.
+    let orderExpiryInterval: TimeInterval
 
     static func load(for environment: Environment, workingDirectory: String) throws -> AppConfig {
         var reader = EnvironmentReader(isProduction: environment == .production)
@@ -61,8 +65,8 @@ struct AppConfig: Sendable {
             : reader.required("DATABASE_URL", devDefault: defaultDatabase)
 
         let jwtSecret = reader.required("JWT_SECRET", devDefault: "dev-only-insecure-jwt-secret-change-me-0123456789")
-        let appleBundleID = reader.required("APPLE_BUNDLE_ID", devDefault: "com.muath.Dalil")
-        let googleClientID = reader.required("GOOGLE_CLIENT_ID", devDefault: "dev-google-client-id.apps.googleusercontent.com")
+        let appleBundleID = reader.required("APPLE_BUNDLE_ID", devDefault: "com.eightbitbiss.Dalil")
+        let googleClientID = reader.required("GOOGLE_CLIENT_ID", devDefault: "364982276746-955om5tv9g3nghejjbgku45rj6vinoe3.apps.googleusercontent.com")
         let publicBaseURL = reader.required("PUBLIC_BASE_URL", devDefault: "http://localhost:8080").trimmingSuffix("/")
 
         let driverRaw = reader.optional("STORAGE_DRIVER") ?? "local"
@@ -95,8 +99,11 @@ struct AppConfig: Sendable {
 
         let bcryptCost = Int(reader.optional("BCRYPT_COST") ?? "") ?? (environment == .testing ? 4 : 12)
 
-        let paymentProvider = reader.required("PAYMENT_PROVIDER", devDefault: "mock").lowercased()
-        let paymentWebhookSecret = reader.required("PAYMENT_WEBHOOK_SECRET", devDefault: "dev-only-payment-webhook-secret")
+        // Production defaults to `disabled` (no real gateway yet): the server boots, checkout answers 503.
+        let paymentProvider = (reader.optional("PAYMENT_PROVIDER") ?? (environment == .production ? "disabled" : "mock")).lowercased()
+        let paymentWebhookSecret = paymentProvider == "disabled"
+            ? reader.optional("PAYMENT_WEBHOOK_SECRET") ?? ""
+            : reader.required("PAYMENT_WEBHOOK_SECRET", devDefault: "dev-only-payment-webhook-secret")
         let appleAppAppleIDRaw = environment == .production
             ? reader.requiredAlways("APPLE_APP_APPLE_ID")
             : reader.optional("APPLE_APP_APPLE_ID") ?? ""
@@ -111,6 +118,15 @@ struct AppConfig: Sendable {
         let appleAllowXcodeTransactions = allowXcodeRaw.map { ["1", "true", "yes"].contains($0.lowercased()) }
             ?? (environment == .development)
 
+        let timeoutRaw = reader.optional("ORDER_PAYMENT_TIMEOUT_MINUTES") ?? "30"
+        guard let timeoutMinutes = Int(timeoutRaw), timeoutMinutes > 0 else {
+            throw ConfigError.invalid("ORDER_PAYMENT_TIMEOUT_MINUTES", "must be a positive number of minutes")
+        }
+        let intervalRaw = reader.optional("ORDER_EXPIRY_INTERVAL_SECONDS") ?? (environment == .testing ? "0" : "60")
+        guard let intervalSeconds = Int(intervalRaw), intervalSeconds >= 0 else {
+            throw ConfigError.invalid("ORDER_EXPIRY_INTERVAL_SECONDS", "must be 0 (off) or a positive number of seconds")
+        }
+
         if !reader.missing.isEmpty {
             throw ConfigError.missing(reader.missing)
         }
@@ -120,7 +136,7 @@ struct AppConfig: Sendable {
         if environment == .production && paymentProvider == "mock" {
             throw ConfigError.invalid("PAYMENT_PROVIDER", "'mock' is not allowed in production")
         }
-        if environment == .production && paymentWebhookSecret.utf8.count < 32 {
+        if environment == .production && paymentProvider != "disabled" && paymentWebhookSecret.utf8.count < 32 {
             throw ConfigError.invalid("PAYMENT_WEBHOOK_SECRET", "must be at least 32 bytes")
         }
         if environment == .production && appleAllowXcodeTransactions {
@@ -145,7 +161,9 @@ struct AppConfig: Sendable {
             paymentWebhookSecret: paymentWebhookSecret,
             appleAppAppleID: appleAppAppleID,
             appleAllowXcodeTransactions: appleAllowXcodeTransactions,
-            appleOnlineChecks: environment == .production
+            appleOnlineChecks: environment == .production,
+            orderPaymentTimeout: TimeInterval(timeoutMinutes * 60),
+            orderExpiryInterval: TimeInterval(intervalSeconds)
         )
     }
 }

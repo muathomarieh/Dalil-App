@@ -16,6 +16,7 @@ final class UsersTests: AppTestCase {
             let user = try res.content.decode(UserDTO.self)
             XCTAssertEqual(user.email, "me@example.com")
             XCTAssertEqual(user.stats.level, 1)
+            XCTAssertEqual(user.stats.nextLevelXP, 200, "the server owns the levelling rule")
             XCTAssertEqual(user.stats.currentTitle, "Beginner Explorer")
             XCTAssertEqual(user.settings, .default)
         })

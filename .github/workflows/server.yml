@@ -1,0 +1,79 @@
+# Server CI: build + test the Vapor server on Linux against a real Postgres, and check the Docker image builds.
+name: Server
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - ".github/workflows/server.yml"
+  pull_request:
+    paths:
+      - "server/**"
+      - ".github/workflows/server.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: swift test (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    container: swift:6.2-noble
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: dalil
+          POSTGRES_PASSWORD: dalil
+          POSTGRES_DB: dalil_test
+        options: >-
+          --health-cmd "pg_isready -U dalil -d dalil_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      # Tests use the `testing` environment: every other variable has a built-in test default.
+      DATABASE_URL_TEST: postgres://dalil:dalil@postgres:5432/dalil_test?tlsmode=disable
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Cache SwiftPM build
+        uses: actions/cache@v4
+        with:
+          path: server/.build
+          key: swift-6.2-linux-${{ hashFiles('server/Package.resolved') }}-${{ hashFiles('server/Sources/**', 'server/Tests/**') }}
+          restore-keys: |
+            swift-6.2-linux-${{ hashFiles('server/Package.resolved') }}-
+            swift-6.2-linux-
+
+      - name: Build
+        run: swift build --build-tests
+
+      - name: Test
+        run: swift test --skip-build
+
+  docker:
+    name: docker build (no push)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: server
+          push: false
+          tags: dalil-server:ci
+          cache-from: type=gha,scope=dalil-server
+          cache-to: type=gha,mode=max,scope=dalil-server

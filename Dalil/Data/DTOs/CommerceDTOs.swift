@@ -55,6 +55,13 @@ nonisolated struct ProductDTO: Codable, Sendable {
   let updatedAt: Date
 }
 
+/// Response of `GET /store/config`.
+nonisolated struct StoreConfigDTO: Codable, Sendable {
+  let checkoutEnabled: Bool
+  let paymentProvider: String
+  let currencies: [String]
+}
+
 nonisolated struct StoreHomeDTO: Codable, Sendable {
   let featured: [ProductDTO]
   let digital: [ProductDTO]
@@ -101,6 +108,15 @@ nonisolated struct UpdateProductRequestDTO: Encodable, Sendable {
   let placeId: String?
   let city: String?
   let isActive: Bool?
+}
+
+/// Response of `GET /me/seller/stats`.
+nonisolated struct SellerStatsDTO: Codable, Sendable {
+  let activeProducts: Int
+  let inactiveProducts: Int
+  let openOrders: Int
+  let revenueThisMonthMinor: Int
+  let currency: String
 }
 
 /// Body of `PATCH /me/seller/orders/:orderId`.

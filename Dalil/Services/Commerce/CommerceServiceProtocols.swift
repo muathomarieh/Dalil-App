@@ -11,6 +11,8 @@ import Foundation
 
 // MARK: - Store Service Protocol
 protocol StoreServiceProtocol: Sendable {
+  /// Whether checkout is available (`false` while the server has no payment provider).
+  func config() async throws -> StoreConfig
   func home() async throws -> StoreHome
   /// Browse / search / filter / sort, one page at a time.
   func browse(_ query: ProductQuery, cursor: String?) async throws -> Page<Product>

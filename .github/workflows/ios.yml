@@ -1,0 +1,108 @@
+# iOS CI: build the app and run the unit tests (DalilTests) on a simulator.
+# UI tests (DalilUITests) are skipped: slow and flaky on shared runners. No code signing needed.
+# Cost note: on private repos macOS minutes count 10x against the free quota.
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "server/**"
+      - "deploy/**"
+      - "docs/**"
+      - "**/*.md"
+      - ".github/workflows/server.yml"
+      - ".github/workflows/deploy.yml"
+  pull_request:
+    paths-ignore:
+      - "server/**"
+      - "deploy/**"
+      - "docs/**"
+      - "**/*.md"
+      - ".github/workflows/server.yml"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: xcodebuild test (DalilTests)
+    runs-on: macos-26 # the app targets iOS 26 -> needs Xcode 26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Select the newest Xcode 26
+        run: |
+          XCODE="$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort -V | tail -n 1)"
+          if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE/Contents/Developer"; fi
+          xcodebuild -version
+
+      - name: Pick an iPhone simulator
+        # Newest available iPhone simulator, whatever the runner image ships.
+        id: sim
+        run: |
+          cat > pick_sim.py <<'PY'
+          import json, subprocess, sys
+          out = subprocess.run(["xcrun", "simctl", "list", "devices", "available", "-j"],
+                               capture_output=True, text=True, check=True).stdout
+          best = None
+          for runtime, devices in json.loads(out)["devices"].items():
+              if ".iOS-" not in runtime:
+                  continue
+              version = tuple(int(p) for p in runtime.rsplit("iOS-", 1)[1].split("-"))
+              for d in devices:
+                  if d.get("isAvailable") and d["name"].startswith("iPhone"):
+                      if best is None or version > best[0]:
+                          best = (version, d["udid"], d["name"])
+          if best is None:
+              sys.exit("no available iPhone simulator")
+          print("Using", best[2], "iOS", ".".join(str(v) for v in best[0]), file=sys.stderr)
+          print(best[1])
+          PY
+          echo "udid=$(python3 pick_sim.py)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache SwiftPM packages
+        uses: actions/cache@v4
+        with:
+          path: SourcePackages
+          key: spm-ios-${{ hashFiles('Dalil.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      - name: Build for testing
+        run: |
+          xcodebuild build-for-testing \
+            -project Dalil.xcodeproj \
+            -scheme Dalil \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -clonedSourcePackagesDirPath SourcePackages \
+            -skipPackagePluginValidation -skipMacroValidation \
+            -quiet \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Unit tests
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project Dalil.xcodeproj \
+            -scheme Dalil \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -only-testing:DalilTests \
+            -clonedSourcePackagesDirPath SourcePackages \
+            -skipPackagePluginValidation -skipMacroValidation \
+            -resultBundlePath TestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-test-results
+          path: TestResults.xcresult
+          retention-days: 7

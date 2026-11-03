@@ -1,0 +1,6 @@
+# Real secrets live only on the server. The root .gitignore ignores `.env.*`; re-include the template.
+!.env.prod.example
+.env
+dalil.env
+*.env
+.deploy/

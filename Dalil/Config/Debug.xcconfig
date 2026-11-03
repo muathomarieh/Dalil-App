@@ -3,7 +3,8 @@
 // `//` starts a comment in xcconfig, so URLs are written as http:/$()/host.
 
 API_BASE_URL = http:/$()/localhost:8080
-GOOGLE_CLIENT_ID =
+// Google OAuth iOS client id — public (not a secret); the server's GOOGLE_CLIENT_ID must match.
+GOOGLE_CLIENT_ID = 364982276746-955om5tv9g3nghejjbgku45rj6vinoe3.apps.googleusercontent.com
 
 // Lets Info.plist include the localhost-only ATS exception (Debug only).
 INFOPLIST_PREPROCESS = YES

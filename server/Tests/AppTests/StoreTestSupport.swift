@@ -33,7 +33,7 @@ struct FakeAppleVerifier: AppleTransactionVerifier {
         return VerifiedAppleTransaction(
             originalTransactionID: fake.originalTransactionID,
             transactionID: fake.transactionID,
-            bundleID: "com.muath.Dalil",
+            bundleID: "com.eightbitbiss.Dalil",
             productID: fake.productID,
             purchaseDate: fake.purchaseDate,
             originalPurchaseDate: fake.purchaseDate,
@@ -113,7 +113,7 @@ struct TestAppleChain {
 
     /// StoreKit 2 `JWSTransaction` payload (dates in ms since 1970).
     static func transactionPayload(
-        bundleID: String = "com.muath.Dalil", productID: String, originalTransactionID: String,
+        bundleID: String = "com.eightbitbiss.Dalil", productID: String, originalTransactionID: String,
         environment: String = "Sandbox", expires: Date? = nil
     ) -> [String: Any] {
         let now = Int64(Date().timeIntervalSince1970 * 1000)

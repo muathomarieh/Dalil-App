@@ -9,7 +9,13 @@ struct StoreFeature: FeatureModule {
 
     func boot(app: Application, routes: any RoutesBuilder) throws {
         let config = app.config
-        app.paymentProvider = try PaymentProviders.make(config.paymentProvider, config: config)
+        // Only `serve` needs a working provider; `migrate` / `seed` must never fail on payment config.
+        do {
+            app.paymentProvider = try PaymentProviders.make(config.paymentProvider, config: config)
+        } catch where !app.isServeCommand {
+            app.logger.warning("Payment provider unavailable for this command (\(error)); checkout disabled.")
+            app.paymentProvider = DisabledPaymentProvider()
+        }
         app.appleTransactionVerifier = try AppStoreTransactionVerifier(
             rootCertificates: try AppleRootCertificates.load(),
             bundleID: config.appleBundleID,
@@ -17,6 +23,8 @@ struct StoreFeature: FeatureModule {
             allowXcode: config.appleAllowXcodeTransactions,
             onlineChecks: config.appleOnlineChecks
         )
+
+        app.lifecycle.use(PendingOrderExpiry(timeout: config.orderPaymentTimeout, interval: config.orderExpiryInterval))
 
         try routes.register(collection: StoreBrowseController())
         try routes.register(collection: SellerController())

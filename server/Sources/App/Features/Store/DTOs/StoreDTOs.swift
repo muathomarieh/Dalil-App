@@ -168,6 +168,25 @@ struct SellerOrderDTO: Content {
     let updatedAt: Date
 }
 
+/// `GET /store/config`.
+struct StoreConfigDTO: Content, Equatable {
+    /// `false` → the app shows "Checkout coming soon"; `POST /me/orders` would answer 503.
+    let checkoutEnabled: Bool
+    let paymentProvider: String
+    /// Currencies sellers may list in.
+    let currencies: [String]
+}
+
+/// `GET /me/seller/stats` — seller dashboard numbers.
+struct SellerStatsDTO: Content, Equatable {
+    let activeProducts: Int
+    let inactiveProducts: Int
+    /// Slices that still need the seller (`paid` or `shipped`).
+    let openOrders: Int
+    let revenueThisMonthMinor: Int64
+    let currency: String
+}
+
 /// API.md §7.4 `Payment`.
 struct PaymentDTO: Content, Equatable {
     enum Status: String, Codable, Sendable {

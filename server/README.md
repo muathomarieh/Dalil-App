@@ -46,8 +46,10 @@ Seeded content mirrors the iOS `SampleData`: Petra, The Siq and Dead Sea (stable
 `7782cc42-…`, `76211455-…`, `0e721471-…`), the Al-Khazneh AR experience, and 12 attraction achievements.
 
 Store seed (`Features/Store/StoreSeed.swift`, stable ids, prices in JOD minor units):
-- **Dalil digital items** (always seeded, also with `--skip-demo-users`): `com.dalil.ar.petra.premium`
-  (2.990), `com.dalil.guide.amman.food` (1.990), `com.dalil.cosmetic.frame.golden` (0.990),
+- **Dalil digital items** (always seeded, also with `--skip-demo-users`) — the canonical App Store
+  catalog (docs/API.md §7.6, mirrored by the app's `Dalil.storekit`): `com.dalil.ar.petra.premium`
+  (2.990), `com.dalil.ar.jerash.premium` (2.490), `com.dalil.guide.amman.food` (1.990),
+  `com.dalil.guide.wadirum.nightsky` (1.490), `com.dalil.cosmetic.frame.golden` (0.990),
   `com.dalil.pro.monthly` (3.990, auto-renewable). The server price is display-only — the charged
   price is whatever App Store Connect / the `.storekit` file says.
 - **Demo marketplace** (dev only): the four sellers above with 16 physical goods / experiences.
@@ -96,7 +98,11 @@ with migrations `2026_11_03_09x0_*`.
 - **Likes** — `post_likes (user_id, post_id)` composite PK; `posts.likes_count` maintained by an
   `AFTER INSERT OR DELETE` trigger, so like/unlike are single idempotent statements.
 - **Search** — generated, GIN-indexed `places.search_vector` (`simple` config, weighted
-  name > subtitle > description); queries are prefix matches (`pet` → Petra).
+  name > subtitle > description); queries are prefix matches (`pet` → Petra). Posts have the same
+  over title + hashtags > text (`posts.search_vector`, via the IMMUTABLE `dalil_hashtags_text`).
+- **Trending posts** — `GET /posts?sort=trending`: likes in the last 7 days (correlated count on
+  `post_likes (post_id, created_at)`), then newest; the window is frozen in the cursor for stable paging.
+- **Levels** — `UserStats.nextLevelXP` comes from `UserLevels.xpRequired(after:)`; the app never derives it.
 - **Uploads** — `POST /v1/uploads` returns a presigned ticket. `local` driver: HMAC-signed
   `PUT /v1/uploads/local/:key` (10 MB max, content sniffed against the declared type, single use),
   files served from `Storage/media` at `/media/<key>`. `s3` driver: SigV4 query-presigned PUT
@@ -141,8 +147,21 @@ stock restored). Seller, on their own slice: `paid → shipped | delivered | can
 slices are, `delivered` / `shipped` when all live slices are, else `paid`. Every transition locks the
 order row first (order → fulfillment → products), so concurrent updates are serialized.
 
+**Seller stats.** `GET /me/seller/stats`: active / hidden listings, open slices (`paid`, `shipped`),
+revenue of `paid`/`shipped`/`delivered` slices created this calendar month (UTC) in the seller's top currency.
+
+**Unpaid-order expiry.** `PendingOrderExpiry` (a `LifecycleHandler`, `serve` only) sweeps every
+`ORDER_EXPIRY_INTERVAL_SECONDS` (60) and cancels `pendingPayment` orders older than
+`ORDER_PAYMENT_TIMEOUT_MINUTES` (30), restoring stock. Each order is claimed in its own transaction with
+`FOR UPDATE SKIP LOCKED`, so several instances never block each other or double-cancel, and an order
+being paid right now is skipped. Paying an expired order → 409.
+
 **Payments.** `PaymentProvider` protocol (`createPayment`, `payment`, `confirm`, `parseWebhook`);
-a new provider is one file plus one line in `PaymentProviders.make`. `mock` (dev/test):
+a new provider is one file plus one line in `PaymentProviders.make`. `disabled` (the production
+default until a real gateway is integrated): checkout and `confirm-payment` → 503 `unavailable`, webhooks
+→ 404, `GET /store/config` → `checkoutEnabled: false`; everything else in the Store works. Only `serve`
+needs a constructible provider: `migrate` / `seed` fall back to `disabled` with a warning, so they never
+depend on payment config. `mock` (dev/test):
 `confirm-payment` marks the order paid (`providerReference: "fail"` simulates a decline → 402).
 Webhook `POST /v1/webhooks/payments/:provider`: the provider verifies the signature on the raw body
 (mock: header `X-Mock-Signature` = hex HMAC-SHA256 of the body with `PAYMENT_WEBHOOK_SECRET`; body
@@ -169,8 +188,8 @@ it back, revocations hide the entitlement; a purchase linked to another account 
 | `DATABASE_URL` | yes | `postgres://$USER@localhost:5432/dalil_dev` | Postgres URL; `?tlsmode=require` etc. |
 | `DATABASE_URL_TEST` | — | `postgres://$USER@localhost:5432/dalil_test` | Used by `swift test` |
 | `JWT_SECRET` | yes (≥ 32 bytes) | insecure dev value | HS256 key; also derives the local-upload HMAC key |
-| `APPLE_BUNDLE_ID` | yes | `com.muath.Dalil` | Expected `aud` of Apple identity tokens and `bundleId` of StoreKit transactions |
-| `GOOGLE_CLIENT_ID` | yes | placeholder | Expected `aud` of Google ID tokens |
+| `APPLE_BUNDLE_ID` | yes | `com.eightbitbiss.Dalil` | Expected `aud` of Apple identity tokens and `bundleId` of StoreKit transactions (the app's `PRODUCT_BUNDLE_IDENTIFIER`) |
+| `GOOGLE_CLIENT_ID` | yes | the app's iOS client id | Expected `aud` of Google ID tokens; must equal `GOOGLE_CLIENT_ID` in `Dalil/Config/*.xcconfig` |
 | `PUBLIC_BASE_URL` | yes | `http://localhost:8080` | Origin used to build local upload URLs |
 | `STORAGE_DRIVER` | — | `local` | `local` or `s3` |
 | `MEDIA_BASE_URL` | if `s3` | `$PUBLIC_BASE_URL/media` | Prefix of public image URLs |
@@ -178,8 +197,10 @@ it back, revocations hide the entitlement; a purchase linked to another account 
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | if `s3` | — | Bucket credentials |
 | `S3_REGION` | — | `auto` | SigV4 region (`auto` for R2) |
 | `BCRYPT_COST` | — | `12` (`4` in tests) | Password hashing cost |
-| `PAYMENT_PROVIDER` | yes (not `mock`) | `mock` | `mock` \| `tap` \| `hyperpay` \| `stripe` (only `mock` implemented; others fail at boot until added) |
-| `PAYMENT_WEBHOOK_SECRET` | yes (≥ 32 bytes) | insecure dev value | Verifies payment webhooks |
+| `PAYMENT_PROVIDER` | — | `mock` (`disabled` in production) | `disabled` \| `mock` \| `tap` \| `hyperpay` \| `stripe` (`mock` refused in production; `tap`/`hyperpay`/`stripe` make `serve` fail until implemented) |
+| `PAYMENT_WEBHOOK_SECRET` | unless `disabled` (≥ 32 bytes) | insecure dev value | Verifies payment webhooks |
+| `ORDER_PAYMENT_TIMEOUT_MINUTES` | — | `30` | Unpaid orders older than this are cancelled, stock restored |
+| `ORDER_EXPIRY_INTERVAL_SECONDS` | — | `60` (`0` under `swift test`) | Expiry sweep interval; `0` disables it |
 | `APPLE_APP_APPLE_ID` | yes | — | Numeric App Store app id; needed to accept Production StoreKit transactions |
 | `APPLE_ALLOW_XCODE_TRANSACTIONS` | must be off | `true` in development, else `false` | Accept unsigned Xcode `.storekit` transactions |
 | `LOG_LEVEL` | — | `info` | Vapor log level |

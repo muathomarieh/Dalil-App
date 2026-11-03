@@ -47,4 +47,8 @@ final class APISellerRepository: SellerRepositoryProtocol {
   func updateOrder(orderId: String, _ update: SellerOrderUpdate) async throws -> SellerOrder {
     try await client.send(StoreEndpoints.updateSellerOrder(orderId: orderId, UpdateSellerOrderRequestDTO(update))).toDomain()
   }
+
+  func stats() async throws -> SellerStats {
+    try await client.send(StoreEndpoints.sellerStats).toDomain()
+  }
 }

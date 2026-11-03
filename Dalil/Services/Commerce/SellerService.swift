@@ -141,25 +141,9 @@ final class SellerService: SellerServiceProtocol {
 
   // MARK: - Stats
 
-  /// Computed from the first pages of products and orders.
-  // TODO: - Phase 3: replace with a server-side `GET /me/seller/stats` once it's in docs/API.md.
+  /// Server-computed (`GET /me/seller/stats`), so it covers every order, not just the first page.
   func stats() async throws -> SellerStats {
-    async let productsPage = repository.myProducts(cursor: nil, limit: 50)
-    async let ordersPage = repository.orders(status: nil, cursor: nil, limit: 50)
-    let (products, orders) = try await (productsPage.items, ordersPage.items)
-
-    let monthStart = Calendar.current.dateInterval(of: .month, for: .now)?.start ?? .distantPast
-    let earning: Set<OrderStatus> = [.paid, .shipped, .delivered]
-    let revenueMinor = orders
-      .filter { $0.createdAt >= monthStart && earning.contains($0.status) }
-      .reduce(0) { $0 + $1.subtotalMinor }
-
-    return SellerStats(
-      activeProducts: products.filter(\.isActive).count,
-      inactiveProducts: products.filter { !$0.isActive }.count,
-      openOrders: orders.filter(\.isOpen).count,
-      revenueThisMonth: Money(minorUnits: revenueMinor, currency: orders.first?.currency ?? Money.defaultCurrency)
-    )
+    try await repository.stats()
   }
 
   // MARK: - Helpers

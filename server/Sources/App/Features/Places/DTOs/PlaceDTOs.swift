@@ -47,7 +47,7 @@ struct PlaceDTO: Content {
     }
 }
 
-/// Flat wire form agreed with the iOS client:
+/// Flat wire form agreed with the iOS client (absent fields are omitted, never `null`):
 /// `{ "type": "bundled" | "remote" | "placeholder", "fileName": String?, "url": String? }`.
 enum ARModelSourceDTO: Codable, Sendable, Equatable {
     case bundled(fileName: String)
@@ -81,15 +81,11 @@ enum ARModelSourceDTO: Codable, Sendable, Equatable {
         case .bundled(let fileName):
             try container.encode(ARModelKind.bundled, forKey: .type)
             try container.encode(fileName, forKey: .fileName)
-            try container.encodeNil(forKey: .url)
         case .remote(let url):
             try container.encode(ARModelKind.remote, forKey: .type)
-            try container.encodeNil(forKey: .fileName)
             try container.encode(url, forKey: .url)
         case .placeholder:
             try container.encode(ARModelKind.placeholder, forKey: .type)
-            try container.encodeNil(forKey: .fileName)
-            try container.encodeNil(forKey: .url)
         }
     }
 }

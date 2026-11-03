@@ -95,16 +95,34 @@ final class InMemoryPostRepository: PostRepositoryProtocol {
     self.store = store
   }
 
+  /// Mimics the server: prefix search over title / hashtags / text, `trending` = most liked first.
   func list(_ filter: PostFilter, cursor: String?, limit: Int) async throws -> Page<Post> {
+    let terms = (filter.query ?? "")
+      .lowercased()
+      .components(separatedBy: CharacterSet.alphanumerics.inverted)
+      .filter { !$0.isEmpty }
     let posts = store.posts
       .filter { post in
         (filter.category == nil || post.category == filter.category) &&
         (filter.placeId == nil || post.placeId == filter.placeId) &&
-        (filter.authorId == nil || post.author.id == filter.authorId)
+        (filter.authorId == nil || post.author.id == filter.authorId) &&
+        Self.matches(post, terms: terms)
       }
-      .sorted { ($0.createdAt, $0.id) > ($1.createdAt, $1.id) }
       .map(store.view(of:))
+      .sorted { lhs, rhs in
+        if filter.sort == .trending, lhs.likesCount != rhs.likesCount { return lhs.likesCount > rhs.likesCount }
+        return (lhs.createdAt, lhs.id) > (rhs.createdAt, rhs.id)
+      }
     return InMemoryStore.paginate(posts, cursor: cursor, limit: limit)
+  }
+
+  private static func matches(_ post: Post, terms: [String]) -> Bool {
+    guard !terms.isEmpty else { return true }
+    let words = ([post.title ?? "", post.text] + post.hashtags)
+      .joined(separator: " ")
+      .lowercased()
+      .components(separatedBy: CharacterSet.alphanumerics.inverted)
+    return terms.allSatisfy { term in words.contains { $0.hasPrefix(term) } }
   }
 
   func get(id: String) async throws -> Post {

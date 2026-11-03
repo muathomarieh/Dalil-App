@@ -25,39 +25,56 @@ final class AuthViewModel {
   var selectedUserType: UserType?
   var selectedTab: AuthTab = .login
 
+  /// `false` when this build has no Google client id; the button is shown disabled.
+  var isGoogleSignInAvailable: Bool { googleSignIn.isAvailable }
+
   // MARK: - Dependencies
   private let authService: AuthServiceProtocol
+  private let googleSignIn: GoogleSignInProviding
 
   // MARK: - Initialization
   /// Session state itself is observed by `AppViewModel`; this ViewModel only drives the sign-in form.
-  init(authService: AuthServiceProtocol, selectedUserType: UserType? = nil) {
+  init(authService: AuthServiceProtocol, googleSignIn: GoogleSignInProviding = UnavailableGoogleSignIn(), selectedUserType: UserType? = nil) {
     self.authService = authService
+    self.googleSignIn = googleSignIn
     self.selectedUserType = selectedUserType
   }
 
   // MARK: - Google Sign In
-  /// TODO: - Phase 3: present the Google Sign-In sheet, then call `signInWithGoogle(idToken:)`.
+  /// Presents Google's sheet, then exchanges the ID token with our server. Cancelling is silent.
   func signInWithGoogle() async {
-    errorMessage = "Google sign-in is coming soon."
+    guard googleSignIn.isAvailable else {
+      errorMessage = GoogleSignInError.notConfigured.errorDescription
+      return
+    }
+    errorMessage = nil
+    do {
+      let idToken = try await googleSignIn.signIn()
+      await signInWithGoogle(idToken: idToken)
+    } catch GoogleSignInError.cancelled {
+      return
+    } catch {
+      errorMessage = error.localizedDescription
+    }
   }
 
   func signInWithGoogle(idToken: String) async {
-    await authenticate {
-      try await $0.signInWithGoogle(idToken: idToken, userType: self.selectedUserType)
+    await authenticate { [selectedUserType] in
+      try await $0.signInWithGoogle(idToken: idToken, userType: selectedUserType)
     }
   }
 
   // MARK: - Apple Sign In
-  /// TODO: - Phase 3: run `ASAuthorizationController`, then call `signInWithApple(identityToken:displayName:)`.
-  func signInWithApple() async {
-    errorMessage = "Sign in with Apple is coming soon."
+  /// Called with the credential from `SignInWithAppleButton`. Apple sends the name only on the first sign-in.
+  func signInWithApple(identityToken: String, displayName: String?) async {
+    await authenticate { [selectedUserType] in
+      try await $0.signInWithApple(identityToken: identityToken, displayName: displayName, userType: selectedUserType)
+    }
   }
 
-  /// Called with the credential from `ASAuthorizationAppleIDCredential` (UI flow lands in Phase 3).
-  func signInWithApple(identityToken: String, displayName: String?) async {
-    await authenticate {
-      try await $0.signInWithApple(identityToken: identityToken, displayName: displayName, userType: self.selectedUserType)
-    }
+  /// The Apple sheet failed (not cancelled).
+  func appleSignInFailed(_ message: String) {
+    errorMessage = message
   }
 
   // MARK: - Email/Password Sign In/Up
