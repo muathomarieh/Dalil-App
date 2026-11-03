@@ -1,50 +1,61 @@
 //
 //  CardBackView.swift
-//  CPGAA
+//  Dalil
 //
 //  Created by Muath Omarieh on 09/01/2026.
 //
 
 import SwiftUI
 
+/// Back of a community card: the full story and where it happened.
 struct CardBackView: View {
-  
+
   // MARK: - Properties
-  let post: TravelPost
-  
+  let post: Post
+  let onVisit: (() -> Void)?
+
   // MARK: - Body
   var body: some View {
-    
-    VStack(alignment: .leading, spacing: 12) {
-      HStack {
-        Image(systemName: "info.circle.fill")
-          .foregroundColor(.orange)
-        Text("Trip Details")
-          .font(.headline)
-          .foregroundColor(.gray)
-        Spacer()
-      }
-      
+    VStack(alignment: .leading, spacing: Spacing.sm) {
+      Label("Trip Details", systemImage: "info.circle.fill")
+        .font(.headline)
+        .foregroundStyle(Color.accentBrand)
+        .accessibilityAddTraits(.isHeader)
+
       Divider()
-      
-      Text(post.backDescription)
+
+      Text(post.text)
         .font(.body)
-        .foregroundColor(Color.black.opacity(0.8))
-        .multilineTextAlignment(.leading)
-      
-      Spacer()
-      
-      HStack {
-        Spacer()
-        Text("Tap to flip back")
-          .font(.caption)
-          .italic()
-          .foregroundColor(.gray.opacity(0.5))
-        Spacer()
+        .foregroundStyle(.primary)
+        .fixedSize(horizontal: false, vertical: true)
+
+      PostMetaRow(post: post)
+
+      if let onVisit, let placeName = post.placeName {
+        Button(action: onVisit) {
+          Label("Open \(placeName)", systemImage: "map")
+            .font(.subheadline.weight(.semibold))
+            .frame(minHeight: Layout.minTapTarget)
+        }
+        .tint(Color.accentBrand)
       }
+
+      Spacer(minLength: 0)
+
+      Text("Tap to flip back")
+        .font(.caption)
+        .italic()
+        .foregroundStyle(.tertiary)
+        .frame(maxWidth: .infinity)
+        .accessibilityHidden(true)
     }
-    .padding(20)
-    .frame(minHeight: 250)
-    
+    .padding(Spacing.lg)
+    .frame(minHeight: 220, alignment: .top)
   }
+}
+
+// MARK: - Previews
+#Preview {
+  CardBackView(post: SampleData.posts[0], onVisit: {})
+    .padding()
 }

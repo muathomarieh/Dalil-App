@@ -1,6 +1,6 @@
 //
 //  AnimatedBottomBar.swift
-//  CPGAA
+//  Dalil
 //
 //  Created by Muath Omarieh on 11/01/2026.
 //
@@ -11,13 +11,11 @@ struct AnimatedBottomBarAdvanced<LeadingAction: View, TrailingAction: View, Main
   
   // MARK: - Properties
   var hint: String
-  var tint: Color = .green
   @Binding var text: String
   @FocusState.Binding var isFocused: Bool
   @ViewBuilder var leadingAction: () -> LeadingAction
   @ViewBuilder var trailingAction: () -> TrailingAction
   @ViewBuilder var mainAction: () -> MainAction
-  @Namespace var animationNamespace
   
   // MARK: - Body
   var body: some View {
@@ -99,5 +97,4 @@ struct AnimatedBottomBarAdvanced<LeadingAction: View, TrailingAction: View, Main
 // MARK: - Previews
 #Preview {
   AITextField(text: .constant(""))
-    .background(.blue)
 }

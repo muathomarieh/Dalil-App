@@ -1,23 +1,26 @@
 //
 //  InfoCardsRow.swift
-//  CPGAA
+//  Dalil
 //
 //  Created by Muath Omarieh on 03/02/2026.
 //
 
 import SwiftUI
 
-
 struct InfoCardsRow: View {
-  
-  // TODO: - Add Real Data
-  /// Mock Data
-  var infoCards: [InfoCardModel] = [
-    InfoCardModel(icon: "clock.fill", title: "Time", description: "4-6 hrs"),
-    InfoCardModel(icon: "ticket.fill", title: "Cost", description: "50 JOD"),
-    InfoCardModel(icon: "wheelchair", title: "Access", description: "Yes"),
-    InfoCardModel(icon: "sun.min", title: "Open", description: "8AM-6PM"),
-  ]
+
+  // MARK: - Properties
+  let place: Place
+
+  // MARK: - Private Properties
+  private var infoCards: [InfoCardModel] {
+    [
+      InfoCardModel(id: "cost", icon: "ticket.fill", title: "Cost", description: place.priceText),
+      InfoCardModel(id: "access", icon: "figure.roll", title: "Access", description: place.accessibility ? "Yes" : "Limited"),
+      InfoCardModel(id: "open", icon: "clock.fill", title: "Today", description: place.todaysHours)
+    ]
+  }
+
   // MARK: - Body
   var body: some View {
     HStack(spacing: 10) {
@@ -29,26 +32,36 @@ struct InfoCardsRow: View {
 }
 
 struct InfoCard: View {
-  
+
+  // MARK: - Properties
   let infoCard: InfoCardModel
-  
+
   // MARK: - Body
   var body: some View {
     VStack(spacing: 6) {
       Image(systemName: infoCard.icon)
-        .foregroundStyle(.orangePrime)
-        .font(.system(size: 18))
+        .font(.title3)
+        .foregroundStyle(Color.accentBrand)
+        .accessibilityHidden(true)
       Text(infoCard.title)
+        .font(.caption.weight(.semibold))
         .foregroundStyle(.secondary)
-        .font(.caption)
-        .fontWeight(.semibold)
       Text(infoCard.description)
+        .font(.caption.bold())
         .foregroundStyle(.primary)
-        .font(.caption)
-        .fontWeight(.bold)
+        .multilineTextAlignment(.center)
+        .minimumScaleFactor(0.8)
     }
-    .frame(maxWidth: .infinity)
-    .frame(height: 82)
-    .glassMorphism(cornerRadius: 10, shadowRadius: 1)
+    .padding(.vertical, Spacing.sm)
+    .padding(.horizontal, Spacing.xxs)
+    .frame(maxWidth: .infinity, minHeight: 82)
+    .glassMorphism(cornerRadius: Radius.sm)
+    .accessibilityElement(children: .combine)
   }
+}
+
+// MARK: - Previews
+#Preview {
+  InfoCardsRow(place: SampleData.places[0])
+    .padding()
 }

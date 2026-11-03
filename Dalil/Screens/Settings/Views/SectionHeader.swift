@@ -8,18 +8,15 @@
 import SwiftUI
 
 struct SectionHeader: View {
-  
+
   // MARK: - Properties
   let title: String
-  let color: Color
-  
+
   // MARK: - Body
   var body: some View {
     Text(title)
-      .font(.system(size: 12, weight: .bold))
-      .foregroundColor(color)
-      .tracking(1.5)
-      .padding(.leading, 8)
+      .overlineStyle()
+      .padding(.leading, Spacing.xs)
+      .accessibilityAddTraits(.isHeader)
   }
-  
 }

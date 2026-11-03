@@ -6,87 +6,60 @@
 //
 
 import Foundation
-import SwiftUI
 
 @MainActor
 @Observable
 final class HomeViewModel {
-  
+
   // MARK: - Properties
-  var places: [Place] = []
-  var trendingPosts: [Post] = []
+  private(set) var places: [Place] = []
   var selectedCategory: PlaceCategory = .historical {
     didSet {
-      Task {
-        await loadData()
-      }
+      guard selectedCategory != oldValue else { return }
+      loadTask?.cancel()
+      loadTask = Task { await loadData() }
     }
   }
-  
+
   var searchQuery = ""
-  var isLoading = false
-  var errorMessage: String?
-  
+  private(set) var isLoading = false
+  private(set) var errorMessage: String?
+
+  /// Loaded places matching `searchQuery` by name, subtitle, city or description.
+  var filteredPlaces: [Place] {
+    let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !query.isEmpty else { return places }
+    return places.filter { place in
+      [place.name, place.subtitle, place.location.city, place.description]
+        .contains { $0.localizedCaseInsensitiveContains(query) }
+    }
+  }
+
   // MARK: - Dependencies
   private let placeService: PlaceServiceProtocol
+  /// Kept for the trending-posts rail (Phase 3).
   private let postService: PostServiceProtocol
-  
+
+  // MARK: - Private Properties
+  private var loadTask: Task<Void, Never>?
+
   // MARK: - Initialization
   init(placeService: PlaceServiceProtocol,
        postService: PostServiceProtocol) {
     self.placeService = placeService
     self.postService = postService
   }
-  
+
   // MARK: - Load Data
   func loadData() async {
     isLoading = true
     errorMessage = nil
-    
-    await loadPlaces()
-    ///await loadTrendingPosts()
-    
-    isLoading = false
-  }
-  
-  func loadPlaces() async {
     do {
       places = try await placeService.getPlaces(category: selectedCategory, query: nil, cursor: nil).items
+    } catch is CancellationError {
     } catch {
       errorMessage = error.localizedDescription
     }
+    isLoading = false
   }
-  
-  var filteredPlaces: [Place] {
-    guard !searchQuery.isEmpty else { return places }
-    return places.filter { place in
-      place.name.localizedCaseInsensitiveContains(searchQuery) ||
-      place.description.localizedCaseInsensitiveContains(searchQuery)
-    }
-  }
-  
-  //    func loadTrendingPosts() async {
-  //        do {
-  //            let allPosts = try await postService.getAllPosts()
-  //            // Get top 10 posts by likes
-  //            trendingPosts = Array(allPosts.sorted { $0.likesCount > $1.likesCount }.prefix(10))
-  //        } catch {
-  //            errorMessage = error.localizedDescription
-  //        }
-  //    }
-  //
-  // MARK: - Actions
-  
-  //  func selectCategory(_ category: PlaceCategory?) {
-  //    selectedCategory = category
-  //    Task {
-  //      await loadPlaces()
-  //    }
-  //  }
-  //
-  //  func search() {
-  //    Task {
-  //      await loadPlaces()
-  //    }
-  //  }
 }

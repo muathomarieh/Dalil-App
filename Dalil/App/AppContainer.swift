@@ -114,6 +114,26 @@ final class AppContainer {
     HomeViewModel(placeService: placeService, postService: postService)
   }
 
+  func makeDetailsViewModel(placeId: String) -> DetailsViewModel {
+    DetailsViewModel(placeId: placeId, placeService: placeService)
+  }
+
+  func makeCommunityViewModel() -> CommunityViewModel {
+    CommunityViewModel(postService: postService)
+  }
+
+  func makeAddPostViewModel() -> AddPostViewModel {
+    AddPostViewModel(postService: postService)
+  }
+
+  func makeProfileViewModel() -> ProfileViewModel {
+    ProfileViewModel(achievementService: achievementService)
+  }
+
+  func makeAIChatViewModel() -> AIChatViewModel {
+    AIChatViewModel()
+  }
+
   func makeARExperienceViewModel(placeId: String) -> ARExperienceViewModel {
     ARExperienceViewModel(
       placeId: placeId,

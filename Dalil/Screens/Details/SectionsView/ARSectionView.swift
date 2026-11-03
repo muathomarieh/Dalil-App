@@ -1,6 +1,6 @@
 //
 //  ARSectionView.swift
-//  CPGAA
+//  Dalil
 //
 //  Created by Muath Omarieh on 03/02/2026.
 //
@@ -8,40 +8,42 @@
 import SwiftUI
 
 struct ARSectionView: View {
-  
-    // MARK: - Properties
-    var onStart: () -> Void = {}
-  
-    // MARK: - Body
-    var body: some View {
-      VStack(alignment: .leading, spacing: 30) {
-        
-        Text("Step Back in Time")
-          .font(.title2)
-          .fontWeight(.bold)
-          .foregroundStyle(.primary)
-        Text("Experience the Nabataean empire in its glory days. Explore the ruins, learn about their history, and discover the secrets of the past.")
-          .foregroundStyle(.secondary)
-        
-        Spacer()
-          
-        Button(action: onStart) {
-          HStack {
-            Image(.augmentedReality)
-              .resizable()
-              .renderingMode(.template)
-              .frame(width: 24, height: 24)
 
-            Text("Start AR Experience")
-          }
+  // MARK: - Properties
+  var onStart: () -> Void = {}
+
+  // MARK: - Body
+  var body: some View {
+    VStack(alignment: .leading, spacing: Spacing.xl) {
+      Text("Step Back in Time")
+        .font(.sectionTitle)
+        .foregroundStyle(.primary)
+        .accessibilityAddTraits(.isHeader)
+
+      Text("Place a 3D model of the monument around you, walk around it and see it from every angle.")
+        .foregroundStyle(.secondary)
+
+      Spacer()
+
+      Button(action: onStart) {
+        HStack {
+          Image(.augmentedReality)
+            .resizable()
+            .renderingMode(.template)
+            .frame(width: 24, height: 24)
+            .accessibilityHidden(true)
+
+          Text("Start AR Experience")
         }
-        .buttonStyle(RoundedGradientButtonStyle())
-
       }
-      .padding(.top, 30)
+      .buttonStyle(RoundedGradientButtonStyle())
     }
+    .padding(.vertical, Spacing.xl)
+  }
 }
 
+// MARK: - Previews
 #Preview {
-    ARSectionView()
+  ARSectionView()
+    .padding()
 }

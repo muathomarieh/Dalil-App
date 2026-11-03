@@ -8,34 +8,24 @@
 import SwiftUI
 
 struct ToggleRow: View {
-  
+
   // MARK: - Properties
   let icon: String
   let title: String
   @Binding var isOn: Bool
-  let accent: Color = .orangePrime
-  
+
   // MARK: - Body
   var body: some View {
-    
-    HStack(spacing: 15) {
-      ZStack {
-        Circle().fill(.mediumSlate).frame(width: 38, height: 38)
-        Image(systemName: icon).foregroundColor(accent)
+    Toggle(isOn: $isOn) {
+      HStack(spacing: Spacing.md) {
+        SettingIcon(systemName: icon)
+        Text(title)
+          .font(.body.weight(.medium))
+          .foregroundStyle(.primary)
       }
-      
-      Text(title)
-        .font(.system(size: 17, weight: .medium))
-        .foregroundColor(.primary)
-      
-      Spacer()
-      
-      Toggle("", isOn: $isOn)
-        .toggleStyle(SwitchToggleStyle(tint: accent))
-        .labelsHidden()
     }
-    .padding(.vertical, 14)
-    .padding(.horizontal, 16)
-    
+    .tint(Color.accentBrand)
+    .padding(.vertical, Spacing.sm)
+    .padding(.horizontal, Spacing.md)
   }
 }

@@ -1,6 +1,6 @@
 //
 //  CityCard.swift
-//  CPGAA
+//  Dalil
 //
 //  Created by Muath Omarieh on 05/02/2026.
 //
@@ -8,89 +8,78 @@
 import SwiftUI
 
 struct CityCard: View {
-  
+
   // MARK: - Properties
   let place: Place
-  
+
   // MARK: - Body
   var body: some View {
-    
-    ZStack(alignment: .bottomLeading) {
-      /// City Image
-      // TODO: - Fix image loading
-      Image(place.images.first!)
-        .resizable()
-        .clipped()
-      
-      /// Gradient Overlay
-      LinearGradient(
-        colors: [.clear, .black.opacity(0.8)],
-        startPoint: .center,
-        endPoint: .bottom
-      )
-      
-      /// City Info
-      HStack(alignment: .bottom) {
-        VStack(alignment: .leading, spacing: 8) {
-          Text(place.name)
-            .font(.title2)
-            .fontWeight(.bold)
-            .foregroundColor(.white)
-          
-          Text(place.subtitle)
-            .font(.subheadline)
-            .foregroundColor(.white.opacity(0.9))
-        }
-        
-        Spacer()
-        
-        VStack {
-          RatingView(rating: place.rating)
-          Spacer()
-          Image(.rightArrow)
-            .resizable()
-            .renderingMode(.template)
-            .foregroundStyle(.white)
-            .frame(width: 14, height: 14)
-            .padding()
-            .background(
-              Circle()
-                .fill(.orangePrime)
-                .shadow(radius: 4, x: 0, y: 4)
-            )
-        }
-        
+    HStack(alignment: .bottom) {
+      VStack(alignment: .leading, spacing: Spacing.xxs) {
+        Text(place.name)
+          .font(.title2.bold())
+        Text(place.subtitle)
+          .font(.subheadline)
+          .opacity(0.9)
       }
-      .padding(16)
+      .foregroundStyle(.white)
+      .multilineTextAlignment(.leading)
+
+      Spacer(minLength: Spacing.sm)
+
+      Image(systemName: "chevron.right")
+        .font(.headline)
+        .foregroundStyle(.white)
+        .frame(width: Layout.minTapTarget, height: Layout.minTapTarget)
+        .background(Circle().fill(Color.accentBrand).shadow(radius: 4, x: 0, y: 4))
     }
-    .frame(height: 200)
-    .clipShape(RoundedRectangle(cornerRadius: 20))
+    .padding(Spacing.md)
+    .frame(maxWidth: .infinity, minHeight: 200, alignment: .bottomLeading)
+    .background {
+      PlaceImage(source: place.images.first)
+        .overlay {
+          LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .center, endPoint: .bottom)
+        }
+    }
+    .overlay(alignment: .topTrailing) {
+      RatingView(rating: place.rating)
+        .padding(Spacing.md)
+    }
+    .clipShape(RoundedRectangle(cornerRadius: Radius.lg))
     .shadow(color: .black.opacity(0.2), radius: 10, y: 5)
-    
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("\(place.name), \(place.subtitle)")
+    .accessibilityValue("Rated \(place.rating.formatted(.number.precision(.fractionLength(1)))) out of 5")
+    .accessibilityAddTraits(.isButton)
   }
 }
 
 struct RatingView: View {
-  
+
   // MARK: - Properties
   let rating: Double
-  
+
   // MARK: - Body
   var body: some View {
-    
-    HStack(spacing: 4) {
-      Image(systemName: "star.fill")
-        .foregroundColor(.yellow)
-        .font(.caption)
-      
-      Text(String(format: "%.1f", rating))
-        .foregroundColor(.primary)
-        .font(.caption)
+    Label {
+      Text(rating, format: .number.precision(.fractionLength(1)))
         .fontWeight(.semibold)
+        .foregroundStyle(.primary)
+    } icon: {
+      Image(systemName: "star.fill")
+        .foregroundStyle(.yellow)
     }
-    .padding(.horizontal, 8)
-    .padding(.vertical, 4)
-    .glassMorphism()
-    
+    .labelStyle(.titleAndIcon)
+    .font(.caption)
+    .padding(.horizontal, Spacing.xs)
+    .padding(.vertical, Spacing.xxs)
+    .glassMorphism(cornerRadius: Radius.sm)
+    .accessibilityLabel("Rated \(rating.formatted(.number.precision(.fractionLength(1)))) out of 5")
   }
+}
+
+// MARK: - Previews
+#Preview {
+  CityCard(place: SampleData.places[0])
+    .padding()
 }
