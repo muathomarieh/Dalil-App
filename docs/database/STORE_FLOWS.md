@@ -103,7 +103,7 @@ Each seller's slice (`order_fulfillments.status`):
 stateDiagram-v2
     [*] --> pendingPayment: checkout
     pendingPayment --> paid: payment succeeded
-    pendingPayment --> cancelled: payment failed / expired / buyer deleted
+    pendingPayment --> cancelled: payment failed / expired / buyer or seller deleted
     paid --> shipped: seller
     paid --> delivered: seller
     paid --> cancelled: seller or seller account deleted (refund required)
@@ -216,7 +216,7 @@ sequenceDiagram
     end
     EF->>Auth: admin.deleteUser(uid)
     Auth->>DB: delete from auth.users
-    Note over DB: cascade to profiles fires BEFORE DELETE trigger:<br/>cancel own pendingPayment orders (stock back),<br/>cancel own paid seller slices (refund required, mock settled),<br/>redact order addresses to city + country
+    Note over DB: cascade to profiles fires BEFORE DELETE trigger:<br/>cancel own pendingPayment orders (stock back),<br/>cancel other buyers' unpaid orders with a slice of this seller,<br/>cancel own paid seller slices (refund required, mock settled),<br/>redact order addresses to city + country
     Note over DB: then FK actions: settings, posts, likes, achievements,<br/>cart, seller profile, products, entitlements deleted,<br/>orders and slices kept with buyer_id / seller_id null
     EF->>ST: second sweep of uid/ (best effort)
     EF-->>App: 204

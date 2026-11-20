@@ -2,7 +2,8 @@
 -- The app uploads directly with supabase-js / supabase-swift to `<bucket>/<auth.uid()>/<file>`
 -- and stores the object PATH (not a URL) in profiles.avatar_path / posts.image_paths.
 -- Buckets are public-read (images are shown to anonymous users), max 10 MB, jpeg/png/heic.
--- `product-images` belongs to the Store migrations.
+-- `product-images` is created by 20261120002020_product_images_bucket.sql. The policies below
+-- were merged into one per action by 20261120003010_review_storage_policy_consolidation.sql.
 
 begin;
 

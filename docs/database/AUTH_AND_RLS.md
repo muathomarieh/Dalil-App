@@ -151,10 +151,19 @@ Summary (full list in [FUNCTIONS.md](FUNCTIONS.md)):
 |---|---|
 | anon + authenticated | `search_places`, `list_posts`, `store_config`, computed fields `product_count`, `is_owned` |
 | authenticated only | `like_post`, `unlike_post`, `set_user_type`, `checkout`, `my_order`, `seller_orders`, `seller_update_order`, `seller_stats`, `refund_pending_minor` |
-| service_role only | `delete_my_account`, `store_record_payment_reference`, `store_mark_order_paid`, `store_cancel_unpaid_order`, `store_apply_payment_event`, `store_pending_refunds`, `store_mark_slice_refunded`, `store_grant_apple_entitlement`, `store_apply_app_store_notification`, `store_expire_pending_orders` |
+| service_role only | `store_record_payment_reference`, `store_mark_order_paid`, `store_cancel_unpaid_order`, `store_apply_payment_event`, `store_pending_refunds`, `store_mark_slice_refunded`, `store_grant_apple_entitlement`, `store_apply_app_store_notification`, `store_expire_pending_orders` |
 
 `service_role` also keeps the Supabase default `execute` on the "authenticated" functions; they check
-`auth.uid()` and refuse without a user.
+`auth.uid()` and refuse without a user. `public.delete_my_account()` no longer exists (dropped in
+`20261120003000`); account deletion is the `delete-account` Edge Function.
+
+Postgres grants `EXECUTE` to `PUBLIC` on every new function, and a per-schema
+`alter default privileges ... revoke` cannot undo that, so every function revokes it explicitly.
+`core_rls_test.sql` asserts that no `public` / `private` function is executable by `PUBLIC` and that
+`anon` can execute only this allowlist: `search_places`, `list_posts`, `store_config`, `product_count`,
+`is_owned`, and the private helpers policies / generated columns / validation triggers evaluate as the
+caller (`array_text`, `search_terms`, `prefix_tsquery`, `search_phrase`, `current_user_role`,
+`is_admin`, `post_likes_in_window`, `raise_api`).
 
 ## RLS policies
 
@@ -401,66 +410,39 @@ Writes that look missing are deliberate: orders, payments, stock, XP, likes coun
 
 ## Storage
 
-Bucket policies on `storage.objects`. `storage.foldername(name)[1]` is the first folder of the path,
-which must be the caller's id.
+Bucket policies on `storage.objects`: **one permissive policy per action** (migration
+`20261120003010` merged the eleven per-bucket policies of `20261120000600` / `20261120002020`, which made
+Postgres evaluate two or three policies per request). `storage.foldername(name)[1]` is the first folder of
+the path, which must be the caller's id.
 
 ```sql
--- avatars and post-images: owner-only, by folder
-create policy "user images: owner can read" on storage.objects
+create policy "dalil buckets: select own" on storage.objects
   for select to authenticated
-  using (bucket_id in ('avatars', 'post-images')
-         and (storage.foldername(name))[1] = (select auth.uid())::text);
-create policy "user images: owner can upload" on storage.objects
-  for insert to authenticated
-  with check (bucket_id in ('avatars', 'post-images')
-              and (storage.foldername(name))[1] = (select auth.uid())::text);
-create policy "user images: owner can update" on storage.objects
-  for update to authenticated
-  using (bucket_id in ('avatars', 'post-images')
-         and (storage.foldername(name))[1] = (select auth.uid())::text)
-  with check (bucket_id in ('avatars', 'post-images')
-              and (storage.foldername(name))[1] = (select auth.uid())::text);
-create policy "user images: owner can delete" on storage.objects
-  for delete to authenticated
-  using (bucket_id in ('avatars', 'post-images')
+  using (bucket_id in ('avatars', 'post-images', 'product-images')
          and (storage.foldername(name))[1] = (select auth.uid())::text);
 
--- place-images: admins only
-create policy "place images: admin can upload" on storage.objects
+create policy "dalil buckets: insert" on storage.objects
   for insert to authenticated
-  with check (bucket_id = 'place-images' and (select private.is_admin()));
-create policy "place images: admin can update" on storage.objects
-  for update to authenticated
-  using (bucket_id = 'place-images' and (select private.is_admin()))
-  with check (bucket_id = 'place-images' and (select private.is_admin()));
-create policy "place images: admin can delete" on storage.objects
-  for delete to authenticated
-  using (bucket_id = 'place-images' and (select private.is_admin()));
-```
+  with check (
+    ((storage.foldername(name))[1] = (select auth.uid())::text
+     and (bucket_id in ('avatars', 'post-images')
+          or (bucket_id = 'product-images' and (select private.current_user_role()) in ('business', 'admin'))))
+    or (bucket_id = 'place-images' and (select private.is_admin())));
 
-Bucket `product-images` (migration `20261120002020`):
-
-```sql
-create policy "product images: seller can read own" on storage.objects
-  for select to authenticated
-  using (bucket_id = 'product-images'
-         and (storage.foldername(name))[1] = (select auth.uid())::text);
-create policy "product images: seller can upload" on storage.objects
-  for insert to authenticated
-  with check (bucket_id = 'product-images'
-              and (storage.foldername(name))[1] = (select auth.uid())::text
-              and (select private.current_user_role()) in ('business', 'admin'));
-create policy "product images: seller can update" on storage.objects
+create policy "dalil buckets: update" on storage.objects
   for update to authenticated
-  using (bucket_id = 'product-images'
-         and (storage.foldername(name))[1] = (select auth.uid())::text)
-  with check (bucket_id = 'product-images'
-              and (storage.foldername(name))[1] = (select auth.uid())::text
-              and (select private.current_user_role()) in ('business', 'admin'));
-create policy "product images: seller can delete" on storage.objects
+  using (
+    (bucket_id in ('avatars', 'post-images', 'product-images')
+     and (storage.foldername(name))[1] = (select auth.uid())::text)
+    or (bucket_id = 'place-images' and (select private.is_admin())))
+  with check (/* same expression as the insert policy */);
+
+create policy "dalil buckets: delete" on storage.objects
   for delete to authenticated
-  using (bucket_id = 'product-images'
-         and (storage.foldername(name))[1] = (select auth.uid())::text);
+  using (
+    (bucket_id in ('avatars', 'post-images', 'product-images')
+     and (storage.foldername(name))[1] = (select auth.uid())::text)
+    or (bucket_id = 'place-images' and (select private.is_admin())));
 ```
 
 In plain words:

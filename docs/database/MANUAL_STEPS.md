@@ -105,10 +105,11 @@ supabase functions deploy checkout apple-entitlements delete-account \
 
 ## 8. pg_cron (unpaid-order expiry)
 
-- [ ] Dashboard → Integrations → **Cron**: enable.
-- [ ] Check the job the migration tried to create:
-      `select * from cron.job where jobname = 'dalil-expire-pending-orders';`
-- [ ] If missing (pg_cron was not enabled when the migration ran), create it:
+- [ ] Nothing to enable by hand: on Supabase, migration `20261120003030` runs
+      `create extension if not exists pg_cron with schema pg_catalog` and schedules the job, and fails
+      the push if that does not work.
+- [ ] Check the job exists: `select * from cron.job where jobname = 'dalil-expire-pending-orders';`
+- [ ] Only if it is missing (for example pg_cron was disabled later), create it:
 
 ```sql
 select cron.schedule('dalil-expire-pending-orders', '* * * * *',

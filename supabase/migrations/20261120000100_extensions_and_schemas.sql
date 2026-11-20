@@ -12,6 +12,9 @@ create schema if not exists private;
 revoke all on schema private from public;
 -- Policies and generated columns evaluate a few private helpers as the calling role, so the API
 -- roles need USAGE on the schema. EXECUTE is granted per function, never by default.
+-- Note: the statement below is a no-op. A per-schema ALTER DEFAULT PRIVILEGES can only add to the
+-- global defaults, never revoke the built-in EXECUTE-to-PUBLIC, so every function in this project
+-- revokes EXECUTE from public explicitly (core_rls_test checks the resulting privileges).
 grant usage on schema private to anon, authenticated, service_role;
 alter default privileges in schema private revoke execute on functions from public;
 

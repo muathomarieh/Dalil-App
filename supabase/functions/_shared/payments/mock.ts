@@ -6,7 +6,7 @@
 //                     X-Mock-Signature: hex HMAC-SHA256(PAYMENT_WEBHOOK_SECRET, raw body)
 //   refund         -> refunded at once (SQL settles mock refunds inline already)
 // Never enable it in production.
-import { ApiError, timingSafeEqual } from "../http.ts";
+import { ApiError, isUuid, timingSafeEqual } from "../http.ts";
 import type {
   OrderStatus, Payment, PaymentConfirmation, PaymentIntent, PaymentProvider, PaymentWebhookEvent,
   ProviderPayment, RefundOutcome, RefundRequest,
@@ -83,10 +83,7 @@ export class MockPaymentProvider implements PaymentProvider {
     const outcome: PaymentWebhookEvent["outcome"] = body.type === "payment.succeeded"
       ? "succeeded"
       : body.type === "payment.failed" ? "failed" : "ignored";
-    const orderId = typeof body.orderId === "string" &&
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.orderId)
-      ? body.orderId.toLowerCase()
-      : null;
+    const orderId = isUuid(body.orderId) ? body.orderId.toLowerCase() : null;
     return {
       id: body.id,
       type: body.type,

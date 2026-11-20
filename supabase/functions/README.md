@@ -20,9 +20,9 @@ header path carries no JWT).
 
 ### delete-account
 
-- `public.delete_my_account()` is no longer executable by `anon` / `authenticated` (migration
-  `20261120002010`): called directly it would delete the account but leave the user's files public.
-  Clients must call this function instead.
+- This is the only account-deletion path. The old `public.delete_my_account()` RPC (it deleted the
+  account but left the user's files public) was revoked from clients in `20261120002010` and dropped
+  in `20261120003000`.
 - Order of work: Storage first, so a Storage failure (500 `internal`) leaves the account intact and
   the call can be retried. If `deleteUser` fails (for example the Store trigger raises), the files are
   already gone but the account and its data stay; the error is logged.

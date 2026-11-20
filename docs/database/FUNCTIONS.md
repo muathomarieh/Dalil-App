@@ -188,12 +188,11 @@ service_role. Sets the type once while `user_type_chosen_at is null` and returns
 Definer because clients have no update grant on `user_type` / `role`. Errors: `42501` not signed in,
 `23514` value not Traveler / Business. SQL in [AUTH_AND_RLS.md](AUTH_AND_RLS.md#apple--google-first-sign-in-set_user_type).
 
-### delete_my_account (deprecated for clients)
+### delete_my_account (dropped)
 
-`public.delete_my_account() returns void`. **Definer**. Execute: **service_role only** (since migration
-`20261120002010`). Locks the caller's profile `for update` (serialises with checkout), then
-`delete from auth.users where id = auth.uid()`. It cannot remove Storage files, so clients use the
-`delete-account` Edge Function instead. Error: `42501` without `auth.uid()`.
+`public.delete_my_account()` existed until migration `20261120003000`, which dropped it: it could not
+remove Storage files, was revoked from clients in `20261120002010`, and needed `auth.uid()`, so the
+service role could not use it either. Account deletion is the `delete-account` Edge Function.
 
 ---
 
@@ -205,10 +204,10 @@ Definer because clients have no update grant on `user_type` / `role`. Errors: `4
 | `iso(timestamptz) returns text` | invoker, stable | owner | `YYYY-MM-DDTHH:MM:SSZ` in UTC, the API date format |
 | `payment_provider() returns text` | invoker, stable | owner | `store_settings.payment_provider` |
 | `normalize_address(jsonb) returns jsonb` | invoker, stable | owner | trims, validates lengths, upper-cases an ISO alpha-2 `country`, drops empty optionals; PT422 on any violation; null in → null out |
-| `slice_transition_allowed(from, to) returns boolean` | invoker, immutable | authenticated, service_role | allowed slice moves (see [STORE_FLOWS.md](STORE_FLOWS.md#order-state-machine)) |
-| `order_transition_allowed(from, to) returns boolean` | invoker, immutable | authenticated, service_role | allowed aggregate order moves |
+| `slice_transition_allowed(from, to) returns boolean` | invoker, immutable | service_role (owner) | allowed slice moves (see [STORE_FLOWS.md](STORE_FLOWS.md#order-state-machine)) |
+| `order_transition_allowed(from, to) returns boolean` | invoker, immutable | service_role (owner) | allowed aggregate order moves |
 | `order_item_json(order_items) returns jsonb` | invoker, stable | owner | API `OrderItem` |
-| `order_json(uuid) returns jsonb` | invoker, stable | owner | API `Order` (items, totals, address, `refundPendingMinor`, ISO dates) |
+| `order_json(uuid) returns jsonb` | invoker, stable | owner | API `Order` (items, totals, address, `refundPendingMinor` via `public.refund_pending_minor(o)`, ISO dates) |
 | `seller_order_json(uuid) returns jsonb` | invoker, stable | owner | API `SellerOrder` for one slice; `buyer` omitted once the buyer deleted their account |
 | `require_seller() returns uuid` | invoker, stable | owner | caller's seller profile id; PT401 not signed in, PT403 not `business`, PT404 no seller profile |
 
@@ -259,8 +258,12 @@ Owner only. One transaction:
 
 1. PT503 if the provider is `disabled`; PT422 for a key outside 1–100 chars; normalise the address.
 2. Replay: an order with the same `(buyer, key)` is returned as is.
-3. Lock the buyer's profile `for share` (vs account deletion; PT401 if gone), lock the cart rows,
-   re-check the key (a concurrent request may have committed).
+3. Lock the buyer's profile `for update` (PT401 if gone), lock the cart rows, re-check the key (a
+   concurrent request may have committed). `for update` (since `20261120003000`; it was `for share`)
+   blocks a concurrent cart insert: its foreign-key check takes `for key share` on the profile. Each
+   statement of the function takes a new snapshot, so with `for share` a line added from a second
+   device mid-checkout was copied into `order_items` without validation or stock reservation. It also
+   serialises with account deletion (deleting the profile locks the row).
 4. Lock every cart product `for update` in id order and validate: active, not digital, stock.
 5. PT422 empty cart, total > 9e18, more than one currency, physical items without an address.
 6. Shipping = currency fee × number of distinct sellers with physical lines.
@@ -360,7 +363,7 @@ money must be refunded by hand); `failed` → `cancel_unpaid_order`. Returns `{ 
 
 ### private.expire_pending_orders(p_limit integer default 100) returns integer
 
-Owner only (pg_cron runs it). Cancels `pendingPayment` orders older than `store_settings.order_payment_timeout`,
+Owner only (pg_cron runs it; job `dalil-expire-pending-orders`, scheduled by `20261120003030` on Supabase). Cancels `pendingPayment` orders older than `store_settings.order_payment_timeout`,
 restoring stock, up to `p_limit` per run:
 
 ```sql
@@ -421,7 +424,10 @@ raises PT422). Logs the transaction and stores the outcome. PT400 empty UUID.
 the `auth.users` cascade, in the same transaction:
 
 1. Each of the user's `pendingPayment` orders → `cancel_unpaid_order` (stock restored).
-2. If the user is a seller: each `paid` slice → `cancel_paid_slice` + `settle_inline_refund`.
+2. If the user is a seller: every other buyer's `pendingPayment` order with a slice of this seller →
+   `cancel_unpaid_order` (since `20261120003000`; before, the order stayed payable with a seller-less
+   slice that could never ship, be cancelled or refunded). Then each `paid` slice →
+   `cancel_paid_slice` + `settle_inline_refund`.
 3. Redact the address of the user's orders to `{fullName:"", phone:"", line1:"", city, country}`.
 
 Then the FK actions run: cart, seller profile (→ products), settings, posts, likes, achievements and
@@ -439,7 +445,7 @@ None of them has run on Supabase yet: they were only syntax-checked (no Deno loc
 
 | File | Contents |
 |---|---|
-| `_shared/http.ts` | `ApiError`; `fromPostgrest` maps `PTnnn` → status + hint, `42501` → 403, `23514` / `22P02` / `23503` → 422, `23505` → 409, anything else → 500; `serve`, `json`, `readJson` (400 on malformed JSON), `timingSafeEqual` |
+| `_shared/http.ts` | `ApiError`; `fromPostgrest` maps `PTnnn` → status + hint, `42501` → 403, `23514` / `22P02` / `23503` → 422, `23505` → 409, anything else → 500; `serve`, `json`, `readJson` (400 on malformed JSON), `isUuid` (shared by checkout, delete-account, mock), `timingSafeEqual` |
 | `_shared/supabase.ts` | `adminClient()` (service role key), `userClient(req)` (caller's JWT, RLS applies), `requireUser(req)` (validates the token with `auth.getUser`, 401 otherwise), `rpc()`, `storeConfig()` (calls `store_config`) |
 | `_shared/payments/provider.ts` | the `PaymentProvider` interface: `createPayment`, `payment`, `confirm`, `parseWebhook`, `refund` |
 | `_shared/payments/registry.ts` | picks the provider from `store_config().paymentProvider`; `mock` refused when `DALIL_ENV=production` or `PAYMENT_WEBHOOK_SECRET` < 32 bytes |

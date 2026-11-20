@@ -1,6 +1,7 @@
 -- Dalil Store: checkout (POST /me/orders, server CheckoutService.placeOrder), one transaction:
 --   1. replay: an order with the same (buyer, idempotency key) is returned as-is
---   2. lock the buyer's profile (FOR SHARE, vs account deletion) and cart rows, re-check the key, lock the products FOR UPDATE in id order
+--   2. lock the buyer's profile (FOR SHARE here; FOR UPDATE since 20261120003000, which also blocks
+--      concurrent cart inserts) and cart rows, re-check the key, lock the products FOR UPDATE in id order
 --   3. validate: active, not digital, stock, single currency, address when anything is physical
 --   4. snapshot prices, decrement stock (`update ... where stock >= qty`), insert order + items +
 --      one fulfillment per seller, clear the cart
@@ -45,7 +46,8 @@ begin
   end if;
 
   begin
-    -- Serialises with account deletion (public.delete_my_account locks this row FOR UPDATE).
+    -- Serialises with account deletion (deleting the profile row locks it). Replaced by FOR UPDATE
+    -- in 20261120003000: FOR SHARE does not stop a concurrent cart insert.
     perform 1 from public.profiles pr where pr.id = p_buyer_id for share;
     if not found then
       perform private.raise_api('unauthorized', 'Sign in to check out.');

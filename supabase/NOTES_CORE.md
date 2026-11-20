@@ -53,7 +53,7 @@ The Store (§7) lives in migrations `20261120001000+`.
 | `public.list_posts(p_category, p_place_id, p_author_id, p_q, p_sort, p_limit, p_cursor_created_at, p_cursor_id, p_cursor_score, p_window_end) returns table(...)` | invoker | anon, authenticated |
 | `public.like_post(p_post_id) / public.unlike_post(p_post_id) returns table(likes_count, liked_by_me)` | invoker | authenticated |
 | `public.set_user_type(p_user_type text) returns text` | definer | authenticated |
-| `public.delete_my_account() returns void` | definer | service_role only (since `20261120002010`; clients use the `delete-account` function) |
+| ~~`public.delete_my_account() returns void`~~ | | dropped in `20261120003000` (clients use the `delete-account` function) |
 
 Every function sets `search_path = ''` and uses fully-qualified names.
 

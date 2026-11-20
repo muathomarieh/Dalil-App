@@ -125,7 +125,9 @@ Indexes:
 | `places_popularity_idx (popularity desc, id desc)` | `GET /places/trending` (`order=popularity.desc,id.desc&limit=10`) |
 | `places_search_vector_idx` GIN `(search_vector)` | prefix full-text search |
 | `places_search_text_trgm_idx` GIN `(search_text gin_trgm_ops)` | infix `like '%…%'` search (Arabic) |
-| `places_lat_lng_idx (latitude, longitude)` | bounding-box filters (map) |
+
+`places_lat_lng_idx (latitude, longitude)` was dropped in `20261120003020`: no query filters by
+coordinates. Add a geo index together with the first map / nearby query.
 
 Triggers: `places_set_updated_at`. RLS: everyone reads; admins write. → [policies](AUTH_AND_RLS.md#places-and-ar_experiences)
 
@@ -332,7 +334,6 @@ Everything sold in the Store. Two worlds in one table, kept apart by check const
 | `popularity` | numeric | no | generated | `rating * review_count` **stored** |
 | `is_active` | boolean | no | `true` | `false` = soft-deleted listing |
 | `search_vector` | tsvector | no | generated | title (A), description (B), city (C), `simple` |
-| `search_text` | text | no | generated | `lower(title || ' ' || coalesce(city, ''))` |
 | `created_at`, `updated_at` | timestamptz | no | `now()` | |
 
 Table checks:
@@ -360,13 +361,15 @@ Indexes (the `where is_active` ones are partial: browse never shows inactive row
 | `products_currency_idx (currency)` | FK `currency` |
 | `products_active_newest_idx (created_at desc, id desc) where is_active` | browse, sort newest |
 | `products_active_price_idx (price_minor, id) where is_active` | browse, sort by price |
-| `products_active_rating_idx (rating desc, id desc) where is_active` | browse, sort by rating |
-| `products_active_popularity_idx (popularity desc, id desc) where is_active` | `/store/home` featured |
+| `products_active_popularity_idx (popularity desc, id desc) where is_active` | `/store/home` featured, browse sort `rating` (it orders by `popularity`) |
 | `products_kind_idx (kind, created_at desc, id desc) where is_active` | filter by kind |
 | `products_category_idx (category, created_at desc, id desc) where is_active` | filter by category |
-| `products_city_idx (lower(city)) where is_active` | an expression index: only used by a query that filters on `lower(city)` (PostgREST `city=eq.x` does not) |
+| `products_city_trgm_idx` GIN trigram `(city) where is_active` | city filter `city=ilike.<value>` (trigram GIN serves ILIKE) |
 | `products_search_idx` GIN `(search_vector)` | full-text (`search_vector=fts(simple).pet:*`) |
-| `products_search_trgm_idx` GIN trigram `(search_text)` | infix (`search_text=ilike.*…*`) |
+
+Dropped in `20261120003020` (no query used them): `products_city_idx (lower(city))` (ILIKE cannot use
+it), `products_active_rating_idx` (the rating sort orders by `popularity`), and the `search_text`
+column with its trigram index `products_search_trgm_idx` (no RPC or filter read them).
 
 Triggers: `products_validate` (before insert / update of the business columns: friendly 422 messages),
 `products_set_updated_at`. RLS: everyone reads (including inactive, so old carts / orders render);

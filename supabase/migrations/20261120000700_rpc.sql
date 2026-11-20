@@ -267,8 +267,8 @@ grant execute on function public.set_user_type(text) to authenticated, service_r
 -- achievements cascade. Store data must be settled by the Store's BEFORE DELETE trigger on
 -- public.profiles (it fires inside this same transaction). Storage objects are NOT removed here
 -- (Supabase blocks direct storage.objects deletes): use the delete-account Edge Function in
--- production, which removes the user's files via the Storage API and then calls this RPC or
--- auth.admin.deleteUser().
+-- production, which removes the user's files via the Storage API and then calls
+-- auth.admin.deleteUser(). Revoked from clients in 20261120002010, dropped in 20261120003000.
 -- ---------------------------------------------------------------------------------------------
 create or replace function public.delete_my_account()
 returns void

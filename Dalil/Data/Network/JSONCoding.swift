@@ -23,12 +23,6 @@ nonisolated enum JSONCoding {
     return decoder
   }
 
-  static func makeEncoder() -> JSONEncoder {
-    let encoder = JSONEncoder()
-    encoder.dateEncodingStrategy = .iso8601
-    return encoder
-  }
-
   /// Parses `2026-11-03T10:15:00Z` and `2026-11-03T10:15:00.123+03:00`.
   static func parseDate(_ string: String) -> Date? {
     if let date = try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(string) {

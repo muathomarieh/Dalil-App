@@ -18,6 +18,7 @@ source of truth; these docs explain it.
 | [INTEGRATION.md](INTEGRATION.md) | how the iOS app connects |
 | [TESTING.md](TESTING.md) | how the SQL tests work and how to run them |
 | [MANUAL_STEPS.md](MANUAL_STEPS.md) | everything you must do by hand to go live |
+| [REVIEW.md](REVIEW.md) | review of the migration: findings, fixes (migrations `2026112000300x`), what was left as is |
 
 ## Architecture
 
@@ -289,6 +290,9 @@ Things the SQL does not do (yet), so you are not surprised:
 - **No OCSP revocation check** of Apple certificates (the server had one).
 - **Production payment provider is `disabled`.** Checkout answers 503 until a real provider is added.
 - **Product search has no Arabic infix match.** Places and posts combine prefix full-text with a trigram
-  `like`; products only get the PostgREST `fts` prefix filter (the trigram index exists but no RPC uses it).
+  `like`; products only get the PostgREST `fts` prefix filter. The unused `products.search_text` column and
+  its trigram index were dropped (`20261120003020`); a `search_products` RPC would add them back.
+- **A payment that succeeds after its order was cancelled** (expired) is logged as a `WARNING` only; the
+  money must be refunded by hand (no automatic refund record for a never-paid order).
 - **Auth email links are not handled by the app** (no URL scheme / `auth.session(from:)` yet).
 - **Places content is not a migration.** Production needs its own content load ([MANUAL_STEPS.md](MANUAL_STEPS.md)).

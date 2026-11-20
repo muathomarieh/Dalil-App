@@ -10,6 +10,8 @@
 -- guarded block below do it). Locally pg_cron is usually not installed (it needs
 -- shared_preload_libraries), so the block only raises a notice. Manual / Edge alternative:
 -- `select public.store_expire_pending_orders();` with the service role.
+-- The guard below can fail silently as a non-superuser (it reads shared_preload_libraries);
+-- 20261120003030_review_pg_cron_schedule.sql schedules the job reliably on Supabase.
 
 begin;
 

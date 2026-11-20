@@ -91,7 +91,6 @@ select pg_temp.check((select count(*) = 0 from public.post_likes), 'anon sees no
 select pg_temp.expect_error('select * from public.user_achievements', '42501', 'anon cannot read user achievements');
 select pg_temp.expect_error($$insert into public.posts (text, category) values ('x', 'personal')$$, '42501', 'anon cannot post');
 select pg_temp.expect_error($$select public.like_post('b0000000-0000-4000-8000-000000000001')$$, '42501', 'anon cannot like');
-select pg_temp.expect_error($$select public.delete_my_account()$$, '42501', 'anon cannot call delete_my_account');
 select pg_temp.expect_error($$select public.list_posts(p_sort => 'hot')$$, '22023', 'unknown sort -> 400');
 select pg_temp.expect_error($$select public.list_posts(p_category => 'nope')$$, '22023', 'unknown category -> 400');
 select pg_temp.expect_error($$select public.search_places(p_category => 'nope')$$, '22023', 'unknown place category -> 400');
@@ -222,6 +221,12 @@ select pg_temp.expect_error($$insert into storage.objects (bucket_id, name)
                               values ('avatars', 'a0000000-0000-4000-8000-000000000002/evil.jpg')$$, '42501', 'cannot upload into another user folder');
 select pg_temp.expect_error($$insert into storage.objects (bucket_id, name)
                               values ('place-images', 'a0000000-0000-4000-8000-000000000001/x.jpg')$$, '42501', 'traveler cannot upload place images');
+select pg_temp.check((select count(*) = 1 from storage.objects where bucket_id = 'avatars'), 'owner lists own avatar');
+select pg_temp.expect_rows($$update storage.objects set metadata = '{}' where bucket_id = 'avatars'$$, 1, 'owner updates own object');
+select pg_temp.expect_error($$update storage.objects set name = 'a0000000-0000-4000-8000-000000000002/moved.jpg' where bucket_id = 'avatars'$$,
+  '42501', 'cannot move an object into another user folder');
+select pg_temp.expect_error($$insert into storage.objects (bucket_id, name)
+                              values ('unknown-bucket', 'a0000000-0000-4000-8000-000000000001/x.jpg')$$, '42501', 'no policy for other buckets');
 
 reset role;
 
@@ -305,12 +310,9 @@ select set_config('request.jwt.claims', '{"sub":"c0000000-0000-4000-8000-0000000
 set local role authenticated;
 insert into public.posts (text, category) values ('bye', 'personal');
 select public.like_post('b0000000-0000-4000-8000-000000000001');
--- DELETE /me goes through the delete-account Edge Function; the RPC is not client-callable.
-select pg_temp.expect_error($$select public.delete_my_account()$$, '42501', 'authenticated cannot call delete_my_account');
+-- DELETE /me goes through the delete-account Edge Function; the old RPC was dropped (20261120003000).
 reset role;
-select pg_temp.check(not has_function_privilege('authenticated', 'public.delete_my_account()', 'execute')
-                     and not has_function_privilege('anon', 'public.delete_my_account()', 'execute'),
-  'delete_my_account not executable by clients');
+select pg_temp.check(to_regprocedure('public.delete_my_account()') is null, 'delete_my_account RPC is gone');
 -- What the function's auth.admin.deleteUser does: GoTrue deletes the auth.users row.
 delete from auth.users where id = 'c0000000-0000-4000-8000-00000000000d';
 
@@ -345,6 +347,50 @@ select pg_temp.check(not exists (
     and p.prokind = 'f'
     and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')
 ), 'every public/private function sets search_path');
+
+-- Review checks (20261120003000-3030).
+-- No function in public / private is executable by PUBLIC; anon may execute only this allowlist.
+select pg_temp.check(not exists (
+  select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace,
+       aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+  where n.nspname in ('public', 'private') and a.grantee = 0 and a.privilege_type = 'EXECUTE'
+), 'no public/private function is executable by PUBLIC');
+select pg_temp.check((
+  select coalesce(array_agg(p.oid::regprocedure::text order by p.oid::regprocedure::text), '{}')
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute')
+) = array[
+  'is_owned(products)', 'list_posts(text,uuid,uuid,text,text,integer,timestamp with time zone,uuid,integer,timestamp with time zone)',
+  'private.array_text(text[])', 'private.current_user_role()', 'private.is_admin()',
+  'private.post_likes_in_window(uuid,timestamp with time zone,timestamp with time zone)',
+  'private.prefix_tsquery(text)', 'private.raise_api(text,text)', 'private.search_phrase(text)',
+  'private.search_terms(text)', 'product_count(seller_profiles)',
+  'search_places(text,text,integer,timestamp with time zone,uuid)', 'store_config()'
+]::text[], 'anon executes only the allowlisted functions');
+select pg_temp.check(not has_function_privilege('authenticated', 'private.slice_transition_allowed(text,text)', 'execute')
+                     and not has_function_privilege('authenticated', 'private.order_transition_allowed(text,text)', 'execute'),
+  'transition helpers are not executable by clients');
+-- At most one permissive policy per (table, role, command) in public and storage.
+select pg_temp.check(not exists (
+  select 1 from pg_policies, unnest(roles) r
+  where permissive = 'PERMISSIVE' and schemaname in ('public', 'storage')
+  group by schemaname, tablename, r, cmd having count(*) > 1
+), 'one permissive policy per table, role and command');
+-- No btree index is a leading prefix of another (unique constraints excepted).
+select pg_temp.check(not exists (
+  select 1 from pg_index a join pg_index b on a.indrelid = b.indrelid and a.indexrelid <> b.indexrelid
+  join pg_class ca on ca.oid = a.indexrelid join pg_class cb on cb.oid = b.indexrelid
+  join pg_namespace n on n.oid = ca.relnamespace
+  where n.nspname in ('public', 'private') and not a.indisunique
+    and ca.relam = (select oid from pg_am where amname = 'btree') and cb.relam = ca.relam
+    and a.indpred is null and b.indpred is null and a.indexprs is null and b.indexprs is null
+    and cardinality(a.indkey::int2[]) <= cardinality(b.indkey::int2[])
+    and (b.indkey::int2[])[0:cardinality(a.indkey::int2[]) - 1] = a.indkey::int2[]
+    and (b.indoption::int2[])[0:cardinality(a.indkey::int2[]) - 1] = a.indoption::int2[]
+), 'no redundant btree index');
+select pg_temp.check(to_regclass('public.products_city_idx') is null and to_regclass('public.products_city_trgm_idx') is not null
+                     and to_regclass('public.places_lat_lng_idx') is null and to_regclass('public.products_active_rating_idx') is null,
+  'unused indexes replaced / dropped');
 
 rollback;
 \o

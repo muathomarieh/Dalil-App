@@ -5,19 +5,18 @@
 //   2. calls auth.admin.deleteUser(uid). GoTrue deletes the auth.users row, which cascades to
 //      public.profiles; the Store's BEFORE DELETE trigger on profiles
 //      (private.store_before_profile_delete, migration 20261120001110) settles orders, refunds and
-//      redacts addresses in that same transaction, then the other cascades run. This is the same
-//      deletion public.delete_my_account() performs; that RPC is no longer client-callable
-//      (migration 20261120002010) because it cannot remove Storage files;
+//      redacts addresses in that same transaction, then the other cascades run. (The old
+//      public.delete_my_account() RPC could not remove Storage files; it was dropped in migration
+//      20261120003000, so this function is the only deletion path);
 //   3. sweeps Storage once more (best effort) for uploads that raced the deletion, since the
 //      caller's access token stays valid until it expires.
 // Errors use { error: true, code, reason }: 401 no / expired session, 500 Storage or Auth failure
 // (nothing is deleted from Auth if the file removal fails, so the call can simply be retried).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { ApiError, serve } from "../_shared/http.ts";
+import { ApiError, isUuid, serve } from "../_shared/http.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
 
 const PAGE_SIZE = 100;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Every object path under `<prefix>/` in `bucket`. Folders come back with `id === null`. */
 async function listObjects(bucket: string, prefix: string): Promise<string[]> {
@@ -73,7 +72,7 @@ async function removeUserObjects(uid: string): Promise<number> {
 serve(async (req) => {
   if (req.method !== "POST") throw ApiError.notFound("Not found.");
   const { id: uid } = await requireUser(req);
-  if (!UUID.test(uid)) throw ApiError.unauthorized("Your session has expired. Sign in again.");
+  if (!isUuid(uid)) throw ApiError.unauthorized("Your session has expired. Sign in again.");
 
   const removed = await removeUserObjects(uid);
 

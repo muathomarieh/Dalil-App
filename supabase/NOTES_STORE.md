@@ -83,7 +83,8 @@ Private (owner only unless noted): `checkout`, `checkout_result`, `lock_order`, 
 `normalize_address`, `iso`; triggers `validate_product`, `validate_cart_item`,
 `normalize_seller_profile`, `guard_order_update`, `guard_order_item_update`,
 `guard_fulfillment_update`, `store_before_profile_delete` (definer). Granted to API roles because
-triggers call them as the caller: `raise_api`, `slice_transition_allowed`, `order_transition_allowed`.
+triggers call them as the caller: `raise_api` (anon / authenticated / service_role). `slice_transition_allowed` /
+`order_transition_allowed` are service_role only since `20261120003000` (clients never write the order tables).
 
 Plain table access (no RPC): browse (`products`, `seller_profiles`, home sections via filters +
 `popularity` / `created_at` / `price_minor` sorts), cart CRUD, seller profile upsert

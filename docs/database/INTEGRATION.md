@@ -165,6 +165,6 @@ Bucket per kind: avatar → `avatars`, post → `post-images`, product → `prod
   land on `SITE_URL`.
 - `LiveSupabaseIntegrationTests` targets the seeded local stack but has not run yet (no Docker / CLI on the
   porting machine) and does not cover account deletion.
-- Order lines (`order_items`) come back in no guaranteed order from the plain select (`my_order` orders them).
+- Order lines (`order_items`) in the order list are ordered like `my_order` (`order_items.order=created_at,title,id`).
 - The temporary demo state (in-memory starts signed in; the sign-in cover in `RootScreen` is commented out)
   is unchanged.

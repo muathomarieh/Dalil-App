@@ -184,6 +184,27 @@ struct SupabaseRepositoryTests {
 
   // MARK: - Signed in
 
+  @Test func orderListOrdersTheEmbeddedLinesLikeMyOrder() async throws {
+    let backend = makeBackend { request in
+      switch request.url?.path() {
+      case "/auth/v1/token":
+        return .json(200, Self.sessionJSON)
+      case "/rest/v1/orders":
+        let query = self.query(request)
+        #expect(query["buyer_id"] == "eq.\(Fixtures.userId)")
+        #expect(query["order"] == "created_at.desc.nullslast,id.desc.nullslast")
+        #expect(query["order_items.order"] == "created_at.asc.nullslast,title.asc.nullslast,id.asc.nullslast")
+        return .json(200, "[]")
+      default:
+        Issue.record("Unexpected request \(request.url?.path() ?? "")")
+        return .json(404, "{}")
+      }
+    }
+    try await signIn(backend)
+    let page = try await SupabaseOrderRepository(client: backend.client, media: backend.media).list(cursor: nil, limit: 20)
+    #expect(page.items.isEmpty && page.nextCursor == nil)
+  }
+
   @Test func meCombinesProfileSettingsAndSessionEmail() async throws {
     let backend = makeBackend { request in
       switch request.url?.path() {

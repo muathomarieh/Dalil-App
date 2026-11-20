@@ -147,8 +147,9 @@ Depends on: 001020, 000200.
 - `private.expire_pending_orders`, `public.store_expire_pending_orders` (service role).
 - After `commit`: a guarded `do` block that, if pg_cron is available **and** preloaded, creates the
   extension and schedules `dalil-expire-pending-orders` every minute. Otherwise (and on any error) it only
-  raises a notice, so the migration never fails because of pg_cron. Check the job exists after deploying
-  ([MANUAL_STEPS.md](MANUAL_STEPS.md)).
+  raises a notice, so the migration never fails because of pg_cron. Known flaw: reading
+  `shared_preload_libraries` needs superuser / `pg_read_all_settings`, so as the `postgres` migration
+  role it can fail into the notice. `20261120003030` fixes the scheduling.
 
 Depends on: 001050.
 
@@ -181,10 +182,47 @@ Depends on: 000700.
   listing photos. Paths are `<uid>/<file>`, stored in `seller_profiles` / `products`.
 - Four policies on `storage.objects`: the owner reads / deletes under their own folder; insert and update
   additionally require app role `business` or `admin`.
-- Not mirrored in `config.toml` (the file lists only the three core buckets), so a local CLI stack gets the
-  bucket from this migration only.
+- Also declared in `config.toml` (`[storage.buckets.product-images]`, same limits) like the three core
+  buckets; the migration is what creates it on hosted projects.
 
 Depends on: 000200 (`current_user_role`), 000600 (same pattern).
+
+### 20261120003000_review_functions.sql
+
+Review fixes ([REVIEW.md](REVIEW.md)):
+
+- `private.checkout` locks the buyer's profile `for update` (was `for share`), so a concurrent cart
+  insert waits instead of entering the order unvalidated.
+- `private.store_before_profile_delete` also cancels other buyers' unpaid orders that contain a slice
+  of the deleted seller.
+- `private.order_json` reuses `public.refund_pending_minor(o)`.
+- Drops `public.delete_my_account()` (unreachable since 002010).
+- Revokes `slice_transition_allowed` / `order_transition_allowed` from `authenticated`.
+
+Depends on: 001060, 001110, 001040, 002010.
+
+### 20261120003010_review_storage_policy_consolidation.sql
+
+- Replaces the eleven per-bucket `storage.objects` policies with one permissive policy per action
+  (`dalil buckets: select own / insert / update / delete`). Same rules.
+
+Depends on: 000600, 002020.
+
+### 20261120003020_review_indexes.sql
+
+- Drops unused `products_city_idx` (replaced by trigram `products_city_trgm_idx`, which serves the app's
+  `city=ilike` filter), `products_active_rating_idx`, `places_lat_lng_idx`, and the unused
+  `products.search_text` column with `products_search_trgm_idx`.
+
+Depends on: 000300, 001020.
+
+### 20261120003030_review_pg_cron_schedule.sql
+
+- On Supabase (role `supabase_admin` exists): `create extension if not exists pg_cron with schema
+  pg_catalog` and `cron.schedule('dalil-expire-pending-orders', ...)` (updates the job if it exists);
+  errors abort the migration. Elsewhere: a notice only.
+
+Depends on: 001100.
 
 ## Seeds (not migrations)
 

@@ -10,7 +10,7 @@
 // while product rows are locked. If it fails the order stays pendingPayment and retrying with the
 // same idempotencyKey creates it (server CheckoutService.withPayment).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { ApiError, json, readJson, routeSegments, serve } from "../_shared/http.ts";
+import { ApiError, isUuid, json, readJson, routeSegments, serve } from "../_shared/http.ts";
 import { adminClient, requireUser, rpc } from "../_shared/supabase.ts";
 import { activeProvider } from "../_shared/payments/registry.ts";
 import { checkoutUnavailable } from "../_shared/payments/disabled.ts";
@@ -38,8 +38,6 @@ interface CheckoutBody {
 interface ConfirmBody {
   providerReference?: unknown;
 }
-
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function withPayment(provider: PaymentProvider, buyerId: string, result: CheckoutResult): Promise<Payment> {
   const { order } = result;
@@ -97,7 +95,7 @@ async function confirmPayment(req: Request, orderId: string): Promise<Response> 
   const provider = await activeProvider();
   if (!provider.acceptsPayments) throw checkoutUnavailable();
   const user = await requireUser(req);
-  if (!uuidPattern.test(orderId)) throw ApiError.notFound("Order not found.");
+  if (!isUuid(orderId)) throw ApiError.notFound("Order not found.");
   const body = await readJson<ConfirmBody>(req);
   const providerReference = typeof body.providerReference === "string" ? body.providerReference : null;
 

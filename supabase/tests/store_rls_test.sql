@@ -510,6 +510,27 @@ begin
 end
 $$;
 
+-- ---------------------------------------------------------------------------------------------
+-- 11. Seller deletion cancels other buyers' unpaid orders containing its slice (20261120003000)
+-- ---------------------------------------------------------------------------------------------
+do $$
+declare
+  v_pending uuid;
+begin
+  insert into public.cart_items (user_id, product_id, quantity)
+  values ('c0000000-0000-4000-8000-0000000000a1', 'e0000000-0000-4000-8000-000000000001', 1);
+  perform set_config('request.jwt.claims', '{"sub":"c0000000-0000-4000-8000-0000000000a1","role":"authenticated"}', true);
+  v_pending := (public.checkout('key-a-seller-gone', '{"fullName":"A","phone":"1","line1":"x","city":"Amman","country":"JO"}') #>> '{order,id}')::uuid;
+  perform pg_temp.check('pending order with a slice of seller S', (select status from public.orders where id = v_pending) = 'pendingPayment');
+  delete from auth.users where id = 'c0000000-0000-4000-8000-0000000000b1';
+  perform pg_temp.check('seller deletion cancels the unpaid order (no seller-less payable slice)',
+    (select status from public.orders where id = v_pending) = 'cancelled'
+    and not exists (select 1 from public.order_fulfillments where order_id = v_pending and status <> 'cancelled'));
+  perform pg_temp.expect_error('the cancelled order can no longer be paid',
+    format('select public.store_mark_order_paid(%L)', v_pending), 'PT409');
+end
+$$;
+
 select 'store_rls_test: all assertions passed' as result;
 
 rollback;

@@ -44,6 +44,9 @@ final class SupabaseOrderRepository: OrderRepositoryProtocol {
       }
       let rows: [OrderRowDTO] = try await request
         .order("created_at", ascending: false).order("id", ascending: false)
+        // Lines in the order `rpc/my_order` returns them (an embed has no default order).
+        .order("created_at", referencedTable: "order_items").order("title", referencedTable: "order_items")
+        .order("id", referencedTable: "order_items")
         .limit(KeysetPage.fetchLimit(limit)).execute().value
       return try KeysetPage.make(rows: rows, limit: limit, cursor: \.cursor) { try $0.toDomain(media: media) }
     }

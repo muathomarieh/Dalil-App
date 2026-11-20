@@ -25,6 +25,8 @@ for f in supabase/migrations/*.sql; do psql -v ON_ERROR_STOP=1 -d $DB -f "$f" ||
 for f in supabase/seeds/*.sql;      do psql -v ON_ERROR_STOP=1 -d $DB -f "$f" || break; done
 psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/core_rls_test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/store_rls_test.sql
+psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/storage_test.sql
+zsh supabase/tests/checkout_concurrency_check.sh $DB
 ```
 
 `ON_ERROR_STOP=1` makes `psql` stop at the first failing check and exit non-zero, so the command is
@@ -91,7 +93,7 @@ core_rls_test.sql:
 
 - Sign-up trigger: profile from `full_name`, `userType=admin` ignored, settings row created.
 - anon: reads places, AR, achievements, feed, UserSummary columns; cannot read `bio`, settings, likes,
-  earned achievements; cannot post, like, update places, award XP, call `delete_my_account`; bad sort /
+  earned achievements; cannot post, like, update places, award XP; bad sort /
   category / cursor → `22023`; search by prefix, category, and no-letter input.
 - Owner: XP 200 → level 2 / next 300; profile edits trimmed and validated; cannot change `role`,
   `user_type`, XP, stats or read `role`; cannot self-grant achievements; settings own-only.
@@ -103,9 +105,14 @@ core_rls_test.sql:
 - `set_user_type`: once only, role follows, `admin` refused. Admin writes places; lat range; Arabic infix
   and phrase search.
 - XP: `grant_achievement` idempotent, credited once.
-- Account deletion: RPC refused for clients; deleting `auth.users` cascades profile, posts, likes and
-  decrements counters.
-- Structure: RLS on every public table, every public FK has an index, every function sets `search_path`.
+- Storage: own folder only for upload / list / update; cannot move an object into another user's folder;
+  no policy for unknown buckets.
+- Account deletion: the old `delete_my_account` RPC is gone; deleting `auth.users` cascades profile,
+  posts, likes and decrements counters.
+- Structure: RLS on every public table, every public FK has an index, every function sets `search_path`,
+  no function executable by `PUBLIC`, `anon` executes only an allowlist, transition helpers not
+  client-executable, one permissive policy per (table, role, command) in `public` and `storage`, no
+  btree index that is a prefix of another, the review index changes applied.
 
 store_rls_test.sql:
 
@@ -126,6 +133,15 @@ store_rls_test.sql:
 9. StoreKit entitlements idempotent per `originalTransactionId`; App Store `REFUND` revokes; redelivery no-op.
 10. Account deletion: pending order cancelled, stock restored, order kept with `buyer_id` null and the
     address redacted.
+11. Seller deletion cancels another buyer's unpaid order that contains its slice (the order can no
+    longer be paid).
+
+storage_test.sql: `product-images` upload in the business user's own folder only; travelers cannot
+upload there; travelers cannot list a seller's objects.
+
+checkout_concurrency_check.sh (two sessions, `zsh supabase/tests/checkout_concurrency_check.sh <db>`): an
+open `private.checkout` blocks a concurrent `cart_items` insert for the same buyer (the second session hits
+its `lock_timeout`). See [REVIEW.md](REVIEW.md).
 
 ## What is not covered
 
@@ -133,5 +149,4 @@ store_rls_test.sql:
   ([MANUAL_STEPS.md](MANUAL_STEPS.md)).
 - Real Supabase Auth (passwords, Apple / Google tokens) and the real Storage API.
 - pg_cron scheduling (not installed locally).
-- The `product-images` bucket policies (migration `20261120002020`): no test inserts into that bucket yet.
 - PostgREST's HTTP mapping of the SQLSTATEs (verified by reading PostgREST's documented behaviour only).

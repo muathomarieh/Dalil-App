@@ -86,9 +86,8 @@ repository implementations, the auth service and the composition root changed.
 
 ## Not wired / open
 
-- **`product-images` bucket does not exist** in the migrations (only a comment in `20261120000600_storage.sql` says
-  the Store owns it). Seller logo / cover / listing uploads fail until a migration creates it, with owner-folder
-  policies like `avatars` and `post-images`.
+- ~~`product-images` bucket does not exist~~: created by `20261120002020_product_images_bucket.sql` (owner folder,
+  business / admin writers).
 - Product text search uses the `search_vector` prefix FTS only. The trigram infix match that `search_places` /
   `list_posts` add for Arabic needs a `search_products` RPC.
 - No deep link handling for Auth emails (confirmation / password reset). `additional_redirect_urls` lists
@@ -96,7 +95,8 @@ repository implementations, the auth service and the composition root changed.
   Confirmation links currently land on `SITE_URL`.
 - `LiveSupabaseIntegrationTests` is written against the seeded local stack but has not run (no Docker / Supabase
   CLI on the machine that did the port). It uses the seeded accounts and does not exercise account deletion.
-- Order list lines (`order_items`) come back in no guaranteed order.
+- ~~Order list lines come back in no guaranteed order~~: `SupabaseOrderRepository.list` orders the embed like
+  `my_order` (review, `docs/database/REVIEW.md`).
 - The temporary demo state (`AppContainer.inMemory()` starts signed in, the sign-in `fullScreenCover` in
   `RootScreen` is commented out) is unchanged. It is the owner's decision.
 
@@ -111,5 +111,5 @@ repository implementations, the auth service and the composition root changed.
    the secret). The app sends a nonce, so `skip_nonce_check` can stay `false`.
 4. Info.plist already has the Google reversed-client-id URL scheme. No URL scheme is needed for the native Apple /
    Google id-token flows. Add `com.eightbitbiss.Dalil` as a URL scheme only when email deep links get wired.
-5. Create the `product-images` bucket (migration) before sellers upload images.
+5. ~~Create the `product-images` bucket~~ (done in `20261120002020`).
 6. Deploy `delete-account`, `checkout` and `apple-entitlements` with JWT verification on (`config.toml` already lists them).

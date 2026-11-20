@@ -12,7 +12,7 @@ nonisolated enum StorageBucket: String, Sendable, CaseIterable {
   case avatars
   case postImages = "post-images"
   case placeImages = "place-images"
-  /// Seller logos / covers / listing photos. Not created by the core migrations yet (see NOTES_IOS.md).
+  /// Seller logos / covers / listing photos (migration `20261120002020_product_images_bucket.sql`).
   case productImages = "product-images"
 
   static func forUpload(_ kind: UploadKind) -> StorageBucket {

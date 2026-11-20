@@ -365,13 +365,17 @@ select * into v_order from public.orders o where o.id = p_order_id for update;
 ```
 
 `for update` locks the row until the transaction ends; anyone else who wants to change or lock it waits.
-`for share` (used on the buyer's profile during checkout) allows other readers but blocks deletion.
+`for share` allows other readers and other `for share` lockers but blocks updates and deletion. Checkout
+used it on the buyer's profile until `20261120003000` switched to `for update`: a foreign-key check
+(inserting a `cart_items` row) takes `for key share` on the referenced profile, which `for share` does not
+block but `for update` does, so a cart line added mid-checkout now waits instead of slipping into the order.
 `for update skip locked` (the expiry job) takes only rows nobody else holds, so parallel workers share
 the queue instead of waiting.
 
 ## 14. Transactions in migrations
 
 Every migration is wrapped in `begin; ... commit;`. If any statement fails, nothing from that file is
-applied, so the database is never left half-migrated. The one exception is the `pg_cron` block in
-`20261120001100`, which runs after `commit` inside its own `do` block with an exception handler, because
-pg_cron may not be available.
+applied, so the database is never left half-migrated. The exceptions are the `pg_cron` blocks:
+`20261120001100` runs one after `commit` with an exception handler (it can fail silently, see
+[REVIEW.md](REVIEW.md)); `20261120003030` is a single `do` block that schedules the job on Supabase and
+fails loudly there, and only raises a notice on plain Postgres.

@@ -105,7 +105,8 @@ create trigger user_achievements_apply_xp
   after insert or delete on public.user_achievements
   for each row execute function private.user_achievements_apply_xp();
 
--- Idempotent grant for server code (Edge Functions with the service role, SQL, admin tools).
+-- Idempotent grant for server-side SQL (admin tools, the SQL editor, future definer RPCs). It is in
+-- `private`, which PostgREST does not expose, so Edge Functions cannot call it through supabase-js.
 -- Returns true when newly granted (XP credited once), false when the user already had it.
 create or replace function private.grant_achievement(p_user_id uuid, p_achievement_id uuid)
 returns boolean
