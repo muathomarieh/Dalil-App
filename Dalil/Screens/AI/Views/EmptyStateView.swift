@@ -7,30 +7,12 @@
 
 import SwiftUI
 
+/// Greeting shown under the mascot before the first message.
 struct EmptyStateView: View {
   
   var body: some View {
     
     VStack(spacing: 24) {
-      
-      ZStack {
-        
-        Circle()
-          .fill(
-            RadialGradient.gradientGlowBehindRobot
-          )
-          .frame(width: 260, height: 260)
-          .blur(radius: 28)
-          .accessibilityHidden(true)
-          .shadow(color: Color.blue.opacity(0.25), radius: 30, x: 0, y: 10)
-        
-        Image(.cute3DRobotJo)
-          .resizable()
-          .scaledToFit()
-          .frame(width: 180, height: 180)
-          .shadow(color: .black.opacity(0.25), radius: 1, x: 0, y: 10)
-          .accessibilityHidden(true)
-      }
       
       VStack(spacing: 12) {
         Text("Hi! I'm your Dalil guide")

@@ -58,6 +58,7 @@ struct ExperienceCard: View {
       }
       .padding(.horizontal, 4)
     }
+    .storeCardSurface(cornerRadius: 30)
     .frame(width: min(width, 340))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("\(product.title), \(product.city ?? ""), \(product.price.formatted()) per person, rated \(product.rating.formatted(.number.precision(.fractionLength(1))))")

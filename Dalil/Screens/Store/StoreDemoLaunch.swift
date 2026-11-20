@@ -12,7 +12,11 @@ import Foundation
 /// `SIMCTL_CHILD_DALIL_DEMO_USER=seller SIMCTL_CHILD_DALIL_DEMO_ROUTE=product:exp-rum-sunset xcrun simctl launch …`.
 /// - `DALIL_DEMO_CART`: `1` — prefills the cart.
 /// - `DALIL_DEMO_USER`: `traveler` | `seller` — signs that sample user in.
-/// - `DALIL_DEMO_ROUTE`: `store` | `product:<id>` | `seller:<id>` | `cart` | `checkout` | `orders` | `order:<id>` | `hub` | `editor` | `sellerOrders`.
+/// - `DALIL_DEMO_ROUTE`: `store` | `product:<id>` | `seller:<id>` | `cart` | `checkout` | `orders` | `order:<id>` | `hub` | `editor` | `sellerOrders`
+///   | `detail:<placeId>` | `ar:<placeId>` | `settings` | `profile` | `addPost` (pushed from the Store tab).
+/// - `DALIL_DEMO_TAB`: `home` | `community` | `store` | `profile`.
+/// - `DALIL_DEMO_SCREEN`: `welcome` | `auth` | `ai`.
+/// - `DALIL_DEMO_THEME`: `light` — sample users start with Dark Mode off.
 enum StoreDemoLaunch {
 
   private static var environment: [String: String] { ProcessInfo.processInfo.environment }
@@ -24,6 +28,13 @@ enum StoreDemoLaunch {
     case "seller": store.currentUserId = CommerceSampleData.businessUser.id
     default: break
     }
+  }
+
+  /// `DALIL_DEMO_THEME=light` turns every sample user's saved Dark Mode setting off.
+  @MainActor
+  static func applyThemeIfRequested(store: InMemoryStore) {
+    guard environment["DALIL_DEMO_THEME"] == "light" else { return }
+    for id in store.users.keys { store.users[id]?.settings.isDarkTheme = false }
   }
 
   /// `DALIL_DEMO_CART=1` fills the signed-in user's cart with a few sample lines.
@@ -39,6 +50,20 @@ enum StoreDemoLaunch {
 
   /// Demo routes are pushed only once per launch.
   @MainActor static var didOpenRoutes = false
+
+  /// `DALIL_DEMO_TAB`: `home` | `community` | `store` | `profile` — the tab to open on.
+  static var tab: NavTabs? {
+    switch environment["DALIL_DEMO_TAB"] {
+    case "home": .home
+    case "community": .community
+    case "store": .store
+    case "profile": .profile
+    default: nil
+    }
+  }
+
+  /// `DALIL_DEMO_SCREEN`: `welcome` | `auth` | `ai` — presented full screen over the app.
+  static var screen: String? { environment["DALIL_DEMO_SCREEN"] }
 
   /// `true` when a demo route asks the app to open on the Store tab.
   static var opensStore: Bool { environment["DALIL_DEMO_ROUTE"] != nil }
@@ -58,6 +83,11 @@ enum StoreDemoLaunch {
     case "hub": return [.sellerHub]
     case "editor": return [.sellerHub, .productEditor(productId: argument.isEmpty ? nil : argument)]
     case "sellerOrders": return [.sellerHub, .sellerOrders]
+    case "detail": return [.detail(placeId: argument)]
+    case "ar": return [.detail(placeId: argument), .arExperience(placeId: argument)]
+    case "settings": return [.settings]
+    case "profile": return [.profile]
+    case "addPost": return [.addPost]
     default: return []
     }
   }

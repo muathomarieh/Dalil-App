@@ -69,6 +69,7 @@ struct ARExperienceOverlay: View {
           .padding(.vertical, 14)
           .glassMorphism(cornerRadius: 20)
           .contentTransition(.opacity)
+          .padding(.bottom, 24)
       }
     }
     .padding(.horizontal, 20)

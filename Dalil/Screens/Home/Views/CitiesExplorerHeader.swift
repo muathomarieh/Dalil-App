@@ -7,27 +7,33 @@
 
 import SwiftUI
 
-/// Hero card at the top of Home. Sits below the status bar so the clock stays readable in both color schemes.
+/// Full-bleed hero at the top of Home; Home extends it under the status bar.
 struct CitiesExplorerHeader: View {
 
   // MARK: - Body
   var body: some View {
-    Color.black
-      .overlay {
-        Image(.gateForPetra)
-          .resizable()
-          .scaledToFill()
-          .accessibilityHidden(true)
-      }
-      .overlay {
-        LinearGradient(
-          stops: [
-            .init(color: .clear, location: 0.3),
-            .init(color: .black.opacity(0.65), location: 1)
-          ],
-          startPoint: .top,
-          endPoint: .bottom
-        )
+    Color.clear
+      .frame(height: 180)
+      .background {
+        // The image reaches under the status bar; the header's layout stays 180pt below it.
+        Color.black
+          .overlay {
+            Image(.gateForPetra)
+              .resizable()
+              .accessibilityHidden(true)
+          }
+          .overlay {
+            LinearGradient(
+              stops: [
+                .init(color: .clear, location: 0.3),
+                .init(color: .black.opacity(0.65), location: 1)
+              ],
+              startPoint: .top,
+              endPoint: .bottom
+            )
+          }
+          .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: Radius.lg, bottomTrailingRadius: Radius.lg, style: .continuous))
+          .ignoresSafeArea(edges: .top)
       }
       .overlay(alignment: .bottomLeading) {
         Text("Explore the \(Text("Kingdom").foregroundStyle(Color.accentBrand))")
@@ -39,8 +45,6 @@ struct CitiesExplorerHeader: View {
           .padding(.bottom, 44)
           .accessibilityAddTraits(.isHeader)
       }
-      .frame(height: 180)
-      .clipShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
   }
 }
 

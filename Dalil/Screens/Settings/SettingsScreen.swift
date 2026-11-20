@@ -14,6 +14,8 @@ struct SettingsScreen: View {
   @Environment(\.requestSignIn) private var requestSignIn
   @State private var isLogoutConfirmationPresented = false
   @State private var isDeleteConfirmationPresented = false
+  /// Title of a feature that isn't built yet; shows a "Coming soon" alert while set.
+  @State private var comingSoonFeature: String?
 
   /// Language codes stored in `UserSettings.language`, with their display names.
   private let languages = [("en", "English"), ("ar", "العربية")]
@@ -31,6 +33,7 @@ struct SettingsScreen: View {
       VStack(alignment: .leading, spacing: Spacing.xl) {
         if appViewModel.isAuthenticated {
           preferencesSection
+          supportSection
           accountSection
         } else {
           SignInPromptView(message: "Sign in to sync your language and theme across devices.")
@@ -66,6 +69,14 @@ struct SettingsScreen: View {
       }
     } message: {
       Text("Your profile, posts and achievements are removed permanently. This can't be undone.")
+    }
+    .alert(comingSoonFeature ?? "", isPresented: Binding(
+      get: { comingSoonFeature != nil },
+      set: { if !$0 { comingSoonFeature = nil } }
+    )) {
+      Button("OK", role: .cancel) {}
+    } message: {
+      Text("Coming soon.")
     }
     .alert("Something Went Wrong", isPresented: Binding(
       get: { appViewModel.errorMessage != nil },
@@ -104,14 +115,38 @@ struct SettingsScreen: View {
     }
   }
 
+  // TODO: Wire to the bug-report form and the concierge phone line once support is set up.
+  private var supportSection: some View {
+    VStack(alignment: .leading, spacing: Spacing.sm) {
+      SectionHeader(title: "Support & Feedback")
+      VStack(spacing: 0) {
+        Button {
+          comingSoonFeature = "Report a Bug"
+        } label: {
+          SettingRow(icon: "ladybug.fill", title: "Report a Bug", showsChevron: true)
+        }
+      }
+      .buttonStyle(.plain)
+      .glassMorphism()
+
+      Button {
+        comingSoonFeature = "Concierge Help Call"
+      } label: {
+        Label("Concierge Help Call", systemImage: "phone.fill")
+      }
+      .buttonStyle(RoundedGradientButtonStyle())
+      .padding(.top, Spacing.xs)
+    }
+  }
+
   private var accountSection: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
       SectionHeader(title: "Account")
       VStack(spacing: 0) {
         Button {
-          appViewModel.router.push(.profile)
+          comingSoonFeature = "Security & Privacy"
         } label: {
-          SettingRow(icon: "person.fill", title: "Personal Information", showsChevron: true)
+          SettingRow(icon: "lock.shield.fill", title: "Security & Privacy", showsChevron: true)
         }
         Divider().padding(.leading, 70)
         Button {

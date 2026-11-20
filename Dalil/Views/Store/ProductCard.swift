@@ -33,7 +33,8 @@ struct ProductCard: View {
         Text(product.title)
           .font(.subheadline.weight(.semibold))
           .foregroundStyle(.primary)
-          .lineLimit(2)
+          // Always two lines tall so cards in the same grid row match in height.
+          .lineLimit(2, reservesSpace: true)
           .multilineTextAlignment(.leading)
 
         Text(subtitle)
@@ -53,6 +54,7 @@ struct ProductCard: View {
       }
       .padding(.horizontal, 2)
     }
+    .storeCardSurface(cornerRadius: 26)
     .contentShape(Rectangle())
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(accessibilityText)

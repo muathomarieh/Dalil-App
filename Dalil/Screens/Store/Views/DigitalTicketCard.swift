@@ -58,11 +58,15 @@ struct DigitalTicketCard: View {
       .padding(14)
     }
     .frame(width: min(width, 320))
-    .background(Color.mediumSlate)
+    .background {
+      // Lifted surface with a faint coral wash so the ticket stands out from the screen background.
+      Color.mediumSlate
+        .overlay(Color.accentBrand.opacity(0.06))
+    }
     .clipShape(TicketShape(notchY: artHeight, notchRadius: 10))
     .overlay(
       TicketShape(notchY: artHeight, notchRadius: 10)
-        .stroke(Color.hairline, lineWidth: 1)
+        .stroke(Color.accentBrand.opacity(0.35), lineWidth: 1.5)
     )
     .shadow(color: .black.opacity(0.18), radius: 12, y: 6)
     .accessibilityElement(children: .ignore)

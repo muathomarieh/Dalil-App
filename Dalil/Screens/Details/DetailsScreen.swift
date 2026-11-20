@@ -60,7 +60,6 @@ struct DetailsScreen: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(Color.appBackground.ignoresSafeArea())
-    .navigationTitle(viewModel.place?.name ?? "")
     .navigationBarTitleDisplayMode(.inline)
     .toolbarBackground(.hidden, for: .navigationBar)
     .task {

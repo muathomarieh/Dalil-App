@@ -24,7 +24,6 @@ struct HomeExplorerScreen: View {
 
     VStack(spacing: 0) {
       CitiesExplorerHeader()
-        .padding(.horizontal, Spacing.md)
 
       SearchBar(text: $homeViewModel.searchQuery)
         .padding(.horizontal, Spacing.screen)

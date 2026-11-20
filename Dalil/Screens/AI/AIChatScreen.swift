@@ -26,9 +26,20 @@ struct AIChatScreen: View {
     VStack(spacing: 0) {
       AIChatScreenHeader(onBack: { dismiss() }, onNewChat: viewModel.startNewChat)
 
+      OryxMascotView(
+        emotion: viewModel.mascotEmotion,
+        isTalking: viewModel.isMascotTalking,
+        waveCount: viewModel.mascotWaveCount
+      )
+      .frame(height: viewModel.messages.isEmpty ? 300 : 170)
+      .frame(maxWidth: .infinity)
+      .padding(.top, Spacing.xs)
+      .animation(.smooth, value: viewModel.messages.isEmpty)
+
       if viewModel.messages.isEmpty {
         EmptyStateView()
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+          .padding(.top, Spacing.md)
       } else {
         ScrollView {
           LazyVStack(spacing: Spacing.md) {
@@ -47,6 +58,7 @@ struct AIChatScreen: View {
     }
     .background(Color.appBackground.ignoresSafeArea())
     .toolbar(.hidden, for: .navigationBar)
+    .task { viewModel.greet() }
   }
 }
 

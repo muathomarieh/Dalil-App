@@ -63,9 +63,20 @@ struct RootScreen: View {
           }
         }
     }
-    .fullScreenCover(isPresented: $isSignInPresented) {
-      WelcomeView()
+    // TODO: Restore once the server is live — sign-in is required for every screen.
+    // .fullScreenCover(isPresented: $isSignInPresented) {
+    //   WelcomeView()
+    // }
+    #if DEBUG
+    .fullScreenCover(isPresented: .constant(StoreDemoLaunch.screen != nil)) {
+      switch StoreDemoLaunch.screen {
+      case "welcome": WelcomeView()
+      case "auth": AuthenticationScreen(viewModel: container.makeAuthViewModel(selectedUserType: .Traveler))
+      case "ai": AIChatScreen(viewModel: container.makeAIChatViewModel())
+      default: EmptyView()
+      }
     }
+    #endif
     .onChange(of: appViewModel.isAuthenticated) { _, isAuthenticated in
       if isAuthenticated { isSignInPresented = false }
     }

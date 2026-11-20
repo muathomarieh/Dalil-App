@@ -16,6 +16,11 @@ struct StoreScreen: View {
   @Environment(\.requestSignIn) private var requestSignIn
   @State private var viewModel: StoreViewModel
   @State private var isFilterSheetPresented = false
+  /// Global bottom of the header block and top of the filter bar; they separate once the bar pins.
+  @State private var headerBottom: CGFloat = 0
+  @State private var filterBarTop: CGFloat = 0
+
+  private var isFilterBarPinned: Bool { filterBarTop > headerBottom + 0.5 }
 
   private let gridColumns = [GridItem(.adaptive(minimum: 156, maximum: 260), spacing: 16, alignment: .top)]
 
@@ -42,6 +47,7 @@ struct StoreScreen: View {
         .padding(.horizontal, Spacing.screen)
         .padding(.top, 12)
         .padding(.bottom, 16)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { headerBottom = $0 }
 
         Section {
           if viewModel.isBrowsing {
@@ -57,13 +63,18 @@ struct StoreScreen: View {
             onRefine: { isFilterSheetPresented = true }
           )
           .padding(.vertical, 10)
-          .background(Color.appBackground.opacity(0.94))
+          .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { filterBarTop = $0 }
+          .background(alignment: .bottom) {
+            Color.appBackground.opacity(0.94)
+              .padding(.top, isFilterBarPinned ? -filterBarTop : 0)
+          }
         }
       }
       .padding(.bottom, 32)
     }
     .scrollIndicators(.hidden)
     .scrollDismissesKeyboard(.immediately)
+  
     .background(Color.appBackground.ignoresSafeArea())
     .toolbar(.hidden, for: .navigationBar)
     .refreshable { await viewModel.load(isSignedIn: appViewModel.isAuthenticated) }

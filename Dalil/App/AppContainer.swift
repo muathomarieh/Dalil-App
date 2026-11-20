@@ -96,13 +96,14 @@ final class AppContainer {
     )
   }
 
-  /// Everything in memory over sample content, signed out.
+  /// Everything in memory over sample content, with the sample traveler signed in so every screen
+  /// shows dummy data until the server exists. Uses the simulated App Store so no Apple Account prompt appears.
   static func inMemory(googleSignIn: GoogleSignInProviding = UnavailableGoogleSignIn()) -> AppContainer {
-    let store = SampleData.makeStore(signedIn: false)
+    let store = SampleData.makeStore(signedIn: true)
     #if DEBUG
     StoreDemoLaunch.signInIfRequested(store: store)
     #endif
-    return inMemory(store: store, appStore: StoreKitClient(), googleSignIn: googleSignIn)
+    return inMemory(store: store, appStore: PreviewAppStoreClient(), googleSignIn: googleSignIn)
   }
 
   /// Everything in memory over one shared `store`. `appStore` defaults to the simulated App Store (`PreviewAppStoreClient`).
@@ -116,6 +117,7 @@ final class AppContainer {
     let commerceStore = CommerceSampleData.makeStore(base: store)
     #if DEBUG
     StoreDemoLaunch.seedCartIfRequested(commerceStore)
+    StoreDemoLaunch.applyThemeIfRequested(store: store)
     #endif
 
     return AppContainer(
@@ -147,6 +149,7 @@ final class AppContainer {
     let viewModel = AppViewModel(authService: authService, userService: userService, achievementService: achievementService)
     #if DEBUG
     if StoreDemoLaunch.opensStore { viewModel.selectedTap = .store }
+    if let tab = StoreDemoLaunch.tab { viewModel.selectedTap = tab }
     #endif
     return viewModel
   }

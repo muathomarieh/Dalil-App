@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		EB931A002F38CFAA006DDC4A /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = EB9319FF2F38CFAA006DDC4A /* GoogleSignIn */; };
 		EB931A022F38CFAA006DDC4A /* GoogleSignInSwift in Frameworks */ = {isa = PBXBuildFile; productRef = EB931A012F38CFAA006DDC4A /* GoogleSignInSwift */; };
+		EB931B122F38CFAA006DDC4A /* RiveRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = EB931B112F38CFAA006DDC4A /* RiveRuntime */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -77,6 +78,7 @@
 			files = (
 				EB931A022F38CFAA006DDC4A /* GoogleSignInSwift in Frameworks */,
 				EB931A002F38CFAA006DDC4A /* GoogleSignIn in Frameworks */,
+				EB931B122F38CFAA006DDC4A /* RiveRuntime in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -139,6 +141,7 @@
 			packageProductDependencies = (
 				EB9319FF2F38CFAA006DDC4A /* GoogleSignIn */,
 				EB931A012F38CFAA006DDC4A /* GoogleSignInSwift */,
+				EB931B112F38CFAA006DDC4A /* RiveRuntime */,
 			);
 			productName = CPGAA;
 			productReference = EB922BC52F0F9A6A006BCDAC /* Dalil.app */;
@@ -224,6 +227,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				EB9319FE2F38CFAA006DDC4A /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
+				EB931B102F38CFAA006DDC4A /* XCRemoteSwiftPackageReference "rive-ios" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = EB922BC62F0F9A6A006BCDAC /* Products */;
@@ -628,6 +632,15 @@
 				minimumVersion = 9.1.0;
 			};
 		};
+		EB931B102F38CFAA006DDC4A /* XCRemoteSwiftPackageReference "rive-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/rive-app/rive-ios";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 6.28.0;
+			};
+		};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -640,6 +653,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = EB9319FE2F38CFAA006DDC4A /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
 			productName = GoogleSignInSwift;
+		};
+		EB931B112F38CFAA006DDC4A /* RiveRuntime */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = EB931B102F38CFAA006DDC4A /* XCRemoteSwiftPackageReference "rive-ios" */;
+			productName = RiveRuntime;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

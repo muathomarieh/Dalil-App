@@ -36,7 +36,7 @@ nonisolated enum SampleData {
       description: "A narrow 1.2 km gorge that leads to Al-Khazneh, the Treasury.",
       location: GeoLocation(latitude: 30.3222, longitude: 35.4519, address: "Wadi Musa", city: "Petra"),
       category: .historical,
-      images: ["Siq"],
+      images: ["siq"],
       rating: 4.7,
       reviewCount: 8_400,
       keyFacts: ["1.2 km long", "Walls up to 80 m high"],
