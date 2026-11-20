@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Supabase
 
 /// The Store's services (docs/API.md §7), built together so they share one cart and one purchase listener.
 @MainActor
@@ -20,14 +21,14 @@ struct CommerceServices {
 
   // MARK: - Factories
 
-  /// Backed by our server.
-  static func api(client: APIClient, uploads: UploadRepositoryProtocol, appStore: AppStoreClientProtocol) -> CommerceServices {
+  /// Backed by Supabase (PostgREST, RPCs and the `checkout` / `apple-entitlements` Edge Functions).
+  static func supabase(client: SupabaseClient, media: StorageMedia, uploads: UploadRepositoryProtocol, appStore: AppStoreClientProtocol) -> CommerceServices {
     make(
-      store: APIStoreRepository(client: client),
-      cart: APICartRepository(client: client),
-      orders: APIOrderRepository(client: client),
-      seller: APISellerRepository(client: client),
-      entitlements: APIEntitlementRepository(client: client),
+      store: SupabaseStoreRepository(client: client, media: media),
+      cart: SupabaseCartRepository(client: client, media: media),
+      orders: SupabaseOrderRepository(client: client, media: media),
+      seller: SupabaseSellerRepository(client: client, media: media),
+      entitlements: SupabaseEntitlementRepository(client: client),
       uploads: uploads,
       appStore: appStore
     )

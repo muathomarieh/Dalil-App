@@ -1,9 +1,11 @@
 // Release.xcconfig — committed, no secrets.
-// Leave API_BASE_URL empty until the server is deployed: the app then falls back to in-memory data.
-// Set it to the HTTPS host, e.g. https:/$()/api.dalil.app (no trailing /v1).
+// Leave SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY empty until the hosted project exists: the app then
+// falls back to in-memory data. Set them (in Secrets.xcconfig or CI) to the HTTPS project URL, e.g.
+// https:/$()/<project-ref>.supabase.co, and its publishable (anon) key. Never the service_role key.
 
-API_BASE_URL =
-// Google OAuth iOS client id — public (not a secret); the server's GOOGLE_CLIENT_ID must match.
+SUPABASE_URL =
+SUPABASE_PUBLISHABLE_KEY =
+// Google OAuth iOS client id — public (not a secret). Supabase Auth's Google client_id must list it.
 GOOGLE_CLIENT_ID = 364982276746-955om5tv9g3nghejjbgku45rj6vinoe3.apps.googleusercontent.com
 
 INFOPLIST_PREPROCESS = YES

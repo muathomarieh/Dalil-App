@@ -7,32 +7,34 @@
 
 import Foundation
 
-// MARK: - DTO → Domain
+// MARK: - Row → Domain
 
-nonisolated extension UserDTO {
-  func toDomain() -> UserModel {
+nonisolated extension ProfileRowDTO {
+  /// The email lives in the auth session, not in `profiles`.
+  func toDomain(email: String, settings: UserSettings, media: StorageMedia) throws -> UserModel {
     UserModel(
       id: id,
       email: email,
       userType: UserType(rawValue: userType) ?? .Traveler,
       displayName: displayName,
       bio: bio,
-      avatarURL: avatarURL,
-      stats: stats.toDomain(),
-      settings: settings.toDomain(),
-      createdAt: createdAt,
-      updatedAt: updatedAt
+      avatarURL: media.displayURL(for: avatarPath, in: .avatars),
+      stats: UserStats(
+        level: level,
+        currentXP: currentXp,
+        nextLevelXP: nextLevelXp,
+        currentTitle: currentTitle,
+        stampsCollected: stampsCollected,
+        placesVisited: placesVisited
+      ),
+      settings: settings,
+      createdAt: try PostgresTimestamp.require(createdAt),
+      updatedAt: try PostgresTimestamp.require(updatedAt)
     )
   }
 }
 
-nonisolated extension UserStatsDTO {
-  func toDomain() -> UserStats {
-    UserStats(level: level, currentXP: currentXP, nextLevelXP: nextLevelXP, currentTitle: currentTitle, stampsCollected: stampsCollected, placesVisited: placesVisited)
-  }
-}
-
-nonisolated extension UserSettingsDTO {
+nonisolated extension UserSettingsRowDTO {
   func toDomain() -> UserSettings {
     UserSettings(
       notificationsEnabled: notificationsEnabled,
@@ -43,17 +45,8 @@ nonisolated extension UserSettingsDTO {
       isDarkTheme: isDarkTheme
     )
   }
-}
 
-nonisolated extension UserSummaryDTO {
-  func toDomain() -> UserSummary {
-    UserSummary(id: id, displayName: displayName, avatarURL: avatarURL, level: level)
-  }
-}
-
-// MARK: - Domain → DTO
-
-nonisolated extension UserSettingsDTO {
+  /// `PATCH user_settings` sends every setting (the settings screen edits them as one value).
   init(_ settings: UserSettings) {
     self.init(
       notificationsEnabled: settings.notificationsEnabled,
@@ -66,22 +59,21 @@ nonisolated extension UserSettingsDTO {
   }
 }
 
-nonisolated extension UpdateMeRequestDTO {
-  init(_ update: UserProfileUpdate) {
-    self.init(
-      displayName: update.displayName,
-      bio: update.bio,
-      avatarURL: update.avatarURL,
-      settings: update.settings.map(UserSettingsDTO.init)
-    )
+nonisolated extension UserSummaryRowDTO {
+  func toDomain(media: StorageMedia) -> UserSummary {
+    UserSummary(id: id, displayName: displayName, avatarURL: media.displayURL(for: avatarPath, in: .avatars), level: level)
   }
 }
 
-// MARK: - Auth
+// MARK: - Domain → Row
 
-nonisolated extension AuthResponseDTO {
-  /// Converts `expiresIn` (seconds) into an absolute expiry.
-  func tokens(receivedAt date: Date) -> AuthTokens {
-    AuthTokens(accessToken: accessToken, refreshToken: refreshToken, expiresAt: date.addingTimeInterval(TimeInterval(expiresIn)))
+nonisolated extension ProfileUpdateRowDTO {
+  /// The avatar is stored as its `avatars` path; `settings` go to `user_settings` separately.
+  init(_ update: UserProfileUpdate, media: StorageMedia) {
+    self.init(
+      displayName: update.displayName,
+      bio: update.bio,
+      avatarPath: update.avatarURL.map { media.storedValue(for: $0, in: .avatars) }
+    )
   }
 }

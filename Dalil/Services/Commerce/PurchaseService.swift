@@ -9,7 +9,8 @@ import Foundation
 import Observation
 
 /// Dalil digital items through In-App Purchase (docs/API.md §7.5).
-/// Flow: StoreKit purchase → verified JWS → `POST /me/entitlements/apple` → server grants → finish the transaction.
+/// Flow: StoreKit purchase (`appAccountToken` = Dalil user id) → verified JWS → `apple-entitlements` Edge Function
+/// → backend grants → finish the transaction.
 /// A transaction is finished **only** after the server granted it, so nothing paid for is ever lost.
 @Observable
 final class PurchaseService: PurchaseServiceProtocol {

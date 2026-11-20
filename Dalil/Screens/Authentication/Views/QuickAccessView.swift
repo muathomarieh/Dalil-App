@@ -16,6 +16,8 @@ struct QuickAccessView: View {
   let isGoogleAvailable: Bool
   let isBusy: Bool
   let googleSignIn: () -> Void
+  /// Returns the hashed nonce for the Apple request (the ViewModel keeps the raw value).
+  let prepareAppleRequest: () -> String
   /// `identityToken`, `displayName` (first sign-in only)
   let appleSignIn: (String, String?) -> Void
   let appleSignInFailed: (String) -> Void
@@ -31,6 +33,7 @@ struct QuickAccessView: View {
       VStack(spacing: Spacing.sm) {
         SignInWithAppleButton(.continue) { request in
           request.requestedScopes = [.fullName, .email]
+          request.nonce = prepareAppleRequest()
         } onCompletion: { result in
           handleApple(result)
         }
@@ -95,11 +98,11 @@ struct QuickAccessView: View {
 
 // MARK: - Previews
 #Preview("Light") {
-  QuickAccessView(isGoogleAvailable: true, isBusy: false, googleSignIn: {}, appleSignIn: { _, _ in }, appleSignInFailed: { _ in })
+  QuickAccessView(isGoogleAvailable: true, isBusy: false, googleSignIn: {}, prepareAppleRequest: { "" }, appleSignIn: { _, _ in }, appleSignInFailed: { _ in })
     .preferredColorScheme(.light)
 }
 
 #Preview("Dark, Google not configured") {
-  QuickAccessView(isGoogleAvailable: false, isBusy: false, googleSignIn: {}, appleSignIn: { _, _ in }, appleSignInFailed: { _ in })
+  QuickAccessView(isGoogleAvailable: false, isBusy: false, googleSignIn: {}, prepareAppleRequest: { "" }, appleSignIn: { _, _ in }, appleSignInFailed: { _ in })
     .preferredColorScheme(.dark)
 }

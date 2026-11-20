@@ -8,7 +8,27 @@
 import Foundation
 
 // Repositories speak domain models only and throw `DataError`.
-// Implementations: `API*Repository` (our server) and `InMemory*Repository` (previews, tests, offline fallback).
+// Implementations: `Supabase*Repository` (the backend) and `InMemory*Repository` (previews, tests, offline fallback).
+
+// MARK: - Auth Repository Protocol (§1)
+/// The backend's identity API. The session (tokens) never leaves the implementation: it persists and
+/// refreshes itself (supabase-swift keeps it in the Keychain). `RemoteAuthService` builds on this;
+/// in-memory builds use `InMemoryAuthService` instead.
+protocol AuthRepositoryProtocol: Sendable {
+  /// A session is stored on this device (it may still need a refresh). Checked at launch.
+  var hasStoredSession: Bool { get }
+  /// Emits when the backend ends the stored session on its own (refresh token revoked, user deleted).
+  func sessionEnded() -> AsyncStream<Void>
+  func signIn(email: String, password: String) async throws
+  /// `false` when the account must confirm its email before it can sign in (no session yet).
+  func signUp(email: String, password: String, displayName: String, userType: UserType) async throws -> Bool
+  /// `nonce` is the raw value whose SHA-256 was put in the provider request.
+  func signIn(with provider: IdentityProvider, idToken: String, accessToken: String?, nonce: String?) async throws
+  /// First Apple / Google sign-in only; ignored once the account type was chosen.
+  func chooseUserType(_ userType: UserType) async throws
+  /// Revokes this device's session (best effort) and always clears it locally.
+  func signOut() async
+}
 
 // MARK: - User Repository Protocol (§2)
 protocol UserRepositoryProtocol: Sendable {

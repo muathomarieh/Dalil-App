@@ -7,33 +7,29 @@
 
 import Foundation
 
-nonisolated extension PlaceDTO {
+nonisolated extension PlaceRowDTO {
   /// Unknown categories (added server-side later) map to `.cultural` instead of failing the whole page.
-  func toDomain() -> Place {
+  func toDomain(media: StorageMedia) throws -> Place {
     Place(
       id: id,
       name: name,
       subtitle: subtitle,
       description: description,
-      location: location.toDomain(),
+      location: GeoLocation(latitude: latitude, longitude: longitude, address: address, city: city),
       category: PlaceCategory(rawValue: category) ?? .cultural,
-      images: images,
+      images: media.displayURLs(for: images, in: .placeImages),
       rating: rating,
       reviewCount: reviewCount,
       keyFacts: keyFacts,
       openingHours: openingHours.toDomain(),
       pricing: pricing,
       accessibility: accessibility,
-      createdAt: createdAt,
-      updatedAt: updatedAt
+      createdAt: try PostgresTimestamp.require(createdAt),
+      updatedAt: try PostgresTimestamp.require(updatedAt)
     )
   }
-}
 
-nonisolated extension GeoLocationDTO {
-  func toDomain() -> GeoLocation {
-    GeoLocation(latitude: latitude, longitude: longitude, address: address, city: city)
-  }
+  var cursor: CreatedAtCursor { CreatedAtCursor(createdAt: createdAt, id: id) }
 }
 
 nonisolated extension OpeningHoursDTO {
@@ -58,19 +54,21 @@ nonisolated extension DayScheduleDTO {
 
 // MARK: - AR Experience
 
-nonisolated extension ARExperienceDTO {
+nonisolated extension ARExperienceRowDTO {
   func toDomain() -> ARExperience {
-    ARExperience(id: id, placeId: placeId, title: title, subtitle: subtitle, modelSource: modelSource.toDomain(), initialSize: initialSize)
+    ARExperience(id: id, placeId: placeId, title: title, subtitle: subtitle, modelSource: modelSource, initialSize: Float(initialSize))
   }
-}
 
-nonisolated extension ARModelSourceDTO {
-  /// An unparsable remote URL degrades to the placeholder model.
-  func toDomain() -> ARModelSource {
-    switch self {
-    case .bundled(let fileName): return .bundled(fileName: fileName)
-    case .remote(let url): return URL(string: url).map { .remote(url: $0) } ?? .placeholder
-    case .placeholder: return .placeholder
+  /// Unknown kinds, or a remote reference that isn't a URL, degrade to the placeholder model.
+  var modelSource: ARModelSource {
+    switch (modelKind, modelReference) {
+    case ("bundled", let fileName?) where !fileName.isEmpty:
+      return .bundled(fileName: fileName)
+    case ("remote", let reference?):
+      guard let url = URL(string: reference), url.scheme != nil else { return .placeholder }
+      return .remote(url: url)
+    default:
+      return .placeholder
     }
   }
 }

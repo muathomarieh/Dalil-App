@@ -14,3 +14,16 @@ nonisolated struct AuthSession: Hashable, Sendable {
 
   var userId: String { user.id }
 }
+
+/// Who issued a federated ID token (Sign in with Apple / Google).
+nonisolated enum IdentityProvider: String, Hashable, Sendable {
+  case apple
+  case google
+}
+
+/// What Google Sign-In hands back for the backend (`AuthServiceProtocol.signInWithGoogle`).
+nonisolated struct GoogleCredential: Hashable, Sendable {
+  let idToken: String
+  /// Lets the backend check the ID token's `at_hash` claim.
+  let accessToken: String?
+}

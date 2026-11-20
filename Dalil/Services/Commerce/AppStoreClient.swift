@@ -15,7 +15,7 @@ import StoreKit
 nonisolated struct AppStoreTransaction: Sendable {
   let appStoreProductId: String
   let originalTransactionId: String
-  /// The StoreKit 2 JWS, sent to `POST /me/entitlements/apple`.
+  /// The StoreKit 2 JWS, sent to the `apple-entitlements` Edge Function.
   let jwsRepresentation: String
   /// Marks the transaction finished. Call only after the server granted it.
   let finish: @Sendable () async -> Void

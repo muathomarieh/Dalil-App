@@ -11,17 +11,18 @@ import RealityKit
 // MARK: - Auth Service Protocol
 protocol AuthServiceProtocol: Sendable {
   /// Emits the current session to each new subscriber (once known), then every change.
-  /// `nil` means signed out. The API implementation restores the Keychain session at launch.
+  /// `nil` means signed out. `RemoteAuthService` restores the stored (Keychain) session at launch.
   var authStateChanges: AsyncStream<AuthSession?> { get }
   /// Last known session, `nil` while signed out or not yet restored.
   var currentSession: AuthSession? { get }
 
   func signInWithEmail(email: String, password: String) async throws -> UserModel
   func signUpWithEmail(email: String, password: String, displayName: String, userType: UserType) async throws -> UserModel
-  /// `identityToken` from `ASAuthorizationAppleIDCredential`; `displayName` is only provided by Apple on first sign-in.
-  func signInWithApple(identityToken: String, displayName: String?, userType: UserType?) async throws -> UserModel
-  /// `idToken` from the Google Sign-In SDK.
-  func signInWithGoogle(idToken: String, userType: UserType?) async throws -> UserModel
+  /// `identityToken` from `ASAuthorizationAppleIDCredential`; `nonce` is the raw value whose SHA-256 went
+  /// into the Apple request. `displayName` is only provided by Apple on first sign-in.
+  func signInWithApple(identityToken: String, nonce: String?, displayName: String?, userType: UserType?) async throws -> UserModel
+  /// Tokens from the Google Sign-In SDK; `nonce` is the raw value whose SHA-256 went into the Google request.
+  func signInWithGoogle(_ credential: GoogleCredential, nonce: String?, userType: UserType?) async throws -> UserModel
   func signOut() async throws
   /// Permanently deletes the account and all owned data, then signs out (guideline 5.1.1(v)).
   func deleteAccount() async throws
@@ -90,6 +91,8 @@ nonisolated enum AuthError: LocalizedError, Equatable, Sendable {
   case invalidCredentials
   case emailAlreadyInUse
   case weakPassword
+  /// Email sign-up succeeded, but the address must be confirmed before the first sign-in.
+  case emailConfirmationRequired
 
   var errorDescription: String? {
     switch self {
@@ -99,6 +102,8 @@ nonisolated enum AuthError: LocalizedError, Equatable, Sendable {
       return "Email is already in use"
     case .weakPassword:
       return "Password must be at least 8 characters"
+    case .emailConfirmationRequired:
+      return "Account created. Open the link we emailed you to confirm it, then sign in."
     }
   }
 }

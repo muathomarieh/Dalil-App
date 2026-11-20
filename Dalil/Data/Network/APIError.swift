@@ -7,55 +7,45 @@
 
 import Foundation
 
-/// Error body the server sends with every non-2xx response: `{ "error": true, "code": "...", "reason": "..." }`.
+/// Error body of every Edge Function (`supabase/functions/_shared/http.ts`):
+/// `{ "error": true, "code": "...", "reason": "..." }` (docs/API.md §0).
 nonisolated struct APIErrorBody: Codable, Sendable, Equatable {
   let error: Bool
   let code: String
   let reason: String
 }
 
-/// Maps HTTP failures and transport errors to `DataError`.
+/// Maps an API error code (`not_found`, `validation_failed`, …) plus HTTP status to `DataError`.
+/// Used for Edge Function bodies and for Store SQL errors (`PT<status>` with the code in `hint`).
 nonisolated enum APIError {
 
-  /// Maps a non-2xx response. The `code` in the body wins; the status code is the fallback.
+  /// Maps a non-2xx Edge Function response. The `code` in the body wins; the status code is the fallback.
   static func map(status: Int, data: Data) -> DataError {
     let body = try? JSONDecoder().decode(APIErrorBody.self, from: data)
+    return map(code: body?.code, status: status, reason: body?.reason)
+  }
 
-    switch body?.code {
+  static func map(code: String?, status: Int, reason: String?) -> DataError {
+    let reason = reason ?? "The request was invalid."
+    switch code {
     case "not_found": return .notFound
     case "unauthorized": return .unauthorized
     case "forbidden": return .forbidden
     case "conflict": return .conflict
-    // `unavailable` (503): e.g. checkout disabled on the server — show its reason.
+    // `unavailable` (503): e.g. checkout disabled — show its reason.
     case "validation_failed", "bad_request", "payment_failed", "unavailable":
-      return .validation(reason: body?.reason ?? "The request was invalid.")
+      return .validation(reason: reason)
     case "internal": return .server
     default: break
     }
 
     switch status {
-    case 400, 422: return .validation(reason: body?.reason ?? "The request was invalid.")
+    case 400, 402, 422: return .validation(reason: reason)
     case 401: return .unauthorized
     case 403: return .forbidden
     case 404: return .notFound
     case 409: return .conflict
     default: return .server
-    }
-  }
-
-  /// Maps an error thrown while sending or decoding. Cancellation is passed through untouched.
-  static func map(_ error: any Error) -> any Error {
-    switch error {
-    case let error as DataError:
-      return error
-    case is CancellationError:
-      return error
-    case let error as URLError:
-      return error.code == .cancelled ? CancellationError() : DataError.network
-    case is DecodingError:
-      return DataError.decoding
-    default:
-      return DataError.server
     }
   }
 }

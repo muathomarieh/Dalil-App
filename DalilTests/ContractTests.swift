@@ -9,8 +9,11 @@ import Foundation
 import Testing
 @testable import Dalil
 
-/// Decodes real server responses (`ContractFixtures`) with the app's DTOs, and checks that every
-/// enum-like value the server sends is one the app knows (no silent fallback).
+/// The app ⇄ Supabase contract:
+/// - camelCase JSON of the Store RPCs / Edge Functions decodes with the app's DTOs, and every
+///   enum-like value is one the app knows (no silent fallback);
+/// - every column a row DTO selects exists in `supabase/migrations`;
+/// - one canonical App Store catalog: reference-data migration == in-memory sample data == simulated App Store.
 struct ContractTests {
 
   private let decoder = JSONCoding.makeDecoder()
@@ -19,67 +22,19 @@ struct ContractTests {
     try decoder.decode(T.self, from: data)
   }
 
-  @Test func authUsersPlacesAndAchievementsDecode() throws {
-    let auth = try decode(AuthResponseDTO.self, ContractFixtures.authResponse)
-    #expect(auth.expiresIn == 900)
-    let user = try decode(UserDTO.self, ContractFixtures.user)
-    #expect(UserType(rawValue: user.userType) != nil)
-    #expect(user.stats.nextLevelXP > user.stats.currentXP, "server sends the next-level threshold")
-    _ = try decode(UserSummaryDTO.self, ContractFixtures.userSummary)
-
-    let places = try decode(PageDTO<PlaceDTO>.self, ContractFixtures.placesPage).items
-      + [try decode(PlaceDTO.self, ContractFixtures.place)]
-      + (try decode([PlaceDTO].self, ContractFixtures.trendingPlaces))
-    #expect(!places.isEmpty)
-    #expect(places.allSatisfy { PlaceCategory(rawValue: $0.category) != nil })
-
-    let experience = try decode(ARExperienceDTO.self, ContractFixtures.arExperience).toDomain()
-    #expect(experience.modelSource == .placeholder, "flat { type } with nil fields omitted")
-
-    let achievements = try decode([AchievementDTO].self, ContractFixtures.achievements)
-    #expect(achievements.allSatisfy { Achievement.AchievementRarity(rawValue: $0.rarity) != nil })
-  }
-
-  @Test func postsAndUploadsDecode() throws {
-    _ = try decode(UploadTicketDTO.self, ContractFixtures.uploadTicket)
-    let post = try decode(PostDTO.self, ContractFixtures.post)
-    #expect(post.author.avatarURL == nil, "absent optional decodes as nil")
-    #expect(post.hashtags == ["contract"])
-    let page = try decode(PageDTO<PostDTO>.self, ContractFixtures.postsPage)
-    #expect((page.items + [post]).allSatisfy { PostCategory(rawValue: $0.category) != nil })
-    let like = try decode(LikeResponseDTO.self, ContractFixtures.likeResponse)
-    #expect(like.likedByMe)
-  }
-
-  @Test func storeDecodes() throws {
-    let home = try decode(StoreHomeDTO.self, ContractFixtures.storeHome)
-    let products = home.featured + home.digital + home.experiences + home.souvenirs
-      + (try decode(PageDTO<ProductDTO>.self, ContractFixtures.productsPage).items)
-      + [try decode(ProductDTO.self, ContractFixtures.product)]
-    #expect(products.allSatisfy { ProductKind(rawValue: $0.kind) != nil && ProductCategory(rawValue: $0.category) != nil })
-    #expect(home.digital.allSatisfy { $0.seller == nil && $0.appStoreProductId != nil })
-    // One canonical App Store catalog: server seed == in-memory sample data == simulated App Store.
-    let serverIds = Set(home.digital.compactMap(\.appStoreProductId))
-    #expect(serverIds.count == 6)
-    #expect(serverIds == Set(CommerceSampleData.products.compactMap(\.appStoreProductId)))
-    #expect(serverIds == Set(PreviewAppStoreClient.defaultCatalog.map(\.appStoreProductId)))
-    _ = try decode(SellerProfileDTO.self, ContractFixtures.sellerProfile)
-
-    let cart = try decode(CartDTO.self, ContractFixtures.cart)
-    #expect(cart.itemCount == 1)
-    let checkout = try decode(CheckoutResponseDTO.self, ContractFixtures.checkoutResponse).toDomain()
+  @Test func storeRPCAndFunctionJSONDecodes() throws {
+    let checkout = try decode(CheckoutResponseDTO.self, ContractFixtures.checkoutResponse).toDomain(media: Fixtures.media)
     #expect(PaymentStatus(rawValue: checkout.payment.status.rawValue) == .requiresAction)
     #expect(checkout.order.status == .pendingPayment)
     #expect(checkout.order.totalMinor == checkout.order.subtotalMinor + checkout.order.shippingMinor)
 
     let paid = try decode(OrderDTO.self, ContractFixtures.order)
     #expect(OrderStatus(rawValue: paid.status) == .paid)
-    let orders = try decode(PageDTO<OrderDTO>.self, ContractFixtures.ordersPage).items
-    #expect(orders.allSatisfy { OrderStatus(rawValue: $0.status) != nil })
     #expect(try decode([EntitlementDTO].self, ContractFixtures.entitlements).isEmpty)
 
     let sellerOrders = try decode(PageDTO<SellerOrderDTO>.self, ContractFixtures.sellerOrdersPage).items
     #expect(sellerOrders.allSatisfy { OrderStatus(rawValue: $0.status) != nil && $0.id != $0.orderId })
+    #expect(sellerOrders.allSatisfy { RefundStatus(rawValue: $0.refundStatus) != nil })
     let stats = try decode(SellerStatsDTO.self, ContractFixtures.sellerStats).toDomain()
     #expect(stats.revenueThisMonth.currency == "JOD")
   }
@@ -88,6 +43,62 @@ struct ContractTests {
     let body = try decode(APIErrorBody.self, ContractFixtures.errorBody)
     #expect(body.code == "not_found")
     #expect(APIError.map(status: 404, data: ContractFixtures.errorBody) == .notFound)
+  }
+
+  @Test func appStoreCatalogMatchesTheMigration() throws {
+    let sql = try Migrations.text()
+    let ids = Set(sql.matches(of: /com\.dalil\.[a-z]+(\.[a-z]+)+/).map { String($0.output.0) })
+    #expect(ids.count == 6)
+    #expect(ids == Set(CommerceSampleData.products.compactMap(\.appStoreProductId)))
+    #expect(ids == Set(PreviewAppStoreClient.defaultCatalog.map(\.appStoreProductId)))
+  }
+
+  @Test(arguments: [
+    ProfileRowDTO.columns, UserSettingsRowDTO.columns, UserSummaryRowDTO.columns, PlaceRowDTO.columns,
+    ARExperienceRowDTO.columns, AchievementRowDTO.columns, UserAchievementRowDTO.columns,
+    ProductRowDTO.columns, ProductRowDTO.ownedColumns, SellerProfileRowDTO.columns, CartItemRowDTO.columns,
+    OrderRowDTO.columns, EntitlementRowDTO.columns
+  ])
+  func selectedColumnsExistInTheSchema(columns: String) throws {
+    let words = try Migrations.words()
+    for column in Migrations.identifiers(inSelect: columns) {
+      #expect(words.contains(column), "`\(column)` is not defined by supabase/migrations")
+    }
+  }
+
+  @Test func profilesAreNeverSelectedWithStar() {
+    #expect(!ProfileRowDTO.columns.contains("*"))
+    #expect(!ProfileRowDTO.columns.split(separator: ",").contains("role"), "role is not granted to clients")
+  }
+}
+
+/// The SQL in `supabase/migrations`, read from the repository checkout (the simulator can read host paths).
+enum Migrations {
+
+  static func directory() -> URL {
+    URL(fileURLWithPath: #filePath)
+      .deletingLastPathComponent().deletingLastPathComponent()
+      .appending(path: "supabase/migrations", directoryHint: .isDirectory)
+  }
+
+  static func text() throws -> String {
+    let files = try FileManager.default.contentsOfDirectory(at: directory(), includingPropertiesForKeys: nil)
+      .filter { $0.pathExtension == "sql" }
+      .sorted { $0.lastPathComponent < $1.lastPathComponent }
+    try #require(!files.isEmpty, "no migrations at \(directory().path)")
+    return try files.map { try String(contentsOf: $0, encoding: .utf8) }.joined(separator: "\n")
+  }
+
+  static func words() throws -> Set<String> {
+    Set(try text().lowercased().split { !($0.isLetter || $0.isNumber || $0 == "_") }.map(String.init))
+  }
+
+  /// Column / table / computed-field names of a PostgREST select (`a,b,alias:table!inner(c,d)`).
+  static func identifiers(inSelect select: String) -> [String] {
+    select.split { ",()".contains($0) }
+      .flatMap { $0.split(separator: ":").map(String.init) }
+      .map { $0.split(separator: "!").first.map(String.init) ?? $0 }
+      .filter { !$0.isEmpty && !["seller", "product"].contains($0) } // embed aliases, not schema names
   }
 }
 

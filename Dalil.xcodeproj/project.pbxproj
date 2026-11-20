@@ -10,6 +10,7 @@
 		EB931A002F38CFAA006DDC4A /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = EB9319FF2F38CFAA006DDC4A /* GoogleSignIn */; };
 		EB931A022F38CFAA006DDC4A /* GoogleSignInSwift in Frameworks */ = {isa = PBXBuildFile; productRef = EB931A012F38CFAA006DDC4A /* GoogleSignInSwift */; };
 		EB931B122F38CFAA006DDC4A /* RiveRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = EB931B112F38CFAA006DDC4A /* RiveRuntime */; };
+		EB931C122F38CFAA006DDC4A /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = EB931C112F38CFAA006DDC4A /* Supabase */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -79,6 +80,7 @@
 				EB931A022F38CFAA006DDC4A /* GoogleSignInSwift in Frameworks */,
 				EB931A002F38CFAA006DDC4A /* GoogleSignIn in Frameworks */,
 				EB931B122F38CFAA006DDC4A /* RiveRuntime in Frameworks */,
+				EB931C122F38CFAA006DDC4A /* Supabase in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -142,6 +144,7 @@
 				EB9319FF2F38CFAA006DDC4A /* GoogleSignIn */,
 				EB931A012F38CFAA006DDC4A /* GoogleSignInSwift */,
 				EB931B112F38CFAA006DDC4A /* RiveRuntime */,
+				EB931C112F38CFAA006DDC4A /* Supabase */,
 			);
 			productName = CPGAA;
 			productReference = EB922BC52F0F9A6A006BCDAC /* Dalil.app */;
@@ -228,6 +231,7 @@
 			packageReferences = (
 				EB9319FE2F38CFAA006DDC4A /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 				EB931B102F38CFAA006DDC4A /* XCRemoteSwiftPackageReference "rive-ios" */,
+				EB931C102F38CFAA006DDC4A /* XCRemoteSwiftPackageReference "supabase-swift" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = EB922BC62F0F9A6A006BCDAC /* Products */;
@@ -640,6 +644,13 @@
 				minimumVersion = 6.28.0;
 			};
 		};
+		EB931C102F38CFAA006DDC4A /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.55.7;
+			};
 		};
 /* End XCRemoteSwiftPackageReference section */
 
@@ -658,6 +669,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = EB931B102F38CFAA006DDC4A /* XCRemoteSwiftPackageReference "rive-ios" */;
 			productName = RiveRuntime;
+		};
+		EB931C112F38CFAA006DDC4A /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = EB931C102F38CFAA006DDC4A /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

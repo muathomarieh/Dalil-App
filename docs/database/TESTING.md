@@ -1,0 +1,137 @@
+# Testing
+
+Two plain-SQL test files in `supabase/tests/`. pgTAP is not installed locally, so each check is a
+small helper that **raises an exception on failure**. Everything runs inside one `begin; ... rollback;`,
+so the database is unchanged afterwards and the tests can run again and again.
+
+| File | Checks | Prints on success |
+|---|---|---|
+| `core_rls_test.sql` | 114 (profiles, settings, places, achievements / XP, posts, likes, search, feeds, storage, account deletion, structural checks) | `core_rls_test: OK` |
+| `store_rls_test.sql` | 112 (catalog constraints, anon, cart, sellers, checkout, state machine, payments, webhooks, expiry, entitlements, App Store notifications, account deletion) | `store_rls_test: all assertions passed` (plus one `NOTICE: ok …` per check) |
+
+Last verified on 2026-11-20 against Homebrew Postgres 18.4 with the shim, all migrations and both seeds:
+both files pass.
+
+## How to run
+
+The tests expect the shim (or a real Supabase database), all migrations and **both seeds** (they use the
+demo users, the 3 places and the `mock` provider the store seed sets).
+
+```bash
+DB=dalil_check
+dropdb --if-exists $DB && createdb $DB
+psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/_local_shim.sql
+for f in supabase/migrations/*.sql; do psql -v ON_ERROR_STOP=1 -d $DB -f "$f" || break; done
+for f in supabase/seeds/*.sql;      do psql -v ON_ERROR_STOP=1 -d $DB -f "$f" || break; done
+psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/core_rls_test.sql
+psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/store_rls_test.sql
+```
+
+`ON_ERROR_STOP=1` makes `psql` stop at the first failing check and exit non-zero, so the command is
+usable in a script or CI. A failure looks like `ERROR: FAIL [cannot change own role]: expected SQLSTATE 42501 ...`.
+
+On the Supabase CLI stack, point `psql` at `postgresql://postgres:postgres@127.0.0.1:54322/postgres`
+instead (skip the shim). This has not been tried yet.
+
+## The shim
+
+`_local_shim.sql` fakes just enough of Supabase for the migrations to apply on plain Postgres:
+
+- roles `anon`, `authenticated` (`nologin noinherit`), `service_role` (`bypassrls`), `supabase_auth_admin`;
+- schemas `auth`, `storage`, `extensions` with `pgcrypto` and `pg_trgm`;
+- a minimal `auth.users` table and `auth.jwt()`, `auth.uid()`, `auth.role()`, which read the
+  `request.jwt.claims` setting exactly like Supabase does;
+- `storage.buckets`, `storage.objects` (RLS on) and `storage.foldername()`;
+- Supabase's default privileges on `public` (everything granted to the three API roles), so the
+  migrations' `revoke all` lines are tested against the same starting point as production.
+
+Never run it against a Supabase project: it would create conflicting objects.
+
+## Impersonating a user
+
+PostgREST does two things per request: it puts the JWT claims into the setting `request.jwt.claims` and
+switches to the role named in the token. The tests do the same by hand:
+
+```sql
+begin;
+select set_config('request.jwt.claims',
+                  '{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+set local role authenticated;
+
+select * from public.user_settings;    -- now runs with RLS as the demo traveler
+
+reset role;
+rollback;
+```
+
+- `set_config(..., true)` and `set local` only last until the end of the transaction.
+- `auth.uid()` returns the `sub` claim, so every policy sees that user.
+- Use `'{"role":"anon"}'` + `set local role anon` for a signed-out caller.
+- `reset role` goes back to the superuser that owns everything, used for fixtures and for calling
+  service-role functions (the superuser can execute them; the store test calls `store_mark_order_paid`
+  that way).
+
+The store test wraps the claim in a helper: `pg_temp.login('<uuid>')`.
+
+## The helpers
+
+```sql
+pg_temp.check(ok boolean, label)                 -- raises unless ok is true
+pg_temp.expect_error(stmt, expected_sqlstate, label)  -- runs stmt, raises unless it fails with that SQLSTATE
+pg_temp.expect_rows(stmt, expected_count, label)      -- runs stmt, checks rows affected (RLS denial = 0 rows)
+```
+
+(The store file uses the same three with the label first.) They live in `pg_temp`, so they disappear
+with the session. `expect_rows(..., 0)` is how RLS denials of update / delete are tested: they do not
+error, they just touch nothing.
+
+## What is covered
+
+core_rls_test.sql:
+
+- Sign-up trigger: profile from `full_name`, `userType=admin` ignored, settings row created.
+- anon: reads places, AR, achievements, feed, UserSummary columns; cannot read `bio`, settings, likes,
+  earned achievements; cannot post, like, update places, award XP, call `delete_my_account`; bad sort /
+  category / cursor → `22023`; search by prefix, category, and no-letter input.
+- Owner: XP 200 → level 2 / next 300; profile edits trimmed and validated; cannot change `role`,
+  `user_type`, XP, stats or read `role`; cannot self-grant achievements; settings own-only.
+- Posts: normalisation (trim, hashtag dedupe, author default), feed join, search AND semantics, all
+  limits (text, images, hashtags, own image paths, category), `likes_count` and `image_paths` not writable.
+- Likes: idempotent like / unlike, counter, `liked_by_me` per caller, unknown post `P0002`, cannot like
+  for others; trending order and both keyset second pages.
+- Non-owner: cannot edit / delete others' profile, posts, settings, likes, files.
+- `set_user_type`: once only, role follows, `admin` refused. Admin writes places; lat range; Arabic infix
+  and phrase search.
+- XP: `grant_achievement` idempotent, credited once.
+- Account deletion: RPC refused for clients; deleting `auth.users` cascades profile, posts, likes and
+  decrements counters.
+- Structure: RLS on every public table, every public FK has an index, every function sets `search_path`.
+
+store_rls_test.sql:
+
+1. Catalog constraints for any writer; the 6 canonical digital products; the Petra link.
+2. anon: browse, `store_config`, no cart / orders / checkout.
+3. Cart: upsert, stock limit, own rows only, no price / stock edits, traveler cannot open a store.
+4. Sellers: create, normalise, no digital / Dalil-only categories, own storefront only, Dalil-owned
+   columns not writable, soft delete only.
+5. Checkout: address rules, totals with shipping, idempotent replay, stock to 0, cart cleared,
+   snapshots, `my_order`, clients cannot write orders; a second buyer gets "sold out" and nothing
+   changes; the guarded `update ... where stock >= qty` never overdraws; `disabled` → PT503.
+6. State machine: seller cannot touch an unpaid slice, other sellers get 404, travelers get PT403;
+   mark paid (idempotent); ship with tracking; illegal moves PT409; seller stats; aggregate `delivered`;
+   guard triggers stop even the service role; two-seller order, cancel one slice, stock restored only
+   for it, refund = subtotal + shipping share, mock refund settled, order stays paid.
+7. Payment webhooks exactly once.
+8. Unpaid-order expiry.
+9. StoreKit entitlements idempotent per `originalTransactionId`; App Store `REFUND` revokes; redelivery no-op.
+10. Account deletion: pending order cancelled, stock restored, order kept with `buyer_id` null and the
+    address redacted.
+
+## What is not covered
+
+- Edge Functions (no Deno locally; syntax-checked only). Test them on a staging project
+  ([MANUAL_STEPS.md](MANUAL_STEPS.md)).
+- Real Supabase Auth (passwords, Apple / Google tokens) and the real Storage API.
+- pg_cron scheduling (not installed locally).
+- The `product-images` bucket policies (migration `20261120002020`): no test inserts into that bucket yet.
+- PostgREST's HTTP mapping of the SQLSTATEs (verified by reading PostgREST's documented behaviour only).

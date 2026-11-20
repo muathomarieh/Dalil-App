@@ -27,13 +27,15 @@ final class GoogleSignInClient: GoogleSignInProviding {
   }
 
   // MARK: - GoogleSignInProviding
-  func signIn() async throws -> String {
+  func signIn(hashedNonce: String?) async throws -> GoogleCredential {
     guard isAvailable else { throw GoogleSignInError.notConfigured }
     guard let presenter = Self.topViewController() else { throw GoogleSignInError.noPresenter }
     do {
-      let result = try await GIDSignIn.sharedInstance.signIn(withPresenting: presenter)
+      let result = try await GIDSignIn.sharedInstance.signIn(
+        withPresenting: presenter, hint: nil, additionalScopes: nil, nonce: hashedNonce
+      )
       guard let idToken = result.user.idToken?.tokenString else { throw GoogleSignInError.missingToken }
-      return idToken
+      return GoogleCredential(idToken: idToken, accessToken: result.user.accessToken.tokenString)
     } catch GIDSignInError.canceled {
       throw GoogleSignInError.cancelled
     }

@@ -1,0 +1,225 @@
+# Migrations
+
+All files are in `supabase/migrations/`, applied in file-name order. Each one is a single transaction
+(`begin; ... commit;`) and uses `if not exists` / `create or replace` / `drop ... if exists` where cheap,
+so re-running a file on a database that already has it does not fail.
+
+Numbering: `20261120000100`–`000700` core (API §1–§6), `001000`–`001110` Store (§7), `002000`+ fixes that
+span both. 22 files in total.
+
+## In order
+
+### 20261120000100_extensions_and_schemas.sql
+
+- Creates schema `extensions` and installs `pgcrypto` and `pg_trgm` there.
+- Creates schema `private`: revokes everything from `public`, grants `usage` to `anon`, `authenticated`,
+  `service_role` (policies and generated columns call a few helpers), and revokes default `execute` on
+  future functions.
+- Functions: `private.set_updated_at()`, `array_text`, `search_terms`, `prefix_tsquery`, `search_phrase`.
+
+Depends on: nothing (on hosted Supabase the `auth` / `storage` schemas already exist).
+
+### 20261120000200_profiles_and_roles.sql
+
+- Tables `profiles` (generated `level` / `next_level_xp`, role / type check) and `user_settings`.
+- Triggers `profiles_normalize`, `profiles_set_updated_at`, `user_settings_set_updated_at`.
+- `private.current_user_role()`, `private.is_admin()` (definer).
+- `private.handle_new_user()` + trigger `on_auth_user_created` on `auth.users`.
+- Column grants (`role` hidden, 3 writable columns) and the profile / settings policies.
+
+Depends on: 000100 (`private`, `set_updated_at`), `auth.users`.
+
+### 20261120000300_places.sql
+
+- Tables `places` (generated `popularity`, `search_vector`, `search_text`; lat/lng checks) and
+  `ar_experiences` (one per place).
+- Six indexes on places, `set_updated_at` triggers, public-read / admin-write policies.
+
+Depends on: 000100 (trigram ops, `set_updated_at`), 000200 (`is_admin`).
+
+### 20261120000400_achievements_and_xp.sql
+
+- Tables `achievements`, `user_achievements` (XP snapshot column).
+- `private.award_xp`, the two XP triggers, `private.grant_achievement`.
+- Policies: catalog public; earned rows owner / admin read, admin write.
+
+Depends on: 000200 (`profiles`, `is_admin`).
+
+### 20261120000500_posts.sql
+
+- Tables `posts` (generated search columns, text-or-image check), `post_likes`.
+- `private.normalize_post` trigger, `post_likes_maintain_count` trigger, `post_likes_in_window`.
+- Six post indexes, one like index, grants and policies.
+- View `public.posts_feed` (security_invoker).
+
+Depends on: 000100 (`array_text`), 000200, 000300 (`places`).
+
+### 20261120000600_storage.sql
+
+- Buckets `avatars`, `post-images`, `place-images` (public, 10 MB, jpeg / png / heic), upserted by id.
+- Seven policies on `storage.objects` (owner folder for user buckets, admin for place images).
+
+Depends on: 000200 (`is_admin`), `storage` schema.
+
+### 20261120000700_rpc.sql
+
+- `public.search_places`, `public.list_posts`, `public.like_post`, `public.unlike_post`,
+  `public.set_user_type`, `public.delete_my_account` and their grants.
+
+Depends on: 000100–000500.
+
+### 20261120001000_store_settings_and_helpers.sql
+
+- `private.store_settings` singleton (provider `disabled`, 30 min timeout) and its row.
+- `public.store_currencies` with JOD / USD / EUR rows.
+- `private.raise_api`, `private.iso`, `private.payment_provider`, `private.normalize_address`,
+  `public.store_config()`.
+
+Depends on: 000100.
+
+### 20261120001010_store_seller_profiles.sql
+
+- `seller_profiles` (generated `popularity`), normalise trigger, Business-only insert / update policies.
+
+Depends on: 000200 (`profiles`, `current_user_role`), 001000 (`raise_api`).
+
+### 20261120001020_store_products.sql
+
+- `products` with the four App Store compliance checks, 13 indexes, `validate_product` trigger,
+  computed field `public.product_count(seller_profiles)`, seller-own policies.
+
+Depends on: 000300 (`places`), 001000 (`store_currencies`), 001010.
+
+### 20261120001030_store_cart.sql
+
+- `cart_items`, `validate_cart_item` trigger, own-rows policies.
+
+Depends on: 001020.
+
+### 20261120001040_store_orders.sql
+
+- `slice_transition_allowed`, `order_transition_allowed`.
+- Tables `orders`, `order_items`, `order_fulfillments`; guard triggers; read helpers
+  `refund_pending_minor` (computed field), `order_item_json`, `order_json`, `seller_order_json`; read-only policies.
+
+Depends on: 001000–001020.
+
+### 20261120001050_store_order_transitions.sql
+
+- Internal transition functions: `lock_order`, `lock_slice`, `restore_stock`, `aggregate_order_status`,
+  `reaggregate_order`, `cancel_locked_unpaid`, `mark_order_paid`, `cancel_unpaid_order`,
+  `slice_shipping_share`, `cancel_locked_paid_slice`, `update_slice`, `cancel_paid_slice`,
+  `mark_slice_refunded`, `settle_inline_refund`. No grants (owner only).
+
+Depends on: 001040.
+
+### 20261120001060_store_checkout.sql
+
+- `private.checkout`, `private.checkout_result`, `public.checkout`, `public.my_order`.
+
+Depends on: 001000 (`payment_provider`, `normalize_address`), 001030 (`cart_items`), 001040 (`order_json`).
+
+### 20261120001070_store_seller_rpcs.sql
+
+- `private.require_seller`, `public.seller_orders`, `public.seller_update_order`, `public.seller_stats`.
+
+Depends on: 001040, 001050.
+
+### 20261120001080_store_payments.sql
+
+- `private.payment_events` webhook log.
+- Service-role RPCs `store_record_payment_reference`, `store_mark_order_paid`, `store_cancel_unpaid_order`,
+  `store_apply_payment_event`, `store_pending_refunds`, `store_mark_slice_refunded`.
+
+Depends on: 001040, 001050.
+
+### 20261120001090_store_entitlements.sql
+
+- `entitlements`, view `active_entitlements`, computed field `is_owned(products)`.
+- Logs `private.app_store_transactions`, `private.app_store_notifications`.
+- `active_entitlements_json`, `log_app_store_transaction`, `upsert_entitlement`,
+  `store_grant_apple_entitlement`, `store_apply_app_store_notification`.
+
+Depends on: 001020, 000200.
+
+### 20261120001100_store_pending_order_expiry.sql
+
+- `private.expire_pending_orders`, `public.store_expire_pending_orders` (service role).
+- After `commit`: a guarded `do` block that, if pg_cron is available **and** preloaded, creates the
+  extension and schedules `dalil-expire-pending-orders` every minute. Otherwise (and on any error) it only
+  raises a notice, so the migration never fails because of pg_cron. Check the job exists after deploying
+  ([MANUAL_STEPS.md](MANUAL_STEPS.md)).
+
+Depends on: 001050.
+
+### 20261120001110_store_account_deletion.sql
+
+- `private.store_before_profile_delete()` + trigger `profiles_store_before_delete` (before delete on `profiles`).
+
+Depends on: 001050.
+
+### 20261120002000_reference_data.sql
+
+Production reference rows (hosted Supabase never runs `supabase/seeds`):
+
+- the 12 achievements (one per attraction, common, 100 XP), upserted by `slug`;
+- the 6-product App Store catalog (fixed ids, App Store ids, JOD display prices), upserted by
+  `app_store_product_id`, never clearing a `place_id` a content load attached.
+
+Depends on: 000400, 001020 (and 000300 for the optional place lookup).
+
+### 20261120002010_delete_account_via_function.sql
+
+- Revokes `public.delete_my_account()` from `anon` / `authenticated` (calling it directly left Storage
+  files behind) and comments it as deprecated. Clients use the `delete-account` Edge Function.
+
+Depends on: 000700.
+
+### 20261120002020_product_images_bucket.sql
+
+- Bucket `product-images` (public, 10 MB, jpeg / png / heic), upserted by id, for seller logos, covers and
+  listing photos. Paths are `<uid>/<file>`, stored in `seller_profiles` / `products`.
+- Four policies on `storage.objects`: the owner reads / deletes under their own folder; insert and update
+  additionally require app role `business` or `admin`.
+- Not mirrored in `config.toml` (the file lists only the three core buckets), so a local CLI stack gets the
+  bucket from this migration only.
+
+Depends on: 000200 (`current_user_role`), 000600 (same pattern).
+
+## Seeds (not migrations)
+
+`supabase/seeds/*.sql` run only on a local stack (`[db.seed]` in `config.toml`) or by hand. They are
+idempotent (upserts / `where not exists`).
+
+| File | Contents | Production? |
+|---|---|---|
+| `01_core.sql` | 3 places (petra, siq, dead-sea), 1 AR experience, demo users `traveler@` / `business@dalil.dev` (password `DalilDemo123!` on real Supabase only), 2 achievements + 1 post for the traveler | **No** as a whole (demo users). The places / AR sections are a template for a content load |
+| `02_store.sql` | Section 1: link `com.dalil.ar.petra.premium` to place `petra`. Section 2: provider → `mock`, 3 more Business users, 4 sellers, 16 listings | Section 1 only, after places exist |
+
+## Forward-only workflow for changes
+
+Migrations already applied anywhere are **never edited**. Postgres records which files ran
+(`supabase_migrations.schema_migrations` on Supabase); an edited file would not run again, and the
+databases would drift. Fix or extend with a new file.
+
+1. Create the file: `supabase migration new add_reviews` → `supabase/migrations/<timestamp>_add_reviews.sql`
+   (or create it by hand with a timestamp later than the last file).
+2. Write it like the existing ones: `begin; ... commit;`, `if not exists`, table + indexes + RLS +
+   grants in the same file, `set search_path = ''` on every function, explicit `on delete`.
+3. Changing a constraint, e.g. allowing a new payment provider:
+
+```sql
+begin;
+alter table private.store_settings drop constraint store_settings_payment_provider_check;
+alter table private.store_settings add constraint store_settings_payment_provider_check
+  check (payment_provider in ('disabled', 'mock', 'tap'));
+commit;
+```
+
+4. Changing a function: `create or replace function` in the new migration with the same signature
+   (re-state its `revoke` / `grant` lines). A different signature is a new function; drop the old one
+   explicitly if nothing uses it.
+5. Changing reference data: a new migration with the same upsert, never an edit of `20261120002000`.
+6. Verify locally (shim path or `supabase db reset`), run both test files, then `supabase db push`
+   against staging, then production.
+7. Update these docs and the iOS DTOs / mappers if the API shape changed.

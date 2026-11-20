@@ -7,7 +7,7 @@
 
 import Foundation
 
-// In-memory data layer for previews, tests, and as the offline fallback when `API_BASE_URL` is unset.
+// In-memory data layer for previews, tests, and as the offline fallback when Supabase is not configured.
 // Every repository reads and writes the shared `InMemoryStore`.
 
 // MARK: - User Repository

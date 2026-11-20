@@ -1,17 +1,17 @@
 # Dalil — App Architecture & Conventions
 
 > Every new file and every refactor follows these rules. Backend decisions: [`docs/PLAN.md`](docs/PLAN.md).
-> Wire contract (binding for app and server): [`docs/API.md`](docs/API.md).
+> Domain contract: [`docs/API.md`](docs/API.md). Backend: Supabase (`supabase/`); how the app maps onto it: [`supabase/NOTES_IOS.md`](supabase/NOTES_IOS.md).
 
 ---
 
 ## 1. Principles
 
-1. **Layered, one direction:** `View → ViewModel → Service → Repository → APIClient → our server (Vapor + Postgres)`. A layer only talks to the one directly below it.
+1. **Layered, one direction:** `View → ViewModel → Service → Repository → SupabaseClient → Supabase (Postgres + RLS, Auth, Storage, Edge Functions)`. A layer only talks to the one directly below it.
 2. **Protocol-first OOP:** every Service and Repository has a protocol. Concrete classes are `final` and implement exactly one protocol.
 3. **Dependency injection, not singletons:** dependencies come in through `init`. No `static let shared` in our code (third-party SDK singletons are wrapped and injected once).
 4. **Backend-agnostic models:** files in `Models/` import only `Foundation` (and `SwiftUI` only when a model needs `Color`). No DTOs, `URLSession` or SDK types leak into Models, ViewModels or Views.
-5. **The server enforces the rules:** integrity, permissions, counters (likes, XP, levels, achievements) live on the server and in Postgres. The app may *pre-validate* for fast feedback (e.g. post length) but never does read-modify-write on shared state.
+5. **The backend enforces the rules:** integrity, permissions (RLS + column grants), counters (likes, XP, levels, achievements) live in Postgres and Edge Functions. The app may *pre-validate* for fast feedback (e.g. post length) but never does read-modify-write on shared state.
 6. **In-memory for previews & tests:** every repository has an `InMemory*` twin. Previews and unit tests never touch the network.
 
 ---
@@ -22,7 +22,8 @@
 Dalil/                                  ← repo root
 ├── ARCHITECTURE.md
 ├── docs/                               ← PLAN.md, API.md (contract)
-├── server/                             ← Vapor backend, NOT in the Xcode target
+├── supabase/                           ← migrations, seeds, Edge Functions, NOTES_*.md (the backend)
+├── server/                             ← legacy Vapor backend, NOT in the Xcode target, unused by the app
 │
 └── Dalil/                              ← app target (file-system synchronized group)
     ├── App/
@@ -32,33 +33,33 @@ Dalil/                                  ← repo root
     │   └── Router.swift
     │
     ├── Config/
-    │   ├── AppConfig.swift             ← reads API_BASE_URL / GOOGLE_CLIENT_ID from Info.plist
-    │   ├── Debug.xcconfig              ← committed, no secrets (API_BASE_URL = localhost)
+    │   ├── AppConfig.swift             ← reads SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY / GOOGLE_CLIENT_ID from Info.plist
+    │   ├── Debug.xcconfig              ← committed, no secrets (SUPABASE_URL = local stack, key empty)
     │   ├── Release.xcconfig            ← committed, no secrets
     │   └── Secrets.xcconfig.example    ← copy to Secrets.xcconfig (git-ignored) for local values
     │
     ├── Models/                         ← pure domain models (Place, Post, UserModel, Page…)
     │
-    ├── Data/                           ← everything that knows about HTTP / JSON
+    ├── Data/                           ← everything that knows about the backend / JSON
     │   ├── DataError.swift             ← the only error type thrown upward
+    │   ├── Supabase/
+    │   │   ├── SupabaseClientFactory.swift ← builds the one SupabaseClient (Keychain session, coders)
+    │   │   ├── SupabaseErrorMapper.swift   ← PostgrestError / FunctionsError / AuthError → DataError
+    │   │   ├── StorageMedia.swift          ← storage path ⇄ public URL, StorageBucket
+    │   │   └── KeysetCursor.swift          ← opaque base64url cursors, KeysetPage, PostgresTimestamp
     │   ├── Network/
-    │   │   ├── APIClient.swift         ← URLSession, bearer token, 401 → refresh → retry once
-    │   │   ├── TokenRefresher.swift    ← actor: single-flight refresh
-    │   │   ├── TokenStore.swift        ← TokenStore protocol, KeychainTokenStore, InMemoryTokenStore
-    │   │   ├── Endpoint.swift          ← Endpoint<Response> description type
-    │   │   ├── APIEndpoints.swift      ← one namespace per API.md section
-    │   │   ├── APIError.swift          ← server { error, code, reason } → DataError
+    │   │   ├── APIError.swift          ← Edge Function { error, code, reason } / SQL PT<status> → DataError
     │   │   └── JSONCoding.swift        ← camelCase, ISO-8601 (fractional seconds optional)
-    │   ├── DTOs/                       ← Codable wire types, mirror API.md exactly
-    │   ├── Mappers/                    ← DTO ⇄ Model (`dto.toDomain()`, `RequestDTO(model)`)
+    │   ├── DTOs/                       ← snake_case row DTOs (+ camelCase RPC / function JSON)
+    │   ├── Mappers/                    ← DTO ⇄ Model (`row.toDomain(media:)`, `RowDTO(model, media:)`)
     │   └── Repositories/
-    │       ├── Protocols/              ← UserRepositoryProtocol, PostRepositoryProtocol…
-    │       ├── API/                    ← APIUserRepository, APIPostRepository…
+    │       ├── Protocols/              ← AuthRepositoryProtocol, UserRepositoryProtocol, PostRepositoryProtocol…
+    │       ├── Supabase/               ← SupabaseAuthRepository, SupabaseUserRepository, SupabasePostRepository…
     │       └── InMemory/               ← InMemoryStore + InMemory*Repository + SampleData
     │
     ├── Services/                       ← business logic, backend-agnostic
     │   ├── Protocols/                  ← AuthServiceProtocol, UserServiceProtocol…
-    │   ├── Auth/                       ← APIAuthService, InMemoryAuthService, AuthStateBroadcaster
+    │   ├── Auth/                       ← RemoteAuthService, InMemoryAuthService, AuthNonce, AuthStateBroadcaster
     │   ├── AR/
     │   ├── UserService.swift
     │   └── Services.swift              ← PlaceService, PostService, AchievementService
@@ -82,7 +83,7 @@ Dalil/                                  ← repo root
     └── Preview/
         └── PreviewContainer.swift      ← AppContainer.preview() + `.previewEnvironment()`
 
-DalilTests/                             ← Swift Testing; Support/ has StubURLProtocol + JSON fixtures
+DalilTests/                             ← Swift Testing; Support/ has StubURLProtocol, auth fakes + row fixtures
 ```
 
 ### Screen rules
@@ -120,7 +121,8 @@ struct DalilApp: App {
 
 | Factory | Wiring |
 |---|---|
-| `live(config:)` | `APIClient` + `KeychainTokenStore` + `API*Repository` when `config.apiBaseURL` is set; **falls back to `inMemory()`** when it isn't (app runs before the server is deployed) |
+| `live(config:)` | `supabase(client:…)`: one `SupabaseClient` + `Supabase*Repository` + `StoreKitClient` when `config.supabase` (URL **and** publishable key) is set; **falls back to `inMemory()`** when it isn't |
+| `supabase(client:projectURL:…)` | Everything over one injected `SupabaseClient` (the app: Keychain session; integration tests: in-memory session) |
 | `inMemory()` / `inMemory(store:)` | `InMemory*Repository` over one shared `InMemoryStore`, signed out |
 | `preview()` | `inMemory` with the sample traveler signed in |
 
@@ -141,7 +143,7 @@ HomeExplorerScreen(viewModel: container.makeHomeViewModel())
 
 - `RootScreen` creates `AppViewModel` from the container and places `.environment(appViewModel)` and `.environment(container)` once.
 - Screen-scoped ViewModels are created by the parent via a container factory and passed in `init`.
-- **Banned:** `DependencyContainer.shared` (removed), `APIClient`/`URLSession` in a View or ViewModel, creating a Service inside a ViewModel.
+- **Banned:** `DependencyContainer.shared` (removed), `SupabaseClient`/`URLSession` in a View, ViewModel or Service, creating a Service inside a ViewModel. Only `AppContainer` builds the client.
 
 ### Previews & tests
 
@@ -150,7 +152,7 @@ HomeExplorerScreen(viewModel: container.makeHomeViewModel())
 #Preview { ProfileScreen().previewEnvironment() }   // injects container + AppViewModel
 ```
 
-Tests build services directly over `InMemoryStore`, or an `APIClient` with a `StubURLProtocol` session.
+Tests build services directly over `InMemoryStore`, or `Supabase*` repositories over a `SupabaseClient` with a `StubURLProtocol` session (`SupabaseRepositoryTests`).
 
 ---
 
@@ -161,23 +163,23 @@ Tests build services directly over `InMemoryStore`, or an `APIClient` with a `St
 | **View** | ViewModel, shared Views | Layout, binding, user events → ViewModel | Call services, hold business logic |
 | **ViewModel** (`@MainActor @Observable final class`) | Service protocols, Models | Screen state (`isLoading`, `errorMessage`, data), user intents | Touch DTOs, endpoints, networking |
 | **Service** (`final class`) | Repository protocols, Models | Business rules (validation, combining repos, upload-then-create) | Build requests, decode JSON |
-| **Repository** (`final class`) | `APIClient`, Endpoints, DTOs, Mappers | One call per method, DTO ⇄ Model, pagination | Contain business rules, touch UI |
-| **APIClient** (`nonisolated`, `Sendable`) | `URLSession`, `TokenStore` | Auth header, refresh, error mapping, coding | Know about domain models |
+| **Repository** (`final class`) | `SupabaseClient`, DTOs, Mappers, `StorageMedia` | One call (or one parallel group) per method, DTO ⇄ Model, keyset cursors, `withDataErrors { }` | Contain business rules, touch UI |
+| **SupabaseClient** (supabase-swift) | URLSession, Keychain | JWT on every request, session persistence + refresh, PostgREST / Storage / Functions | Know about domain models |
 
-`APIAuthService` is the one service that uses `APIClient` directly, because it owns the token lifecycle (save to Keychain, restore at launch, revoke on sign-out). Tokens never leave the data/auth layer; `AuthSession` carries only the user.
+Auth follows the same chain: `RemoteAuthService` (restore at launch, offline cache, sign-in completion, `set_user_type`) → `AuthRepositoryProtocol` → `SupabaseAuthRepository` → Supabase Auth. Tokens never leave supabase-swift; `AuthSession` carries only the user.
 
 ### Concurrency
-- Build setting: default actor isolation = `MainActor`. ViewModels, Services and Repositories are main-actor; `APIClient.send` is `@concurrent`, so network and JSON decoding run off the main actor.
+- Build setting: default actor isolation = `MainActor`. ViewModels, Services and Repositories are main-actor; supabase-swift runs requests and JSON decoding off the main actor (hence `nonisolated` DTOs).
 - Models and DTOs are `nonisolated struct … : Sendable`. Protocols are `Sendable`; all repository/service methods are `async throws`.
-- Long-lived state is an `AsyncStream` (e.g. `authStateChanges`), never callbacks. `TokenRefresher` is an `actor` so concurrent 401s share one refresh.
+- Long-lived state is an `AsyncStream` (e.g. `authStateChanges`, `AuthRepositoryProtocol.sessionEnded()`), never callbacks. Token refresh is supabase-swift's (single-flight inside its session manager).
 
 ```swift
 protocol AuthServiceProtocol: Sendable {
   var authStateChanges: AsyncStream<AuthSession?> { get }
   func signInWithEmail(email: String, password: String) async throws -> UserModel
   func signUpWithEmail(email: String, password: String, displayName: String, userType: UserType) async throws -> UserModel
-  func signInWithApple(identityToken: String, displayName: String?, userType: UserType?) async throws -> UserModel
-  func signInWithGoogle(idToken: String, userType: UserType?) async throws -> UserModel
+  func signInWithApple(identityToken: String, nonce: String?, displayName: String?, userType: UserType?) async throws -> UserModel
+  func signInWithGoogle(_ credential: GoogleCredential, nonce: String?, userType: UserType?) async throws -> UserModel
   func signOut() async throws
   func deleteAccount() async throws
 }
@@ -188,39 +190,41 @@ protocol AuthServiceProtocol: Sendable {
 ## 5. Data Layer Rules
 
 ### 5.1 Contract first
-- `docs/API.md` is the source of truth. Change it first, then server and app.
-- DTOs mirror the wire shape exactly (camelCase, no `CodingKeys` needed). Enum-like fields are decoded as `String` and mapped with a safe fallback, so a new server value never breaks a whole page.
-- Endpoints live in `APIEndpoints.swift`, one namespace per API section (`PostEndpoints.like(id:)`). Paths are relative to `/v1`.
+- `docs/API.md` is the domain contract; `supabase/migrations` implement it. Change the contract and the migration first, then the app (`supabase/NOTES_IOS.md` maps every repository method to its table / RPC / function).
+- Row DTOs mirror the table / view / RPC row exactly: snake_case via `CodingKeys`, a `static let columns` select list (never `*` on `profiles`: `role` isn't granted), timestamps kept as `String` (keyset cursors need the exact microseconds; mappers parse them with `PostgresTimestamp`). RPCs and Edge Functions that return API camelCase JSON (`my_order`, `seller_orders`, `checkout`, …) reuse camelCase DTOs. Enum-like fields are decoded as `String` and mapped with a safe fallback.
+- `DalilTests/ContractTests` checks that every selected column exists in the migrations.
 
 ### 5.2 Errors
-- Repositories throw only `DataError`: `notFound`, `unauthorized`, `forbidden`, `conflict`, `validation(reason:)`, `network`, `server`, `decoding`. `CancellationError` passes through.
-- The server's `code` decides the case; the HTTP status is the fallback. `validation(reason:)` carries the server's message for display.
-- Services may translate to a domain error with a better message (`AuthError.invalidCredentials` for a 401 on login).
+- Repositories throw only `DataError`: `notFound`, `unauthorized`, `forbidden`, `conflict`, `validation(reason:)`, `network`, `server`, `decoding`. `CancellationError` passes through. Every call is wrapped in `withDataErrors { }`.
+- Mapping (`SupabaseErrorMapper`): Store SQL `PT<status>` + `hint` = API code; core SQLSTATEs (`22023`/`23514`/`23503` → validation, `P0002`/`PGRST116` → not found, `42501` → forbidden or unauthorized, `23505` → conflict); Edge Functions' `{ error, code, reason }` body; Auth error codes (`invalid_credentials`, `refresh_token_not_found` → unauthorized, `email_exists` → conflict). `validation(reason:)` carries the backend's message for display.
+- Services may translate to a domain error with a better message (`AuthError.invalidCredentials`, `.emailConfirmationRequired`).
 
-### 5.3 Auth & tokens
-- Access token (15 min) + rotating refresh token (30 d) in the Keychain (`KeychainTokenStore`, this-device-only, after-first-unlock).
-- On `401` the client refreshes **once** (single-flight) and retries; only a rejected refresh (`401` from `/auth/refresh`) clears the Keychain and `APIClient.sessionExpired` signs the user out. Every other refresh failure (429, 503, network, decoding) keeps the session and is thrown to the caller.
-- Launch restore (`APIAuthService`): only `.unauthorized` signs out. Otherwise the tokens stay, the last `/me` (cached by `FileSessionUserCache` in Application Support, cleared on sign-out / delete) is shown as an offline session, and the restore retries with backoff and whenever the scene becomes active (`RootScreen` → `AppViewModel.sceneDidBecomeActive`).
+### 5.3 Auth & session
+- supabase-swift owns the session: access + refresh token in the Keychain (`KeychainLocalStorage`), refreshed before expiry, attached to every PostgREST / Storage / Functions request (the publishable key when signed out).
+- Email/password: `signUp` with `data = { displayName, userType }` (the `handle_new_user` trigger builds the profile); confirmations are on, so sign-up without a session throws `AuthError.emailConfirmationRequired`.
+- Apple / Google: native SDKs, then `signInWithIdToken`. The request carries `sha256(nonce)` and Supabase gets the raw `AuthNonce`. A first sign-in that picked Business calls `rpc/set_user_type`; Apple's one-time name goes to `profiles.display_name`.
+- Launch restore (`RemoteAuthService`): only `.unauthorized` (rejected refresh) signs out. Otherwise the session stays, the last profile (`FileSessionUserCache`) is shown as an offline session, and the restore retries with backoff and when the scene becomes active. A session the backend ends (`signedOut` / `userDeleted` events) signs the user out.
+- Account deletion: the `delete-account` Edge Function (Storage files, then `auth.admin.deleteUser`; SQL cascades settle the Store).
 
 ### 5.4 Lists & uploads
-- Every list is paginated: `Page<T> { items, nextCursor }`; pass `nextCursor` back to get the next page. No "download everything and filter in Swift".
-- Images use the two-step `/uploads` flow (`UploadRepositoryProtocol`): get a ticket, `PUT` raw bytes, use `publicURL`. Max 10 MB, max 4 images per post.
-- Counters (likes) come back from the server (`PostLikeState`); never increment locally and write back.
+- Every list is paginated: `Page<T> { items, nextCursor }`. Repositories request one probe row more than the page (`KeysetPage`) and wrap the last row's keyset values into an opaque base64url `nextCursor` (`KeysetCursor`); ViewModels only pass it back. `seller_orders` keeps the RPC's own cursor.
+- Images upload straight to Storage (`UploadRepositoryProtocol` → `<bucket>/<auth.uid()>/<uuid>.<ext>`, max 10 MB, buckets `avatars` / `post-images` / `product-images`). Rows store the **path**; `StorageMedia` turns paths into public URLs when reading and public URLs back into paths when writing. Asset-catalog names and absolute URLs pass through untouched.
+- Counters (likes) come back from the backend (`like_post` → `PostLikeState`); never increment locally and write back.
 
 ### 5.5 Config & secrets
-- `Config/*.xcconfig` → `Info.plist` (`$(API_BASE_URL)`) → `AppConfig`. In xcconfig, `//` starts a comment, so URLs are written `http:/$()/localhost:8080`.
-- `Debug.xcconfig` / `Release.xcconfig` are committed and contain no secrets; local values go in git-ignored `Secrets.xcconfig` (see `.example`). Leave `API_BASE_URL` empty to run fully in memory.
-- Plain HTTP is allowed **only** for `localhost` and **only** in Debug (ATS exception inside `#ifdef DALIL_ALLOW_LOCALHOST_HTTP` in `Info.plist`, preprocessed per configuration). Edit that block as text — Xcode's plist editor drops `#ifdef` lines.
-- The app never ships server secrets (JWT signing key, storage keys, payment keys).
+- `Config/*.xcconfig` → `Info.plist` (`$(SUPABASE_URL)`, `$(SUPABASE_PUBLISHABLE_KEY)`) → `AppConfig.supabase`. In xcconfig, `//` starts a comment, so URLs are written `http:/$()/127.0.0.1:54321`.
+- `Debug.xcconfig` / `Release.xcconfig` are committed and contain no secrets; local values go in git-ignored `Secrets.xcconfig` (see `.example`). URL or key empty → the app runs fully in memory.
+- Plain HTTP is allowed **only** for `localhost` / `127.0.0.1` and **only** in Debug (ATS exception inside `#ifdef DALIL_ALLOW_LOCALHOST_HTTP` in `Info.plist`, preprocessed per configuration). Edit that block as text — Xcode's plist editor drops `#ifdef` lines.
+- The app ships only the publishable (anon) key. Never the service_role key, JWT secret, storage or payment keys; RLS decides what the anon/authenticated roles may do.
 
 ### 5.6 Store (API.md §7)
-Commerce gets its own models (`Models/Commerce/`), DTOs, `StoreEndpoints`, repository protocols and `API`/`InMemory` implementations in new files, wired through `AppContainer` like everything else.
+Commerce has its own models (`Models/Commerce/`), DTOs (`CommerceDTOs.swift` camelCase RPC / function JSON, `StoreRowDTOs.swift` rows), repository protocols and `Supabase`/`InMemory` implementations, wired through `AppContainer` like everything else. Checkout and payment confirmation go through the `checkout` Edge Function; StoreKit purchases send `appAccountToken` = the Supabase user id and post the signed transaction to `apple-entitlements`.
 
 ---
 
 ## 6. Naming & Style
 
-- Screens: `<Name>Screen` · ViewModels: `<Name>ViewModel` · Protocols: `<Name>Protocol` · Implementations: `API<Name>Repository`, `InMemory<Name>Repository` · Wire types: `<Name>DTO`, `<Name>RequestDTO`.
+- Screens: `<Name>Screen` · ViewModels: `<Name>ViewModel` · Protocols: `<Name>Protocol` · Implementations: `Supabase<Name>Repository`, `InMemory<Name>Repository` · Wire types: `<Name>RowDTO` (table rows), `<Name>ParamsDTO` (RPC bodies), `<Name>DTO` / `<Name>RequestDTO` (camelCase JSON).
 - Classes are `final` unless designed for inheritance.
 - `// MARK: -` sections: Properties, Dependencies, Init, Body / Actions, Helpers (matches current code).
 - 2-space indentation. No force unwraps in production paths.

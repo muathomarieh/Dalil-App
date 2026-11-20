@@ -7,13 +7,14 @@
 
 import Foundation
 
-/// Gets a Google ID token for `AuthServiceProtocol.signInWithGoogle(idToken:userType:)`.
+/// Gets Google tokens for `AuthServiceProtocol.signInWithGoogle(_:nonce:userType:)`.
 /// Keeps ViewModels free of the Google SDK; `GoogleSignInClient` is the real implementation.
 protocol GoogleSignInProviding: AnyObject {
   /// `false` when the build has no `GOOGLE_CLIENT_ID`: the button shows a disabled state.
   var isAvailable: Bool { get }
-  /// Presents Google's sign-in sheet and returns the ID token (JWT) for our server.
-  func signIn() async throws -> String
+  /// Presents Google's sign-in sheet and returns the ID token (JWT) for the backend.
+  /// `hashedNonce` (hex SHA-256 of `AuthNonce.raw`) is embedded in the ID token's `nonce` claim.
+  func signIn(hashedNonce: String?) async throws -> GoogleCredential
   /// Completes the OAuth redirect (`.onOpenURL`). Returns `true` if the URL was Google's.
   @discardableResult
   func handle(_ url: URL) -> Bool
@@ -39,6 +40,6 @@ nonisolated enum GoogleSignInError: LocalizedError, Equatable, Sendable {
 /// Used by previews, tests and builds without a Google client id.
 nonisolated final class UnavailableGoogleSignIn: GoogleSignInProviding {
   var isAvailable: Bool { false }
-  func signIn() async throws -> String { throw GoogleSignInError.notConfigured }
+  func signIn(hashedNonce: String?) async throws -> GoogleCredential { throw GoogleSignInError.notConfigured }
   func handle(_ url: URL) -> Bool { false }
 }

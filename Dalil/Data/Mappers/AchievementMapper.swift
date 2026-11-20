@@ -7,13 +7,13 @@
 
 import Foundation
 
-nonisolated extension AchievementDTO {
+nonisolated extension AchievementRowDTO {
   func toDomain() -> Achievement {
     Achievement(
       id: id,
       title: title,
       description: description,
-      imageURL: imageURL,
+      imageURL: imageUrl,
       rarity: Achievement.AchievementRarity(rawValue: rarity) ?? .common,
       xpReward: xpReward
     )

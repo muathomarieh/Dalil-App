@@ -85,6 +85,7 @@ struct AuthenticationScreen: View {
           isGoogleAvailable: authViewModel.isGoogleSignInAvailable,
           isBusy: authViewModel.isLoading,
           googleSignIn: { Task { await authViewModel.signInWithGoogle() } },
+          prepareAppleRequest: { authViewModel.prepareAppleRequest() },
           appleSignIn: { identityToken, displayName in
             Task { await authViewModel.signInWithApple(identityToken: identityToken, displayName: displayName) }
           },

@@ -7,11 +7,16 @@
 
 import Foundation
 
-nonisolated extension PostDTO {
-  func toDomain() -> Post {
+nonisolated extension PostRowDTO {
+  func toDomain(media: StorageMedia) throws -> Post {
     Post(
       id: id,
-      author: author.toDomain(),
+      author: UserSummary(
+        id: authorId,
+        displayName: authorDisplayName,
+        avatarURL: media.displayURL(for: authorAvatarPath, in: .avatars),
+        level: authorLevel
+      ),
       title: title,
       text: text,
       hashtags: hashtags,
@@ -19,23 +24,35 @@ nonisolated extension PostDTO {
       placeId: placeId,
       placeName: placeName,
       location: location,
-      imageURLs: imageURLs,
+      imageURLs: media.displayURLs(for: imagePaths, in: .postImages),
       likesCount: likesCount,
       likedByMe: likedByMe,
-      createdAt: createdAt,
-      updatedAt: updatedAt
+      createdAt: try PostgresTimestamp.require(createdAt),
+      updatedAt: try PostgresTimestamp.require(updatedAt)
+    )
+  }
+
+  /// Keyset of this row for `sort` (trending rows also carry their score and the frozen window).
+  func cursor(sort: PostSort) -> PostsCursor {
+    PostsCursor(
+      sort: sort.rawValue,
+      createdAt: PostgresTimestamp.normalized(createdAt),
+      id: id,
+      score: sort == .trending ? trendingScore : nil,
+      windowEnd: sort == .trending ? windowEnd.map(PostgresTimestamp.normalized) : nil
     )
   }
 }
 
-nonisolated extension LikeResponseDTO {
+nonisolated extension LikeStateRowDTO {
   func toDomain() -> PostLikeState {
     PostLikeState(likesCount: likesCount, likedByMe: likedByMe)
   }
 }
 
-nonisolated extension CreatePostRequestDTO {
-  init(_ draft: PostDraft) {
+nonisolated extension PostInsertRowDTO {
+  /// `imageURLs` are the public URLs from the upload step; the row stores their `post-images` paths.
+  init(_ draft: PostDraft, media: StorageMedia) {
     self.init(
       title: draft.title,
       text: draft.text,
@@ -43,12 +60,12 @@ nonisolated extension CreatePostRequestDTO {
       category: draft.category.rawValue,
       placeId: draft.placeId,
       location: draft.location,
-      imageURLs: draft.imageURLs
+      imagePaths: media.storedValues(for: draft.imageURLs, in: .postImages)
     )
   }
 }
 
-nonisolated extension UpdatePostRequestDTO {
+nonisolated extension PostUpdateRowDTO {
   init(_ update: PostUpdate) {
     self.init(
       title: update.title,
@@ -58,4 +75,6 @@ nonisolated extension UpdatePostRequestDTO {
       location: update.location
     )
   }
+
+  var isEmpty: Bool { title == nil && text == nil && hashtags == nil && category == nil && location == nil }
 }

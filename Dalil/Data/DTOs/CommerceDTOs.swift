@@ -7,110 +7,19 @@
 
 import Foundation
 
-// Wire types for docs/API.md §7 Store. Enum-like fields stay `String` and are mapped with a fallback.
+// camelCase API JSON (docs/API.md §7) as returned by the Store RPCs (`store_config`, `my_order`,
+// `seller_orders`, `seller_update_order`, `seller_stats`) and the Edge Functions (`checkout`,
+// `apple-entitlements`). Table rows (snake_case) are in `StoreRowDTOs.swift`.
+// Enum-like fields stay `String` and are mapped with a fallback.
 
-// MARK: - Catalog
-
-nonisolated struct SellerSummaryDTO: Codable, Sendable {
-  let id: String
-  let storeName: String
-  let logoURL: String?
-  let isVerified: Bool
-}
-
-nonisolated struct SellerProfileDTO: Codable, Sendable {
-  let id: String
-  let userId: String
-  let storeName: String
-  let bio: String
-  let logoURL: String?
-  let coverURL: String?
-  let city: String
-  let rating: Double
-  let reviewCount: Int
-  let isVerified: Bool
-  let productCount: Int
-  let createdAt: Date
-}
-
-nonisolated struct ProductDTO: Codable, Sendable {
-  let id: String
-  let kind: String
-  let category: String
-  let title: String
-  let description: String
-  let priceMinor: Int
-  let currency: String
-  let imageURLs: [String]
-  let seller: SellerSummaryDTO?
-  let stock: Int?
-  let appStoreProductId: String?
-  let placeId: String?
-  let city: String?
-  let rating: Double
-  let reviewCount: Int
-  let isActive: Bool
-  let isOwned: Bool
-  let createdAt: Date
-  let updatedAt: Date
-}
-
-/// Response of `GET /store/config`.
+/// Result of `rpc/store_config`.
 nonisolated struct StoreConfigDTO: Codable, Sendable {
   let checkoutEnabled: Bool
   let paymentProvider: String
   let currencies: [String]
 }
 
-nonisolated struct StoreHomeDTO: Codable, Sendable {
-  let featured: [ProductDTO]
-  let digital: [ProductDTO]
-  let experiences: [ProductDTO]
-  let souvenirs: [ProductDTO]
-  let topSellers: [SellerProfileDTO]
-}
-
-// MARK: - Seller Requests
-
-/// Body of `PUT /me/seller`.
-nonisolated struct UpsertSellerRequestDTO: Encodable, Sendable {
-  let storeName: String
-  let bio: String
-  let logoURL: String?
-  let coverURL: String?
-  let city: String
-}
-
-/// Body of `POST /me/seller/products`.
-nonisolated struct CreateProductRequestDTO: Encodable, Sendable {
-  let kind: String
-  let category: String
-  let title: String
-  let description: String
-  let priceMinor: Int
-  let currency: String
-  let imageURLs: [String]
-  let stock: Int?
-  let placeId: String?
-  let city: String?
-}
-
-/// Body of `PATCH /me/seller/products/:id`; `nil` fields are omitted.
-nonisolated struct UpdateProductRequestDTO: Encodable, Sendable {
-  let kind: String?
-  let category: String?
-  let title: String?
-  let description: String?
-  let priceMinor: Int?
-  let currency: String?
-  let imageURLs: [String]?
-  let stock: Int?
-  let placeId: String?
-  let city: String?
-  let isActive: Bool?
-}
-
-/// Response of `GET /me/seller/stats`.
+/// Result of `rpc/seller_stats`.
 nonisolated struct SellerStatsDTO: Codable, Sendable {
   let activeProducts: Int
   let inactiveProducts: Int
@@ -119,26 +28,9 @@ nonisolated struct SellerStatsDTO: Codable, Sendable {
   let currency: String
 }
 
-/// Body of `PATCH /me/seller/orders/:orderId`.
-nonisolated struct UpdateSellerOrderRequestDTO: Encodable, Sendable {
-  let status: String
-  let trackingNumber: String?
-}
+// MARK: - Orders
 
-// MARK: - Cart & Orders
-
-nonisolated struct CartItemDTO: Codable, Sendable {
-  let product: ProductDTO
-  let quantity: Int
-}
-
-nonisolated struct CartDTO: Codable, Sendable {
-  let items: [CartItemDTO]
-  let subtotalMinor: Int
-  let currency: String
-  let itemCount: Int
-}
-
+/// `Address`; also the shape of the `orders.shipping_address` jsonb column.
 nonisolated struct AddressDTO: Codable, Sendable {
   let fullName: String
   let phone: String
@@ -153,6 +45,7 @@ nonisolated struct OrderItemDTO: Codable, Sendable {
   /// `nil` once the product or seller is deleted.
   let productId: String?
   let title: String
+  /// Snapshot of the product's first image: a `product-images` path, a URL or an asset name.
   let imageURL: String?
   let unitPriceMinor: Int
   let quantity: Int
@@ -181,17 +74,25 @@ nonisolated struct PaymentDTO: Codable, Sendable {
   let redirectURL: String?
 }
 
-/// Response of `POST /me/orders`.
+/// Response of the `checkout` Edge Function (`POST /checkout`).
 nonisolated struct CheckoutResponseDTO: Codable, Sendable {
   let order: OrderDTO
   let payment: PaymentDTO
+}
+
+/// `SellerOrder.buyer` as `seller_order_json` builds it: a storage path, not a URL.
+nonisolated struct SellerOrderBuyerDTO: Codable, Sendable {
+  let id: String
+  let displayName: String
+  let avatarPath: String?
+  let level: Int
 }
 
 nonisolated struct SellerOrderDTO: Codable, Sendable {
   let id: String
   let orderId: String
   /// Omitted once the buyer deleted their account.
-  let buyer: UserSummaryDTO?
+  let buyer: SellerOrderBuyerDTO?
   let items: [OrderItemDTO]
   let subtotalMinor: Int
   let currency: String
@@ -205,24 +106,55 @@ nonisolated struct SellerOrderDTO: Codable, Sendable {
   let updatedAt: Date
 }
 
-/// Body of `PUT /me/cart/items/:productId`.
-nonisolated struct SetCartQuantityRequestDTO: Encodable, Sendable {
-  let quantity: Int
-}
-
-/// Body of `POST /me/orders`.
+/// Body of the `checkout` Edge Function.
 nonisolated struct CreateOrderRequestDTO: Encodable, Sendable {
   let shippingAddress: AddressDTO?
   let idempotencyKey: String
 }
 
-/// Body of `POST /me/orders/:id/confirm-payment`.
+/// Body of `checkout/orders/:id/confirm-payment`.
 nonisolated struct ConfirmPaymentRequestDTO: Encodable, Sendable {
   let providerReference: String?
 }
 
+/// Body of `rpc/my_order`.
+nonisolated struct OrderIdParamsDTO: Encodable, Sendable {
+  let pOrderId: String
+
+  enum CodingKeys: String, CodingKey {
+    case pOrderId = "p_order_id"
+  }
+}
+
+/// Body of `rpc/seller_orders` (the RPC owns its opaque cursor).
+nonisolated struct SellerOrdersParamsDTO: Encodable, Sendable {
+  let pStatus: String?
+  let pLimit: Int
+  let pCursor: String?
+
+  enum CodingKeys: String, CodingKey {
+    case pStatus = "p_status"
+    case pLimit = "p_limit"
+    case pCursor = "p_cursor"
+  }
+}
+
+/// Body of `rpc/seller_update_order`.
+nonisolated struct SellerUpdateOrderParamsDTO: Encodable, Sendable {
+  let pOrderId: String
+  let pStatus: String
+  let pTrackingNumber: String?
+
+  enum CodingKeys: String, CodingKey {
+    case pOrderId = "p_order_id"
+    case pStatus = "p_status"
+    case pTrackingNumber = "p_tracking_number"
+  }
+}
+
 // MARK: - Entitlements
 
+/// Response items of the `apple-entitlements` Edge Function.
 nonisolated struct EntitlementDTO: Codable, Sendable {
   let productId: String
   let appStoreProductId: String
@@ -231,7 +163,7 @@ nonisolated struct EntitlementDTO: Codable, Sendable {
   let expiresAt: Date?
 }
 
-/// Body of `POST /me/entitlements/apple`.
+/// Body of the `apple-entitlements` Edge Function.
 nonisolated struct AppleTransactionRequestDTO: Encodable, Sendable {
   let signedTransaction: String
 }

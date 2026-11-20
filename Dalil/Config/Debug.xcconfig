@@ -1,12 +1,16 @@
 // Debug.xcconfig — committed, no secrets.
-// Values reach the app through Info.plist ($(API_BASE_URL)) → AppConfig.
+// Values reach the app through Info.plist ($(SUPABASE_URL)) → AppConfig.
 // `//` starts a comment in xcconfig, so URLs are written as http:/$()/host.
 
-API_BASE_URL = http:/$()/localhost:8080
-// Google OAuth iOS client id — public (not a secret); the server's GOOGLE_CLIENT_ID must match.
+// Local Supabase stack (`supabase start`). The key stays empty here, so a fresh checkout runs on
+// in-memory sample data; put the local publishable (anon) key in Secrets.xcconfig to use the stack.
+// Never put the service_role key in the app.
+SUPABASE_URL = http:/$()/127.0.0.1:54321
+SUPABASE_PUBLISHABLE_KEY =
+// Google OAuth iOS client id — public (not a secret). Supabase Auth's Google client_id must list it.
 GOOGLE_CLIENT_ID = 364982276746-955om5tv9g3nghejjbgku45rj6vinoe3.apps.googleusercontent.com
 
-// Lets Info.plist include the localhost-only ATS exception (Debug only).
+// Lets Info.plist include the local-stack-only ATS exception (Debug only).
 INFOPLIST_PREPROCESS = YES
 INFOPLIST_PREPROCESSOR_DEFINITIONS = DALIL_ALLOW_LOCALHOST_HTTP=1
 

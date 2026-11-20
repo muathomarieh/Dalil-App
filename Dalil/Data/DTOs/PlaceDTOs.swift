@@ -7,13 +7,20 @@
 
 import Foundation
 
-nonisolated struct PlaceDTO: Codable, Sendable {
+/// Row of `public.places` (also the result rows of `rpc/search_places`).
+nonisolated struct PlaceRowDTO: Codable, Sendable {
+  static let columns = "id,name,subtitle,description,latitude,longitude,address,city,category,images,rating,review_count,key_facts,opening_hours,pricing,accessibility,created_at,updated_at"
+
   let id: String
   let name: String
   let subtitle: String
   let description: String
-  let location: GeoLocationDTO
+  let latitude: Double
+  let longitude: Double
+  let address: String
+  let city: String
   let category: String
+  /// Absolute URLs, asset-catalog names or `place-images` paths.
   let images: [String]
   let rating: Double
   let reviewCount: Int
@@ -21,17 +28,20 @@ nonisolated struct PlaceDTO: Codable, Sendable {
   let openingHours: OpeningHoursDTO
   let pricing: Int
   let accessibility: Bool
-  let createdAt: Date
-  let updatedAt: Date
+  let createdAt: String
+  let updatedAt: String
+
+  enum CodingKeys: String, CodingKey {
+    case id, name, subtitle, description, latitude, longitude, address, city, category, images, rating, pricing, accessibility
+    case reviewCount = "review_count"
+    case keyFacts = "key_facts"
+    case openingHours = "opening_hours"
+    case createdAt = "created_at"
+    case updatedAt = "updated_at"
+  }
 }
 
-nonisolated struct GeoLocationDTO: Codable, Sendable {
-  let latitude: Double
-  let longitude: Double
-  let address: String
-  let city: String
-}
-
+/// `places.opening_hours` jsonb — camelCase inside the JSON, exactly API.md `OpeningHours`.
 nonisolated struct OpeningHoursDTO: Codable, Sendable {
   let monday: DayScheduleDTO
   let tuesday: DayScheduleDTO
@@ -48,62 +58,44 @@ nonisolated struct DayScheduleDTO: Codable, Sendable {
   let closeTime: String?
 }
 
+/// Body of `rpc/search_places` (keyset on `created_at desc, id desc`).
+nonisolated struct SearchPlacesParamsDTO: Encodable, Sendable {
+  let pQ: String?
+  let pCategory: String?
+  let pLimit: Int
+  let pCursorCreatedAt: String?
+  let pCursorId: String?
+
+  enum CodingKeys: String, CodingKey {
+    case pQ = "p_q"
+    case pCategory = "p_category"
+    case pLimit = "p_limit"
+    case pCursorCreatedAt = "p_cursor_created_at"
+    case pCursorId = "p_cursor_id"
+  }
+}
+
 // MARK: - AR Experience
 
-nonisolated struct ARExperienceDTO: Codable, Sendable {
+/// Row of `public.ar_experiences`. `model_kind` + `model_reference` map to `ARModelSource`.
+nonisolated struct ARExperienceRowDTO: Codable, Sendable {
+  static let columns = "id,place_id,title,subtitle,model_kind,model_reference,initial_size"
+
   let id: String
   let placeId: String
   let title: String
   let subtitle: String
-  let modelSource: ARModelSourceDTO
-  let initialSize: Float
-}
+  /// `bundled` | `remote` | `placeholder`
+  let modelKind: String
+  /// Bundle file name (bundled) or absolute URL (remote); `nil` for placeholder.
+  let modelReference: String?
+  let initialSize: Double
 
-/// Accepts both a flat `{ "type": "remote", "url": "…" }` and Swift's synthesized
-/// enum shape `{ "remote": { "url": "…" } }`. Unknown kinds fall back to `.placeholder`.
-nonisolated enum ARModelSourceDTO: Codable, Sendable {
-  case bundled(fileName: String)
-  case remote(url: String)
-  case placeholder
-
-  private enum CodingKeys: String, CodingKey {
-    case type, fileName, url, bundled, remote, placeholder
-  }
-
-  nonisolated private struct Payload: Codable {
-    let fileName: String?
-    let url: String?
-  }
-
-  init(from decoder: any Decoder) throws {
-    let container = try decoder.container(keyedBy: CodingKeys.self)
-
-    if let type = try container.decodeIfPresent(String.self, forKey: .type) {
-      switch type {
-      case "bundled": self = .bundled(fileName: try container.decode(String.self, forKey: .fileName))
-      case "remote": self = .remote(url: try container.decode(String.self, forKey: .url))
-      default: self = .placeholder
-      }
-    } else if let payload = try container.decodeIfPresent(Payload.self, forKey: .bundled), let fileName = payload.fileName {
-      self = .bundled(fileName: fileName)
-    } else if let payload = try container.decodeIfPresent(Payload.self, forKey: .remote), let url = payload.url {
-      self = .remote(url: url)
-    } else {
-      self = .placeholder
-    }
-  }
-
-  func encode(to encoder: any Encoder) throws {
-    var container = encoder.container(keyedBy: CodingKeys.self)
-    switch self {
-    case .bundled(let fileName):
-      try container.encode("bundled", forKey: .type)
-      try container.encode(fileName, forKey: .fileName)
-    case .remote(let url):
-      try container.encode("remote", forKey: .type)
-      try container.encode(url, forKey: .url)
-    case .placeholder:
-      try container.encode("placeholder", forKey: .type)
-    }
+  enum CodingKeys: String, CodingKey {
+    case id, title, subtitle
+    case placeId = "place_id"
+    case modelKind = "model_kind"
+    case modelReference = "model_reference"
+    case initialSize = "initial_size"
   }
 }

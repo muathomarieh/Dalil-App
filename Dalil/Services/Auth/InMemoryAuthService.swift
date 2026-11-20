@@ -56,12 +56,12 @@ final class InMemoryAuthService: AuthServiceProtocol {
   }
 
   // MARK: - Apple / Google
-  func signInWithApple(identityToken: String, displayName: String?, userType: UserType?) async throws -> UserModel {
+  func signInWithApple(identityToken: String, nonce: String?, displayName: String?, userType: UserType?) async throws -> UserModel {
     federatedSignIn(subject: "apple:\(identityToken)", displayName: displayName ?? "Apple User", userType: userType)
   }
 
-  func signInWithGoogle(idToken: String, userType: UserType?) async throws -> UserModel {
-    federatedSignIn(subject: "google:\(idToken)", displayName: "Google User", userType: userType)
+  func signInWithGoogle(_ credential: GoogleCredential, nonce: String?, userType: UserType?) async throws -> UserModel {
+    federatedSignIn(subject: "google:\(credential.idToken)", displayName: "Google User", userType: userType)
   }
 
   // MARK: - Sign Out / Delete

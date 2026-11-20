@@ -1,0 +1,202 @@
+# Manual steps
+
+Everything you must do by hand, in order, to take the Supabase backend live. Gathered from
+`supabase/NOTES_CORE.md`, `supabase/NOTES_STORE.md`, `supabase/functions/README.md`, `config.toml` and the
+migrations. Do it on a **staging** project first, then repeat on production.
+
+Values used below: bundle id `com.eightbitbiss.Dalil`, project ref `<ref>`.
+
+## 1. Create the project
+
+- [ ] supabase.com → New project. Region: the closest to Jordan that the plan offers (a European region
+      such as Frankfurt is ~60–80 ms from Amman). Save the database password in your password manager.
+- [ ] Note the project ref, the URL `https://<ref>.supabase.co`, the **publishable (anon) key** and the
+      **service role / secret key** (Dashboard → Project Settings → API). The service key never goes in the app.
+
+## 2. Link the CLI and push the schema
+
+```bash
+brew install supabase/tap/supabase
+cd <repo>
+supabase login
+supabase link --project-ref <ref>
+supabase db push            # applies supabase/migrations/* in order
+```
+
+- [ ] `db push` applies all 22 migrations, including the reference data (12 achievements, 6 App Store
+      products, 3 currencies, `store_settings` with provider `disabled`). It does **not** run seeds.
+- [ ] Check: Table Editor shows the tables; `select count(*) from public.achievements;` = 12.
+
+
+## 3. Auth settings in the dashboard
+
+Hosted projects ignore `config.toml`, so copy its values:
+
+- [ ] Authentication → Sign In / Providers → **Email**: enabled, **Confirm email on**, minimum password 8.
+- [ ] Authentication → Sessions / JWT: access token expiry **900** s; refresh token rotation **on**, reuse
+      interval **10** s.
+- [ ] Anonymous sign-ins **off**; manual linking **off**.
+- [ ] URL configuration: Site URL (your site or app URL), redirect URL `com.eightbitbiss.Dalil://login-callback`.
+      Until the app registers that URL scheme and handles the link, confirmation emails land on the Site URL;
+      make sure that page tells people to go back to the app and sign in.
+
+## 4. Sign in with Apple
+
+- [ ] Apple Developer → Identifiers → the app id `com.eightbitbiss.Dalil` has **Sign in with Apple** enabled.
+- [ ] Dashboard → Auth → Providers → **Apple**: enabled; **Client IDs** = `com.eightbitbiss.Dalil` (native
+      `signInWithIdToken` only needs the bundle id).
+- [ ] Only if you add the web OAuth flow later: create a **Services ID** and a Sign in with Apple **key**
+      (.p8, Key ID, Team ID), generate the client secret, add the Services ID to Client IDs
+      (comma-separated) and paste the secret. Locally these are `SUPABASE_AUTH_EXTERNAL_APPLE_CLIENT_ID` /
+      `SUPABASE_AUTH_EXTERNAL_APPLE_SECRET`.
+- [ ] Nonce checks stay on (`skip_nonce_check = false`): the app must send the raw nonce it hashed into
+      the Apple request.
+
+## 5. Google
+
+- [ ] Google Cloud Console → Credentials: the **iOS** OAuth client id (same as `GOOGLE_CLIENT_ID` in
+      `Dalil/Config/*.xcconfig`). Create a **Web** client id too if the dashboard asks for a secret.
+- [ ] Dashboard → Auth → Providers → **Google**: enabled; Client IDs include the iOS client id; client
+      secret = the Web client's secret. Locally: `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` /
+      `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`, plus `SUPABASE_AUTH_SITE_URL`.
+- [ ] Info.plist keeps the reversed client id URL scheme in sync.
+
+## 6. Edge Function secrets
+
+`SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are injected automatically.
+
+Production:
+
+```bash
+supabase secrets set \
+  APPLE_BUNDLE_ID=com.eightbitbiss.Dalil \
+  APPLE_APP_APPLE_ID=<numeric App Store app id> \
+  DALIL_ENV=production \
+  CRON_SECRET=$(openssl rand -hex 32)
+```
+
+Staging / dev only (the `mock` provider):
+
+```bash
+supabase secrets set PAYMENT_WEBHOOK_SECRET=$(openssl rand -hex 32)
+```
+
+- [ ] Without `APPLE_APP_APPLE_ID` only Sandbox transactions are accepted.
+- [ ] **Never** set `APPLE_ALLOW_XCODE_TRANSACTIONS` in production (it accepts unsigned Xcode transactions;
+      the code also refuses it when `DALIL_ENV=production`).
+- [ ] Never set `PAYMENT_WEBHOOK_SECRET` / the `mock` provider in production (refused when `DALIL_ENV=production`).
+
+## 7. Deploy the Edge Functions
+
+```bash
+supabase functions deploy checkout apple-entitlements delete-account \
+  payment-webhook app-store-notifications settle-refunds
+```
+
+`config.toml` sets `verify_jwt` per function, which the CLI applies on deploy:
+
+| Function | verify_jwt |
+|---|---|
+| `checkout`, `apple-entitlements`, `delete-account` | true |
+| `payment-webhook`, `app-store-notifications`, `settle-refunds` | **false** (they authenticate the caller themselves) |
+
+- [ ] Check in Dashboard → Edge Functions that the three `false` ones show "Verify JWT: off". If not,
+      redeploy them with `--no-verify-jwt`.
+
+## 8. pg_cron (unpaid-order expiry)
+
+- [ ] Dashboard → Integrations → **Cron**: enable.
+- [ ] Check the job the migration tried to create:
+      `select * from cron.job where jobname = 'dalil-expire-pending-orders';`
+- [ ] If missing (pg_cron was not enabled when the migration ran), create it:
+
+```sql
+select cron.schedule('dalil-expire-pending-orders', '* * * * *',
+                     'select private.expire_pending_orders(100)');
+```
+
+## 9. App Store Connect
+
+- [ ] Create the 6 In-App Purchase products with exactly these ids (they match migration `20261120002000`
+      and `Dalil.storekit`): `com.dalil.ar.petra.premium`, `com.dalil.ar.jerash.premium`,
+      `com.dalil.guide.amman.food`, `com.dalil.guide.wadirum.nightsky`, `com.dalil.cosmetic.frame.golden`,
+      `com.dalil.pro.monthly` (auto-renewing subscription).
+- [ ] App Information → **App Store Server Notifications**: Version 2, both **Production** and **Sandbox**
+      URL `https://<ref>.supabase.co/functions/v1/app-store-notifications`.
+- [ ] No App Store Server API key (.p8 / Issuer ID) is needed: the code verifies JWS locally.
+
+## 10. Production content (places)
+
+Places and AR experiences are content, not migrations.
+
+- [ ] Load production places (an adapted copy of the places / AR sections of `seeds/01_core.sql`, or an
+      admin import through the dashboard). **Do not** run `01_core.sql` as is: it creates demo users.
+- [ ] Then run **section 1 only** of `seeds/02_store.sql` (one `update`) to link the Petra AR tour to the
+      `petra` place. **Do not** run section 2 (demo sellers, provider `mock`).
+- [ ] Upload place images to the `place-images` bucket (as an admin or from the dashboard) if you use
+      storage paths instead of asset names.
+
+## 11. Make yourself admin
+
+- [ ] Sign up in the app (or Dashboard → Authentication → Add user), then in the SQL editor:
+
+```sql
+update public.profiles set role = 'admin' where id = '<your user uuid>';
+```
+
+## 12. Xcode configuration
+
+- [ ] Copy `Dalil/Config/Secrets.xcconfig.example` to `Dalil/Config/Secrets.xcconfig` (git-ignored) and set:
+
+```
+SUPABASE_URL = https:/$()/<ref>.supabase.co
+SUPABASE_PUBLISHABLE_KEY = sb_publishable_...
+```
+
+  (`/$()/` stops xcconfig treating `//` as a comment.) Debug defaults to the local stack
+  `http://127.0.0.1:54321`. Leaving `SUPABASE_URL` empty runs the app on in-memory sample data.
+- [ ] Never put the service role key in the app.
+- [ ] StoreKit purchases must pass `appAccountToken = <Supabase user id>`, or App Store notifications for
+      purchases the app never posted cannot be matched to a user.
+
+## 13. Sandbox purchase test (staging)
+
+- [ ] Create a Sandbox tester in App Store Connect; sign in on a device (Settings → App Store → Sandbox Account).
+- [ ] Buy a digital item; check `select * from public.entitlements;` has a row with `environment = 'Sandbox'`
+      and the app shows it as owned.
+- [ ] Refund it from the Sandbox (or wait for a subscription renewal) and check
+      `select notification_type, outcome from private.app_store_notifications order by created_at desc;`
+      shows `revoked` / `applied`, and the item is no longer owned.
+- [ ] Check Edge Function logs for `Rejected StoreKit transaction` (verification problems with
+      `@peculiar/x509` / `jose` on the Edge runtime are the main open risk).
+
+## 14. Delete-account test (staging)
+
+- [ ] As a test user: upload an avatar, create a post with an image, add to cart, place a `mock` order;
+      as a test seller: have a `paid` slice.
+- [ ] Delete the account from the app (`POST /functions/v1/delete-account` → 204).
+- [ ] Check: Storage has nothing under `<uid>/` in any bucket; `auth.users` and `profiles` rows gone;
+      the order still exists with `buyer_id` null and the address reduced to city + country; the
+      seller's paid slice is cancelled with a refund recorded.
+
+## 15. Real payment provider (later)
+
+- [ ] When the business is registered: pick Tap / HyperPay / PayTabs, implement
+      `supabase/functions/_shared/payments/<provider>.ts`, add it to `registry.ts`, add a migration widening
+      `store_settings_payment_provider_check`, set its secrets.
+- [ ] `update private.store_settings set payment_provider = '<id>';`
+- [ ] Register the webhook URL `https://<ref>.supabase.co/functions/v1/payment-webhook/<id>`.
+- [ ] Schedule `settle-refunds` every few minutes with pg_cron + pg_net, sending `X-Cron-Secret: <CRON_SECRET>`.
+- [ ] Until then production stays `disabled`: checkout answers 503 ("coming soon"); browse, cart, seller
+      hub and IAP keep working.
+
+## 16. Decommission Vapor / Hetzner (when ready)
+
+Only after the app release that uses Supabase is live and older app versions no longer need the old API:
+
+- [ ] Export anything you want to keep from the old Postgres (users cannot be migrated with their
+      passwords; they sign up again or use Apple / Google).
+- [ ] Stop the Docker Compose stack on the server and keep a final backup (restic → R2) for a while.
+- [ ] Delete the Hetzner server (and its snapshots / backups add-on), the `api.dalil` DNS records, the R2
+      image bucket and its token, and the GitHub Actions image build, when nothing points at them.
+- [ ] Remove `API_BASE_URL` from the xcconfigs and, once unused, the `server/` folder and the API repositories.

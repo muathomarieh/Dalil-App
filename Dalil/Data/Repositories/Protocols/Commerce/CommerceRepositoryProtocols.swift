@@ -8,7 +8,7 @@
 import Foundation
 
 // docs/API.md §7 Store. Domain models only; implementations throw `DataError`.
-// `API*Repository` talks to our server, `InMemory*Repository` backs previews, tests and the offline fallback.
+// `Supabase*Repository` talks to the backend, `InMemory*Repository` backs previews, tests and the offline fallback.
 
 // MARK: - Store Repository Protocol (§7.2)
 protocol StoreRepositoryProtocol: Sendable {

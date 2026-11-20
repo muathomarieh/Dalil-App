@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Supabase
 
 /// Composition root: builds every dependency once and hands out ViewModels.
 /// `live(config:)` / `inMemory()` / `preview()` are factories, not singletons — nothing here is global.
@@ -26,7 +27,7 @@ final class AppContainer {
   /// Wraps the Google SDK; the app forwards OAuth redirects to it from `.onOpenURL`.
   let googleSignIn: GoogleSignInProviding
 
-  /// `true` when backed by our server, `false` for in-memory data.
+  /// `true` when backed by Supabase, `false` for in-memory data.
   let isUsingAPI: Bool
 
   // MARK: - Init
@@ -56,41 +57,40 @@ final class AppContainer {
 
   // MARK: - Factories
 
-  /// Production wiring: API repositories when `config.apiBaseURL` is set, otherwise in-memory data
-  /// so the app keeps running before the server is deployed.
+  /// Production wiring: Supabase repositories when `config.supabase` is set, otherwise in-memory data
+  /// so the app keeps running before the backend is configured.
   static func live(config: AppConfig) -> AppContainer {
     let googleSignIn = GoogleSignInClient(clientID: config.googleClientID)
-    guard let baseURL = config.apiBaseURL else { return inMemory(googleSignIn: googleSignIn) }
-    return api(
-      baseURL: baseURL, tokenStore: KeychainTokenStore(), userCache: FileSessionUserCache(),
-      appStore: StoreKitClient(), googleSignIn: googleSignIn
+    guard let backend = config.supabase else { return inMemory(googleSignIn: googleSignIn) }
+    return supabase(
+      client: SupabaseClientFactory.make(backend), projectURL: backend.url,
+      userCache: FileSessionUserCache(), appStore: StoreKitClient(), googleSignIn: googleSignIn
     )
   }
 
-  /// Everything backed by our server at `baseURL` — `live()` with the Keychain, integration tests with
-  /// an `InMemoryTokenStore`.
-  static func api(
-    baseURL: URL,
-    tokenStore: any TokenStore,
+  /// Everything backed by one `SupabaseClient` — `live()` with the Keychain session, integration
+  /// tests with an in-memory one.
+  static func supabase(
+    client: SupabaseClient,
+    projectURL: URL,
     userCache: any SessionUserCache = InMemorySessionUserCache(),
-    session: URLSession = .shared,
     appStore: AppStoreClientProtocol,
     googleSignIn: GoogleSignInProviding = UnavailableGoogleSignIn()
   ) -> AppContainer {
-    let client = APIClient(baseURL: baseURL, tokenStore: tokenStore, session: session)
-    let userRepository = APIUserRepository(client: client)
-    let uploadRepository = APIUploadRepository(client: client)
+    let media = StorageMedia(projectURL: projectURL)
+    let userRepository = SupabaseUserRepository(client: client, media: media)
+    let uploadRepository = SupabaseUploadRepository(client: client)
 
     return AppContainer(
-      authService: APIAuthService(client: client, tokenStore: tokenStore, userRepository: userRepository, userCache: userCache),
+      authService: RemoteAuthService(auth: SupabaseAuthRepository(client: client), userRepository: userRepository, userCache: userCache),
       userService: UserService(repository: userRepository, uploads: uploadRepository),
-      placeService: PlaceService(repository: APIPlaceRepository(client: client)),
-      postService: PostService(repository: APIPostRepository(client: client), uploads: uploadRepository),
-      achievementService: AchievementService(repository: APIAchievementRepository(client: client)),
-      arExperienceService: ARExperienceService(repository: APIARExperienceRepository(client: client)),
+      placeService: PlaceService(repository: SupabasePlaceRepository(client: client, media: media)),
+      postService: PostService(repository: SupabasePostRepository(client: client, media: media), uploads: uploadRepository),
+      achievementService: AchievementService(repository: SupabaseAchievementRepository(client: client)),
+      arExperienceService: ARExperienceService(repository: SupabaseARExperienceRepository(client: client)),
       arModelLoader: ARModelLoader(),
       arCapabilities: ARKitCapabilityProvider(),
-      commerce: .api(client: client, uploads: uploadRepository, appStore: appStore),
+      commerce: .supabase(client: client, media: media, uploads: uploadRepository, appStore: appStore),
       googleSignIn: googleSignIn,
       isUsingAPI: true
     )

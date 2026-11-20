@@ -31,6 +31,8 @@ final class AuthViewModel {
   // MARK: - Dependencies
   private let authService: AuthServiceProtocol
   private let googleSignIn: GoogleSignInProviding
+  /// Nonce of the Apple request in flight (its hash went into the request).
+  private var appleNonce: AuthNonce?
 
   // MARK: - Initialization
   /// Session state itself is observed by `AppViewModel`; this ViewModel only drives the sign-in form.
@@ -41,16 +43,17 @@ final class AuthViewModel {
   }
 
   // MARK: - Google Sign In
-  /// Presents Google's sheet, then exchanges the ID token with our server. Cancelling is silent.
+  /// Presents Google's sheet, then exchanges the ID token with the backend. Cancelling is silent.
   func signInWithGoogle() async {
     guard googleSignIn.isAvailable else {
       errorMessage = GoogleSignInError.notConfigured.errorDescription
       return
     }
     errorMessage = nil
+    let nonce = AuthNonce.make()
     do {
-      let idToken = try await googleSignIn.signIn()
-      await signInWithGoogle(idToken: idToken)
+      let credential = try await googleSignIn.signIn(hashedNonce: nonce.hashed)
+      await signInWithGoogle(credential, nonce: nonce.raw)
     } catch GoogleSignInError.cancelled {
       return
     } catch {
@@ -58,17 +61,26 @@ final class AuthViewModel {
     }
   }
 
-  func signInWithGoogle(idToken: String) async {
+  func signInWithGoogle(_ credential: GoogleCredential, nonce: String?) async {
     await authenticate { [selectedUserType] in
-      try await $0.signInWithGoogle(idToken: idToken, userType: selectedUserType)
+      try await $0.signInWithGoogle(credential, nonce: nonce, userType: selectedUserType)
     }
   }
 
   // MARK: - Apple Sign In
+  /// Starts an Apple request: returns the hashed nonce for `ASAuthorizationAppleIDRequest.nonce`.
+  func prepareAppleRequest() -> String {
+    let nonce = AuthNonce.make()
+    appleNonce = nonce
+    return nonce.hashed
+  }
+
   /// Called with the credential from `SignInWithAppleButton`. Apple sends the name only on the first sign-in.
   func signInWithApple(identityToken: String, displayName: String?) async {
+    let nonce = appleNonce?.raw
+    appleNonce = nil
     await authenticate { [selectedUserType] in
-      try await $0.signInWithApple(identityToken: identityToken, displayName: displayName, userType: selectedUserType)
+      try await $0.signInWithApple(identityToken: identityToken, nonce: nonce, displayName: displayName, userType: selectedUserType)
     }
   }
 
