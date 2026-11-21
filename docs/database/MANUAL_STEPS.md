@@ -6,11 +6,36 @@ migrations. Do it on a **staging** project first, then repeat on production.
 
 Values used below: bundle id `com.eightbitbiss.Dalil`, project ref `<ref>`.
 
+## Live project
+
+The single Dalil project for now (production; there is no separate staging project yet).
+
+| | |
+|---|---|
+| Name | Dalil (org 8bitbiss, free plan) |
+| Ref | `dmsfpwiwevgnjmhgmbxr` |
+| Region | eu-central-1 (Frankfurt) |
+| URL | `https://dmsfpwiwevgnjmhgmbxr.supabase.co` |
+| App Store notification URL | `https://dmsfpwiwevgnjmhgmbxr.supabase.co/functions/v1/app-store-notifications` |
+| Keys | Dashboard → Project Settings → API Keys (never commit them; publishable key goes in `Secrets.xcconfig`) |
+
+Deployed 2026-11-20/21 through the Supabase MCP (not the CLI):
+
+- All 26 migrations applied in order, unchanged. Remote `schema_migrations` versions are the apply
+  timestamps (`20261120132557`…), **not** the repo file timestamps, because `apply_migration` assigns its
+  own. Before the first `supabase db push` from the CLI, align the history so nothing re-runs:
+  `supabase migration repair --status reverted <the 26 remote versions>` then
+  `supabase migration repair --status applied <the 26 repo versions>` (see `supabase migration list`).
+- Content loaded (production-safe parts of the seeds only): places `petra`, `siq`, `dead-sea`; AR
+  experience `petra-treasury`; `com.dalil.ar.petra.premium` linked to `petra` (`seeds/02_store.sql` §1).
+  No demo users, posts, sellers or listings; payment provider stays `disabled`.
+- All 6 Edge Functions deployed (verify_jwt as in §7). Secrets are **not** set yet (§6).
+
 ## 1. Create the project
 
-- [ ] supabase.com → New project. Region: the closest to Jordan that the plan offers (a European region
+- [x] ✅ supabase.com → New project. Region: the closest to Jordan that the plan offers (a European region
       such as Frankfurt is ~60–80 ms from Amman). Save the database password in your password manager.
-- [ ] Note the project ref, the URL `https://<ref>.supabase.co`, the **publishable (anon) key** and the
+- [x] ✅ Note the project ref, the URL `https://<ref>.supabase.co`, the **publishable (anon) key** and the
       **service role / secret key** (Dashboard → Project Settings → API). The service key never goes in the app.
 
 ## 2. Link the CLI and push the schema
@@ -23,9 +48,10 @@ supabase link --project-ref <ref>
 supabase db push            # applies supabase/migrations/* in order
 ```
 
-- [ ] `db push` applies all 22 migrations, including the reference data (12 achievements, 6 App Store
+- [x] ✅ `db push` applies all 26 migrations, including the reference data (12 achievements, 6 App Store
       products, 3 currencies, `store_settings` with provider `disabled`). It does **not** run seeds.
-- [ ] Check: Table Editor shows the tables; `select count(*) from public.achievements;` = 12.
+      (Live project: applied via MCP instead; see "Live project" about the migration history.)
+- [x] ✅ Check: Table Editor shows the tables; `select count(*) from public.achievements;` = 12.
 
 
 ## 3. Auth settings in the dashboard
@@ -36,6 +62,8 @@ Hosted projects ignore `config.toml`, so copy its values:
 - [ ] Authentication → Sessions / JWT: access token expiry **900** s; refresh token rotation **on**, reuse
       interval **10** s.
 - [ ] Anonymous sign-ins **off**; manual linking **off**.
+- [ ] Authentication → Attack Protection: **leaked password protection on** (HaveIBeenPwned check; a
+      dashboard setting, not a migration; may require the Pro plan).
 - [ ] URL configuration: Site URL (your site or app URL), redirect URL `com.eightbitbiss.Dalil://login-callback`.
       Until the app registers that URL scheme and handles the link, confirmation emails land on the Site URL;
       make sure that page tells people to go back to the app and sign in.
@@ -64,6 +92,32 @@ Hosted projects ignore `config.toml`, so copy its values:
 ## 6. Edge Function secrets
 
 `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are injected automatically.
+
+**Live project: NOT set yet — do this first.** Storing secrets through the MCP was paused by Supabase,
+so set them by hand in Dashboard → Edge Functions → Secrets (Add new secret), or with the CLI below:
+
+- [ ] `APPLE_BUNDLE_ID` = `com.eightbitbiss.Dalil` (matches `PRODUCT_BUNDLE_IDENTIFIER` of the app target)
+- [ ] `DALIL_ENV` = `production`
+- [ ] `CRON_SECRET` = a fresh random value. Generate it locally and paste it, never commit it:
+      `openssl rand -hex 32`
+- [ ] `APPLE_APP_APPLE_ID` = numeric App Store app id (App Store Connect → App Information → Apple ID),
+      once the app record exists.
+
+Until they exist:
+
+| Function | Without the secrets |
+|---|---|
+| `apple-entitlements` | every verified purchase answers 500 `Server misconfigured (APPLE_BUNDLE_ID missing)` |
+| `app-store-notifications` | every well-formed `signedPayload` answers 500 (same reason), so Apple retries and refunds / renewals are not applied |
+| `settle-refunds` | the `X-Cron-Secret` path is refused (401); the service-role bearer path still works |
+| `checkout`, `payment-webhook` | work (provider `disabled` → 503 / 404). Without `DALIL_ENV=production` the guard that refuses the `mock` provider and Xcode transactions in production is **off** |
+| `delete-account` | works (no custom secret) |
+
+Where `CRON_SECRET` must match: only the scheduler that will call `settle-refunds` (§15: a pg_cron +
+pg_net job sending header `X-Cron-Secret`). No such job exists yet; the only pg_cron job,
+`dalil-expire-pending-orders`, runs SQL directly and needs no secret. When you add the settle-refunds job,
+keep the secret in Vault (`select vault.create_secret('<value>', 'dalil_cron_secret');`) and read it in the
+job from `vault.decrypted_secrets`, so the same value lives only in Vault and the Edge Function secret.
 
 Production:
 
@@ -100,15 +154,17 @@ supabase functions deploy checkout apple-entitlements delete-account \
 | `checkout`, `apple-entitlements`, `delete-account` | true |
 | `payment-webhook`, `app-store-notifications`, `settle-refunds` | **false** (they authenticate the caller themselves) |
 
-- [ ] Check in Dashboard → Edge Functions that the three `false` ones show "Verify JWT: off". If not,
-      redeploy them with `--no-verify-jwt`.
+- [x] ✅ Check in Dashboard → Edge Functions that the three `false` ones show "Verify JWT: off". If not,
+      redeploy them with `--no-verify-jwt`. (Live project: all 6 deployed, verify_jwt as in the table,
+      boot logs clean.)
 
 ## 8. pg_cron (unpaid-order expiry)
 
-- [ ] Nothing to enable by hand: on Supabase, migration `20261120003030` runs
+- [x] ✅ Nothing to enable by hand: on Supabase, migration `20261120003030` runs
       `create extension if not exists pg_cron with schema pg_catalog` and schedules the job, and fails
       the push if that does not work.
-- [ ] Check the job exists: `select * from cron.job where jobname = 'dalil-expire-pending-orders';`
+- [x] ✅ Check the job exists: `select * from cron.job where jobname = 'dalil-expire-pending-orders';`
+      (Live project: present, `* * * * *`, active.)
 - [ ] Only if it is missing (for example pg_cron was disabled later), create it:
 
 ```sql
@@ -130,9 +186,11 @@ select cron.schedule('dalil-expire-pending-orders', '* * * * *',
 
 Places and AR experiences are content, not migrations.
 
-- [ ] Load production places (an adapted copy of the places / AR sections of `seeds/01_core.sql`, or an
+- [x] ✅ Load production places (an adapted copy of the places / AR sections of `seeds/01_core.sql`, or an
       admin import through the dashboard). **Do not** run `01_core.sql` as is: it creates demo users.
-- [ ] Then run **section 1 only** of `seeds/02_store.sql` (one `update`) to link the Petra AR tour to the
+      (Live project: the 3 seed places + 1 AR experience. More places, and Arabic names / descriptions so
+      Arabic search such as `بتراء` matches, are still to add.)
+- [x] ✅ Then run **section 1 only** of `seeds/02_store.sql` (one `update`) to link the Petra AR tour to the
       `petra` place. **Do not** run section 2 (demo sellers, provider `mock`).
 - [ ] Upload place images to the `place-images` bucket (as an admin or from the dashboard) if you use
       storage paths instead of asset names.
