@@ -59,11 +59,11 @@ supabase db push            # applies supabase/migrations/* in order
 Hosted projects ignore `config.toml`, so copy its values:
 
 - [ ] Authentication → Sign In / Providers → **Email**: enabled, **Confirm email on**, minimum password 8.
-- [ ] Authentication → Sessions / JWT: access token expiry **900** s; refresh token rotation **on**, reuse
-      interval **10** s.
+- [ ] Project Settings → JWT Keys → Legacy JWT Secret: access token expiry **900** s (optional; Supabase's
+      default of 3600 s is also fine). Refresh token rotation (reuse interval 10 s) is on by default; nothing to do.
 - [ ] Anonymous sign-ins **off**; manual linking **off**.
-- [ ] Authentication → Attack Protection: **leaked password protection on** (HaveIBeenPwned check; a
-      dashboard setting, not a migration; may require the Pro plan).
+- [ ] Later, on the Pro plan only: Authentication → Attack Protection → **leaked password protection on**
+      (HaveIBeenPwned check). The free plan doesn't offer it.
 - [ ] URL configuration: Site URL (your site or app URL), redirect URL `com.eightbitbiss.Dalil://login-callback`.
       Until the app registers that URL scheme and handles the link, confirmation emails land on the Site URL;
       make sure that page tells people to go back to the app and sign in.
