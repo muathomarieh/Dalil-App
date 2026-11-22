@@ -11,7 +11,6 @@ struct WelcomeView: View {
 
   // MARK: - Private Properties
   @Environment(AppContainer.self) private var container
-  @Environment(\.dismiss) private var dismiss
   @State private var userType: UserType?
 
   // MARK: - Body
@@ -64,19 +63,6 @@ struct WelcomeView: View {
         .containerRelativeFrame(.vertical, alignment: .top) { length, _ in length }
       }
       .scrollBounceBehavior(.basedOnSize)
-    }
-    .overlay(alignment: .topTrailing) {
-      Button {
-        dismiss()
-      } label: {
-        Image(systemName: "xmark")
-          .font(.headline)
-          .foregroundStyle(.white)
-          .frame(width: Layout.minTapTarget, height: Layout.minTapTarget)
-          .background(.black.opacity(0.3), in: Circle())
-      }
-      .accessibilityLabel("Close")
-      .padding(.horizontal, Spacing.md)
     }
     .fullScreenCover(item: $userType) { userType in
       AuthenticationScreen(viewModel: container.makeAuthViewModel(selectedUserType: userType))

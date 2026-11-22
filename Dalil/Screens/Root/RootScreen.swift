@@ -15,7 +15,6 @@ struct RootScreen: View {
   // MARK: - Private Properties
   @Environment(\.scenePhase) private var scenePhase
   @State private var appViewModel: AppViewModel
-  @State private var isSignInPresented = false
 
   // MARK: - Init
   init(container: AppContainer) {
@@ -25,10 +24,44 @@ struct RootScreen: View {
 
   // MARK: - Body
   var body: some View {
+    // Sign-in is required: nothing but the welcome flow is reachable without an account.
+    Group {
+      if appViewModel.isAuthenticated {
+        mainStack
+      } else if appViewModel.isSessionResolved {
+        WelcomeView()
+      } else {
+        // Restoring a stored session (e.g. launched offline with no cached account yet).
+        ProgressView()
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .background(Color(.systemBackground))
+      }
+    }
+    #if DEBUG
+    .fullScreenCover(isPresented: .constant(StoreDemoLaunch.screen != nil)) {
+      switch StoreDemoLaunch.screen {
+      case "welcome": WelcomeView()
+      case "auth": AuthenticationScreen(viewModel: container.makeAuthViewModel(selectedUserType: .Traveler))
+      case "ai": AIChatScreen(viewModel: container.makeAIChatViewModel())
+      default: EmptyView()
+      }
+    }
+    #endif
+    .onChange(of: scenePhase) { _, phase in
+      // Back from the background (or the network came back): finish an offline session restore.
+      if phase == .active { Task { await appViewModel.sceneDidBecomeActive() } }
+    }
+    // Follow the system while signed out; afterwards the user's saved theme wins.
+    .preferredColorScheme(appViewModel.isAuthenticated ? (appViewModel.isDarkModeEnabled ? .dark : .light) : nil)
+    .environment(appViewModel)
+    .environment(container)
+  }
+
+  // MARK: - Main Stack
+  private var mainStack: some View {
     @Bindable var appViewModel = appViewModel
 
-    // Browsing works signed out; account features ask for sign-in through `requestSignIn`.
-    NavigationStack(path: $appViewModel.router.path) {
+    return NavigationStack(path: $appViewModel.router.path) {
       MainScreen()
         .navigationDestination(for: Route.self) { route in
           switch route {
@@ -63,32 +96,6 @@ struct RootScreen: View {
           }
         }
     }
-    // TODO: Restore once the server is live — sign-in is required for every screen.
-    // .fullScreenCover(isPresented: $isSignInPresented) {
-    //   WelcomeView()
-    // }
-    #if DEBUG
-    .fullScreenCover(isPresented: .constant(StoreDemoLaunch.screen != nil)) {
-      switch StoreDemoLaunch.screen {
-      case "welcome": WelcomeView()
-      case "auth": AuthenticationScreen(viewModel: container.makeAuthViewModel(selectedUserType: .Traveler))
-      case "ai": AIChatScreen(viewModel: container.makeAIChatViewModel())
-      default: EmptyView()
-      }
-    }
-    #endif
-    .onChange(of: appViewModel.isAuthenticated) { _, isAuthenticated in
-      if isAuthenticated { isSignInPresented = false }
-    }
-    .onChange(of: scenePhase) { _, phase in
-      // Back from the background (or the network came back): finish an offline session restore.
-      if phase == .active { Task { await appViewModel.sceneDidBecomeActive() } }
-    }
-    // Follow the system while signed out; afterwards the user's saved theme wins.
-    .preferredColorScheme(appViewModel.isAuthenticated ? (appViewModel.isDarkModeEnabled ? .dark : .light) : nil)
-    .environment(\.requestSignIn, SignInAction { isSignInPresented = true })
-    .environment(appViewModel)
-    .environment(container)
   }
 }
 

@@ -22,6 +22,10 @@ final class AppViewModel {
     user != nil
   }
 
+  /// False until the auth service reports the first session (restored or signed out), so launch
+  /// doesn't flash the welcome screen for a user who is already signed in.
+  var isSessionResolved = false
+
   var achievements: [Achievement] = []
   var isLoading = false
   var errorMessage: String?
@@ -75,9 +79,13 @@ final class AppViewModel {
   }
 
   private func apply(_ session: AuthSession?) async {
+    isSessionResolved = true
     guard let session else {
       user = nil
       achievements = []
+      // The next account starts fresh, not on the previous user's screens.
+      router.popToRoot()
+      selectedTap = .home
       return
     }
     user = session.user
