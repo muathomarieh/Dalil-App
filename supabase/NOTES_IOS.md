@@ -107,7 +107,7 @@ repository implementations, the auth service and the composition root changed.
 2. Supabase Auth → Apple: client ID(s) = `com.eightbitbiss.Dalil` (the bundle id; a Services ID is only needed for a
    web flow). Keep the nonce check on.
 3. Supabase Auth → Google: client IDs must include the iOS client
-   `364982276746-955om5tv9g3nghejjbgku45rj6vinoe3.apps.googleusercontent.com` (and the web client if one is used for
+   `611452799855-phgbt03lobps8gj77a9cpcrm1uamakp4.apps.googleusercontent.com` (and the web client if one is used for
    the secret). The app sends a nonce, so `skip_nonce_check` can stay `false`.
 4. Info.plist already has the Google reversed-client-id URL scheme. No URL scheme is needed for the native Apple /
    Google id-token flows. Add `com.eightbitbiss.Dalil` as a URL scheme only when email deep links get wired.

@@ -8,7 +8,7 @@
 SUPABASE_URL = http:/$()/127.0.0.1:54321
 SUPABASE_PUBLISHABLE_KEY =
 // Google OAuth iOS client id — public (not a secret). Supabase Auth's Google client_id must list it.
-GOOGLE_CLIENT_ID = 364982276746-955om5tv9g3nghejjbgku45rj6vinoe3.apps.googleusercontent.com
+GOOGLE_CLIENT_ID = 611452799855-phgbt03lobps8gj77a9cpcrm1uamakp4.apps.googleusercontent.com
 
 // Lets Info.plist include the local-stack-only ATS exception (Debug only).
 INFOPLIST_PREPROCESS = YES
