@@ -7,6 +7,7 @@ so the database is unchanged afterwards and the tests can run again and again.
 | File | Checks | Prints on success |
 |---|---|---|
 | `core_rls_test.sql` | 114 (profiles, settings, places, achievements / XP, posts, likes, search, feeds, storage, account deletion, structural checks) | `core_rls_test: OK` |
+| `bug_reports_test.sql` | 14 (anon blocked, own insert trimmed, spoofed `user_id` / `status` refused, no update / delete, check constraints, 10-per-day limit, other users blind, admin sees all, removed with the account) | `bug_reports_test: OK` |
 | `store_rls_test.sql` | 112 (catalog constraints, anon, cart, sellers, checkout, state machine, payments, webhooks, expiry, entitlements, App Store notifications, account deletion) | `store_rls_test: all assertions passed` (plus one `NOTICE: ok …` per check) |
 
 Last verified on 2026-11-20 against Homebrew Postgres 18.4 with the shim, all migrations and both seeds:
@@ -26,6 +27,7 @@ for f in supabase/seeds/*.sql;      do psql -v ON_ERROR_STOP=1 -d $DB -f "$f" ||
 psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/core_rls_test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/store_rls_test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/storage_test.sql
+psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/bug_reports_test.sql
 zsh supabase/tests/checkout_concurrency_check.sh $DB
 ```
 

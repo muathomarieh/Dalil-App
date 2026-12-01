@@ -94,13 +94,13 @@ struct SettingsScreen: View {
     }
   }
 
-  // TODO: Wire to the bug-report form and the concierge phone line once support is set up.
+  // TODO: Wire the concierge phone line once support is set up.
   private var supportSection: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
       SectionHeader(title: "Support & Feedback")
       VStack(spacing: 0) {
         Button {
-          comingSoonFeature = "Report a Bug"
+          appViewModel.router.push(.bugReport)
         } label: {
           SettingRow(icon: "ladybug.fill", title: "Report a Bug", showsChevron: true)
         }

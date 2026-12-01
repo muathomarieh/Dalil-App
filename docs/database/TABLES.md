@@ -603,6 +603,29 @@ The three log tables have RLS enabled, no policies and no grants for API roles; 
 
 ---
 
+## public.bug_reports
+
+Reports sent from Settings → Report a Bug.
+
+| Column | Type | Null | Default | Constraint / note |
+|---|---|---|---|---|
+| `id` | uuid | no | `gen_random_uuid()` | PK |
+| `user_id` | uuid | no | `auth.uid()` | FK → `profiles(id)` **on delete cascade** (reports go with the account) |
+| `category` | text | no | | `bug`, `crash`, `design`, `content`, `other` |
+| `title` | text | no | | 3–120 characters, trimmed |
+| `description` | text | no | | 10–2000 characters, trimmed |
+| `app_version`, `os_version`, `device_model` | text | yes | | ≤ 40 / 40 / 60 characters; filled in by the app |
+| `status` | text | no | `'open'` | `open`, `in_progress`, `resolved`, `closed`; only admins change it |
+| `created_at`, `updated_at` | timestamptz | no | `now()` | |
+
+Indexes: `(status, created_at desc)` (triage), `(user_id, created_at desc)` (FK + daily limit).
+Triggers: `bug_reports_before_insert` (trims text; more than 10 reports in 24 h raises `PT429`
+`rate_limited`), `bug_reports_set_updated_at`. Grants: `authenticated` may select and insert
+`category, title, description, app_version, os_version, device_model` only. RLS: insert own; select
+own, or all for admins. No update or delete from the app.
+
+---
+
 ## Storage buckets
 
 Rows in Supabase's `storage.buckets` (migrations `20261120000600` and `20261120002020`; the first three are

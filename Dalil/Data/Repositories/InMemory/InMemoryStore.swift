@@ -24,6 +24,8 @@ final class InMemoryStore {
   var posts: [Post] = []
   /// postId → ids of users who liked it
   var likes: [String: Set<String>] = [:]
+  /// Reports sent from Settings → Report a Bug, with the sender's id.
+  var bugReports: [(userId: String, draft: BugReportDraft)] = []
 
   var currentUser: UserModel? {
     currentUserId.flatMap { users[$0] }

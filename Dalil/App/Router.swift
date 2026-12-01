@@ -29,6 +29,7 @@ enum Route: Hashable {
   case detail(placeId: String)
   case arExperience(placeId: String)
   case settings
+  case bugReport
   case profile
   case  addPost
 

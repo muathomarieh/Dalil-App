@@ -20,6 +20,7 @@ final class AppContainer {
   let placeService: PlaceServiceProtocol
   let postService: PostServiceProtocol
   let achievementService: AchievementServiceProtocol
+  let bugReportService: BugReportServiceProtocol
   let arExperienceService: ARExperienceServiceProtocol
   let arModelLoader: ARModelLoaderProtocol
   let arCapabilities: ARCapabilityProviding
@@ -36,6 +37,7 @@ final class AppContainer {
        placeService: PlaceServiceProtocol,
        postService: PostServiceProtocol,
        achievementService: AchievementServiceProtocol,
+       bugReportService: BugReportServiceProtocol,
        arExperienceService: ARExperienceServiceProtocol,
        arModelLoader: ARModelLoaderProtocol,
        arCapabilities: ARCapabilityProviding,
@@ -47,6 +49,7 @@ final class AppContainer {
     self.placeService = placeService
     self.postService = postService
     self.achievementService = achievementService
+    self.bugReportService = bugReportService
     self.arExperienceService = arExperienceService
     self.arModelLoader = arModelLoader
     self.arCapabilities = arCapabilities
@@ -87,6 +90,7 @@ final class AppContainer {
       placeService: PlaceService(repository: SupabasePlaceRepository(client: client, media: media)),
       postService: PostService(repository: SupabasePostRepository(client: client, media: media), uploads: uploadRepository),
       achievementService: AchievementService(repository: SupabaseAchievementRepository(client: client)),
+      bugReportService: BugReportService(repository: SupabaseBugReportRepository(client: client)),
       arExperienceService: ARExperienceService(repository: SupabaseARExperienceRepository(client: client)),
       arModelLoader: ARModelLoader(),
       arCapabilities: ARKitCapabilityProvider(),
@@ -129,6 +133,7 @@ final class AppContainer {
       placeService: PlaceService(repository: InMemoryPlaceRepository(store: store)),
       postService: PostService(repository: InMemoryPostRepository(store: store), uploads: uploadRepository),
       achievementService: AchievementService(repository: InMemoryAchievementRepository(store: store)),
+      bugReportService: BugReportService(repository: InMemoryBugReportRepository(store: store)),
       arExperienceService: ARExperienceService(repository: InMemoryARExperienceRepository(store: store)),
       arModelLoader: ARModelLoader(),
       arCapabilities: ARKitCapabilityProvider(),
@@ -176,6 +181,10 @@ final class AppContainer {
 
   func makeCommunityViewModel() -> CommunityViewModel {
     CommunityViewModel(postService: postService)
+  }
+
+  func makeBugReportViewModel() -> BugReportViewModel {
+    BugReportViewModel(bugReportService: bugReportService, device: .current)
   }
 
   func makeAddPostViewModel() -> AddPostViewModel {

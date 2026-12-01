@@ -69,6 +69,12 @@ protocol AchievementServiceProtocol: Sendable {
   func getMyAchievements() async throws -> [Achievement]
 }
 
+// MARK: - Bug Report Service Protocol
+protocol BugReportServiceProtocol: Sendable {
+  /// Trims and validates the draft, then sends it.
+  func submit(_ draft: BugReportDraft) async throws
+}
+
 // MARK: - AR Experience Service Protocol
 protocol ARExperienceServiceProtocol: Sendable {
   func getExperience(placeId: String) async throws -> ARExperience

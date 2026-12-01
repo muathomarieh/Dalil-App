@@ -460,3 +460,62 @@ private final class OutOfOrderPostService: PostServiceProtocol {
   func deletePost(id: String) async throws {}
   func setLiked(_ liked: Bool, postId: String) async throws -> PostLikeState { throw DataError.server }
 }
+
+// MARK: - Bug Report
+
+@MainActor
+struct BugReportViewModelTests {
+
+  private let device = DeviceInfo(appVersion: "1.0 (1)", osVersion: "iOS 26.5", deviceModel: "iPhone18,1")
+
+  private func makeViewModel(signedIn: Bool = true) -> (BugReportViewModel, InMemoryStore) {
+    let store = SampleData.makeStore(signedIn: signedIn)
+    let service = BugReportService(repository: InMemoryBugReportRepository(store: store))
+    return (BugReportViewModel(bugReportService: service, device: device), store)
+  }
+
+  @Test func sendNeedsTitleAndDetailsWithinLimits() {
+    let (viewModel, _) = makeViewModel()
+    #expect(!viewModel.canSubmit)
+    viewModel.title = "Map"
+    viewModel.description = "   too short "
+    #expect(!viewModel.canSubmit)
+    viewModel.description = "The map freezes on Petra."
+    #expect(viewModel.canSubmit)
+    viewModel.description = String(repeating: "a", count: 2001)
+    #expect(!viewModel.canSubmit)
+  }
+
+  @Test func submitSendsTrimmedReportWithDeviceDetails() async throws {
+    let (viewModel, store) = makeViewModel()
+    viewModel.category = .crash
+    viewModel.title = "  App closes  "
+    viewModel.description = "  It closes when I open the AR tour.  "
+
+    await viewModel.submit()
+
+    #expect(viewModel.didSubmit)
+    #expect(viewModel.errorMessage == nil)
+    let report = try #require(store.bugReports.last)
+    #expect(report.userId == SampleData.traveler.id)
+    #expect(report.draft.category == .crash)
+    #expect(report.draft.title == "App closes")
+    #expect(report.draft.description == "It closes when I open the AR tour.")
+    #expect(report.draft.appVersion == "1.0 (1)")
+    #expect(report.draft.osVersion == "iOS 26.5")
+    #expect(report.draft.deviceModel == "iPhone18,1")
+  }
+
+  @Test func failedSubmitShowsMessageAndKeepsTheForm() async {
+    let (viewModel, store) = makeViewModel(signedIn: false)
+    viewModel.title = "Map freezes"
+    viewModel.description = "The map freezes on Petra."
+
+    await viewModel.submit()
+
+    #expect(!viewModel.didSubmit)
+    #expect(viewModel.errorMessage == DataError.unauthorized.errorDescription)
+    #expect(viewModel.title == "Map freezes")
+    #expect(store.bugReports.isEmpty)
+  }
+}

@@ -139,6 +139,15 @@ where ua.user_id = :uid
 order by ua.earned_at desc, ua.achievement_id desc;
 ```
 
+### Bug reports (`SupabaseBugReportRepository`)
+
+```sql
+-- Settings → Report a Bug. user_id and status come from their defaults; the trigger trims the text
+-- and refuses an 11th report within 24 hours (PT429 rate_limited → the app shows the message).
+insert into public.bug_reports (category, title, description, app_version, os_version, device_model)
+values ('crash', 'App closes', 'It closes when I open the AR tour.', '1.0 (1)', 'iOS 26.5', 'iPhone18,1');
+```
+
 ### Uploads (`SupabaseUploadRepository`)
 
 Photos go to Storage, not SQL: `avatars/<uid>/<uuid>.jpg`, `post-images/<uid>/<uuid>.jpg`,
@@ -311,6 +320,27 @@ order by likes desc;
 
 -- Remove an abusive post
 delete from public.posts where id = :post_id;
+```
+
+### Bug reports
+
+```sql
+-- Open reports, newest first, with who sent them
+select r.created_at, r.category, r.title, r.description, r.app_version, r.os_version, r.device_model,
+       p.display_name, u.email
+from public.bug_reports r
+join public.profiles p on p.id = r.user_id
+join auth.users u on u.id = r.user_id
+where r.status = 'open'
+order by r.created_at desc;
+
+-- Move a report along: in_progress, resolved or closed
+update public.bug_reports set status = 'resolved' where id = :report_id returning status;
+
+-- Reports per category this month
+select category, count(*) from public.bug_reports
+where created_at >= date_trunc('month', now())
+group by category order by count(*) desc;
 ```
 
 ### Store

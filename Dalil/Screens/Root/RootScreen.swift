@@ -67,6 +67,8 @@ struct RootScreen: View {
           switch route {
           case .settings:
             SettingsScreen()
+          case .bugReport:
+            BugReportScreen(viewModel: container.makeBugReportViewModel())
           case .detail(let placeId):
             DetailsScreen(viewModel: container.makeDetailsViewModel(placeId: placeId))
           case .arExperience(let placeId):

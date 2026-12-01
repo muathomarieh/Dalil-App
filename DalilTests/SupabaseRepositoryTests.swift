@@ -139,6 +139,40 @@ struct SupabaseRepositoryTests {
     }
   }
 
+  // MARK: - Bug reports
+
+  @Test func bugReportInsertsOnlyTheClientColumns() async throws {
+    let sent = Mutex<[String: Any]>([:])
+    let backend = makeBackend { [self] request in
+      #expect(request.url?.path() == "/rest/v1/bug_reports")
+      #expect(request.httpMethod == "POST")
+      sent.withLock { $0 = body(request) }
+      return .json(201, "")
+    }
+    let draft = BugReportDraft(category: .crash, title: "App closes", description: "It closes on the AR tour.",
+                               appVersion: "1.0 (1)", osVersion: "iOS 26.5", deviceModel: "iPhone18,1")
+
+    try await SupabaseBugReportRepository(client: backend.client).submit(draft)
+
+    let body = sent.withLock { $0 }
+    #expect(body["category"] as? String == "crash")
+    #expect(body["title"] as? String == "App closes")
+    #expect(body["app_version"] as? String == "1.0 (1)")
+    #expect(body["os_version"] as? String == "iOS 26.5")
+    #expect(body["device_model"] as? String == "iPhone18,1")
+    #expect(body["user_id"] == nil && body["status"] == nil)
+  }
+
+  @Test func tooManyBugReportsShowTheServerMessage() async {
+    let backend = makeBackend { _ in
+      .json(429, #"{ "code": "PT429", "details": null, "hint": "rate_limited", "message": "You have sent a lot of reports today. Please try again tomorrow." }"#)
+    }
+    let draft = BugReportDraft(category: .bug, title: "Map freezes", description: "The map freezes on Petra.")
+    await #expect(throws: DataError.validation(reason: "You have sent a lot of reports today. Please try again tomorrow.")) {
+      try await SupabaseBugReportRepository(client: backend.client).submit(draft)
+    }
+  }
+
   @Test func checkoutInvokesTheEdgeFunctionWithTheIdempotencyKey() async throws {
     let backend = makeBackend { request in
       #expect(request.httpMethod == "POST")

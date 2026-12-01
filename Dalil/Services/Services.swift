@@ -113,3 +113,26 @@ final class AchievementService: AchievementServiceProtocol {
     try await repository.mine()
   }
 }
+
+// MARK: - Bug Report Service
+final class BugReportService: BugReportServiceProtocol {
+
+  private let repository: BugReportRepositoryProtocol
+
+  init(repository: BugReportRepositoryProtocol) {
+    self.repository = repository
+  }
+
+  func submit(_ draft: BugReportDraft) async throws {
+    var draft = draft
+    draft.title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+    draft.description = draft.description.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard BugReportDraft.titleLength.contains(draft.title.count) else {
+      throw DataError.validation(reason: "Give the problem a short title (at least \(BugReportDraft.titleLength.lowerBound) characters).")
+    }
+    guard BugReportDraft.descriptionLength.contains(draft.description.count) else {
+      throw DataError.validation(reason: "Describe what happened in at least \(BugReportDraft.descriptionLength.lowerBound) characters.")
+    }
+    try await repository.submit(draft)
+  }
+}

@@ -224,6 +224,14 @@ Depends on: 000300, 001020.
 
 Depends on: 001100.
 
+### 20261201000100_bug_reports.sql
+
+`public.bug_reports` with its checks, two indexes, the trim + daily-limit trigger
+(`private.bug_reports_before_insert`, 10 per user per 24 h), column grants and RLS (insert own, read own
+or admin). Tests: `supabase/tests/bug_reports_test.sql`.
+
+Depends on: 000100 (`private.set_updated_at`), 000200 (`profiles`, `private.is_admin`).
+
 ## Seeds (not migrations)
 
 `supabase/seeds/*.sql` run only on a local stack (`[db.seed]` in `config.toml`) or by hand. They are

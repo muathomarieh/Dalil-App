@@ -71,6 +71,12 @@ protocol AchievementRepositoryProtocol: Sendable {
   func mine() async throws -> [Achievement]
 }
 
+// MARK: - Bug Report Repository Protocol
+protocol BugReportRepositoryProtocol: Sendable {
+  /// Sends a report as the signed-in user.
+  func submit(_ draft: BugReportDraft) async throws
+}
+
 // MARK: - Upload Repository Protocol (§6)
 protocol UploadRepositoryProtocol: Sendable {
   /// Uploads the bytes (two-step `/uploads` flow) and returns the public URL to reference later.

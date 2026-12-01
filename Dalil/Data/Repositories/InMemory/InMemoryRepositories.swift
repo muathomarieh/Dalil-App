@@ -215,6 +215,21 @@ final class InMemoryAchievementRepository: AchievementRepositoryProtocol {
   }
 }
 
+// MARK: - Bug Report Repository
+final class InMemoryBugReportRepository: BugReportRepositoryProtocol {
+
+  private let store: InMemoryStore
+
+  init(store: InMemoryStore) {
+    self.store = store
+  }
+
+  func submit(_ draft: BugReportDraft) async throws {
+    let user = try store.requireCurrentUser()
+    store.bugReports.append((user.id, draft))
+  }
+}
+
 // MARK: - AR Experience Repository
 final class InMemoryARExperienceRepository: ARExperienceRepositoryProtocol {
 
