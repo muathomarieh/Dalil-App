@@ -11,7 +11,6 @@ struct CommunityScreen: View {
 
   // MARK: - Private Properties
   @Environment(AppViewModel.self) private var appViewModel
-  @Environment(\.requestSignIn) private var requestSignIn
   @State private var viewModel: CommunityViewModel
   @State private var isSearching = false
   @Namespace private var searchAnimation
@@ -59,11 +58,7 @@ struct CommunityScreen: View {
     .background(Color.appBackground.ignoresSafeArea())
     .overlay(alignment: .bottomTrailing) {
       FloatingButtonView(accessibilityLabel: "New post") {
-        if appViewModel.isAuthenticated {
-          appViewModel.router.push(.addPost)
-        } else {
-          requestSignIn()
-        }
+        appViewModel.router.push(.addPost)
       }
       .padding(Spacing.xl)
     }
@@ -118,7 +113,8 @@ struct CommunityScreen: View {
 
   private var feed: some View {
     ScrollView {
-      LazyVStack(spacing: Spacing.xl) {
+      // One card per row; the extra spacing leaves room for each card's pin or tape.
+      LazyVStack(spacing: Spacing.xxl) {
         ForEach(viewModel.posts) { post in
           card(for: post)
             .task {
@@ -131,7 +127,8 @@ struct CommunityScreen: View {
             .padding()
         }
       }
-      .padding(Spacing.md)
+      .padding(.horizontal, Spacing.md)
+      .padding(.top, Spacing.lg)
       // Room for the floating button.
       .padding(.bottom, 80)
     }
@@ -144,25 +141,18 @@ struct CommunityScreen: View {
   // MARK: - Cards
   private func card(for post: Post) -> some View {
     FlippableCardView(decoration: post.decoration) {
-      if post.imageURLs.isEmpty {
-        QuotePostView(post: post, onLike: { like(post) }, onVisit: visitAction(for: post))
-      } else {
-        PhotoPostView(post: post, onLike: { like(post) })
-      }
+      PostCardFront(post: post, onLike: { like(post) })
     } back: {
-      CardBackView(post: post, onVisit: visitAction(for: post))
+      PostCardBack(post: post, onVisit: visitAction(for: post))
     }
   }
 
   // MARK: - Actions
   private func like(_ post: Post) {
-    guard appViewModel.isAuthenticated else {
-      requestSignIn()
-      return
-    }
     Task { await viewModel.toggleLike(post) }
   }
 
+  /// Opens the place screen when the post is tagged with one of Dalil's places.
   private func visitAction(for post: Post) -> (() -> Void)? {
     guard let placeId = post.placeId else { return nil }
     return { appViewModel.router.push(.detail(placeId: placeId)) }

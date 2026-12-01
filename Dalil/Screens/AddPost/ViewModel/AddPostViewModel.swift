@@ -14,7 +14,10 @@ final class AddPostViewModel {
   // MARK: - Properties
   var title = ""
   var text = ""
-  var location = ""
+  /// Free-text location, or the tagged place's name.
+  private(set) var location = ""
+  /// The Dalil place this post is about; its card then links to the place screen.
+  private(set) var taggedPlace: Place?
   var category: CommunityCategories = .personal
   /// Attached photos, already encoded for upload.
   private(set) var images: [ImageUpload] = []
@@ -51,12 +54,19 @@ final class AddPostViewModel {
     }
   }
 
+  // MARK: - Place Search
+  var placeQuery = ""
+  private(set) var placeResults: [Place] = []
+  private(set) var isSearchingPlaces = false
+
   // MARK: - Dependencies
   private let postService: PostServiceProtocol
+  private let placeService: PlaceServiceProtocol
 
   // MARK: - Init
-  init(postService: PostServiceProtocol) {
+  init(postService: PostServiceProtocol, placeService: PlaceServiceProtocol) {
     self.postService = postService
+    self.placeService = placeService
   }
 
   // MARK: - Actions
@@ -73,6 +83,45 @@ final class AddPostViewModel {
   func removeImage(at index: Int) {
     guard images.indices.contains(index) else { return }
     images.remove(at: index)
+  }
+
+  // MARK: - Location
+
+  /// Debounced place search for the location sheet: call whenever `placeQuery` changes (the view's
+  /// `.task(id:)` cancels the previous call). An empty query lists places to pick from.
+  func searchPlaces() async {
+    let query = placeQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+    if !query.isEmpty {
+      do {
+        try await Task.sleep(for: .milliseconds(300))
+      } catch {
+        return
+      }
+    }
+    isSearchingPlaces = true
+    defer { isSearchingPlaces = false }
+    do {
+      placeResults = try await placeService.getPlaces(category: nil, query: query.isEmpty ? nil : query, cursor: nil).items
+    } catch is CancellationError {
+    } catch {
+      placeResults = []
+    }
+  }
+
+  func tag(_ place: Place) {
+    taggedPlace = place
+    location = place.name
+  }
+
+  /// A location that isn't one of Dalil's places (e.g. a café); the card shows it without a link.
+  func setCustomLocation(_ text: String) {
+    taggedPlace = nil
+    location = text.trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
+  func clearLocation() {
+    taggedPlace = nil
+    location = ""
   }
 
   func insertHashtag() {
@@ -97,7 +146,7 @@ final class AddPostViewModel {
       text: trimmedText,
       hashtags: hashtags,
       category: category.postCategory,
-      placeId: nil,
+      placeId: taggedPlace?.id,
       location: trimmedLocation.isEmpty ? nil : trimmedLocation
     )
 
@@ -105,9 +154,7 @@ final class AddPostViewModel {
       _ = try await postService.createPost(draft, images: images)
       return true
     } catch {
-      errorMessage = (error as? DataError) == .unauthorized
-        ? "Sign in to share a post."
-        : error.localizedDescription
+      errorMessage = error.localizedDescription
       return false
     }
   }

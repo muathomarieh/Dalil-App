@@ -53,6 +53,8 @@ final class AppViewModel {
   private let authService: AuthServiceProtocol
   private let userService: UserServiceProtocol
   private let achievementService: AchievementServiceProtocol
+  /// Clears per-account state held outside the view tree (cart badge, App Store ownership).
+  private let onSessionEnded: () -> Void
 
   // MARK: - Private Properties
   private var authStateTask: Task<Void, Never>?
@@ -60,10 +62,12 @@ final class AppViewModel {
   // MARK: - Initialization
   init(authService: AuthServiceProtocol,
        userService: UserServiceProtocol,
-       achievementService: AchievementServiceProtocol) {
+       achievementService: AchievementServiceProtocol,
+       onSessionEnded: @escaping () -> Void = {}) {
     self.authService = authService
     self.userService = userService
     self.achievementService = achievementService
+    self.onSessionEnded = onSessionEnded
 
     listenToAuthState()
   }
@@ -83,6 +87,7 @@ final class AppViewModel {
     guard let session else {
       user = nil
       achievements = []
+      onSessionEnded()
       // The next account starts fresh, not on the previous user's screens.
       router.popToRoot()
       selectedTap = .home

@@ -22,9 +22,7 @@ struct CartScreen: View {
   // MARK: - Body
   var body: some View {
     Group {
-      if !appViewModel.isAuthenticated {
-        SignInPromptView(title: "Sign in to see your bag", message: "Your bag is saved to your Dalil account, so it follows you across devices.")
-      } else if viewModel.isLoading {
+      if viewModel.isLoading {
         StoreStateView(kind: .loading("Fetching your bag…"))
       } else if let error = viewModel.loadError {
         StoreStateView(kind: .error(message: error), actionTitle: "Try again") { Task { await viewModel.load() } }
@@ -44,9 +42,7 @@ struct CartScreen: View {
     .background(Color.appBackground.ignoresSafeArea())
     .navigationTitle("Your bag")
     .navigationBarTitleDisplayMode(.large)
-    .task(id: appViewModel.isAuthenticated) {
-      if appViewModel.isAuthenticated { await viewModel.load() }
-    }
+    .task { await viewModel.load() }
     .sensoryFeedback(.impact(weight: .light), trigger: viewModel.removalCount)
     .alert("Cart", isPresented: Binding(get: { viewModel.message != nil }, set: { if !$0 { viewModel.message = nil } })) {
       Button("OK", role: .cancel) {}

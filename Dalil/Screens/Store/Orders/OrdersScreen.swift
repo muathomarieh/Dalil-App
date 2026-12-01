@@ -22,9 +22,7 @@ struct OrdersScreen: View {
   // MARK: - Body
   var body: some View {
     Group {
-      if !appViewModel.isAuthenticated {
-        SignInPromptView(title: "Sign in to track orders", message: "See delivery updates and bookings for everything you've bought on Dalil.")
-      } else if viewModel.isLoading {
+      if viewModel.isLoading {
         StoreStateView(kind: .loading("Fetching your orders…"))
       } else if let error = viewModel.errorMessage, viewModel.orders.isEmpty {
         StoreStateView(kind: .error(message: error), actionTitle: "Try again") { Task { await viewModel.load() } }
@@ -41,9 +39,7 @@ struct OrdersScreen: View {
     .background(Color.appBackground.ignoresSafeArea())
     .navigationTitle("My orders")
     .navigationBarTitleDisplayMode(.large)
-    .task(id: appViewModel.isAuthenticated) {
-      if appViewModel.isAuthenticated { await viewModel.load() }
-    }
+    .task { await viewModel.load() }
   }
 
   private var list: some View {

@@ -11,7 +11,6 @@ struct SettingsScreen: View {
 
   // MARK: - Private Properties
   @Environment(AppViewModel.self) private var appViewModel
-  @Environment(\.requestSignIn) private var requestSignIn
   @State private var isLogoutConfirmationPresented = false
   @State private var isDeleteConfirmationPresented = false
   /// Title of a feature that isn't built yet; shows a "Coming soon" alert while set.
@@ -31,13 +30,9 @@ struct SettingsScreen: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.xl) {
-        if appViewModel.isAuthenticated {
-          preferencesSection
-          supportSection
-          accountSection
-        } else {
-          SignInPromptView(message: "Sign in to sync your language and theme across devices.")
-        }
+        preferencesSection
+        supportSection
+        accountSection
 
         VStack(spacing: Spacing.xxs) {
           Text("Dalil \(appVersion)")

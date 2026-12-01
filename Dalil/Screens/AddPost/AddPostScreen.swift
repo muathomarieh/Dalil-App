@@ -19,8 +19,7 @@ struct AddPostScreen: View {
   @State private var pickerItems: [PhotosPickerItem] = []
   /// Decoded previews, index-aligned with `viewModel.images`.
   @State private var thumbnails: [UIImage] = []
-  @State private var locationDraft = ""
-  @State private var isLocationAlertPresented = false
+  @State private var isLocationSheetPresented = false
   @State private var isDiscardDialogPresented = false
 
   private enum Field {
@@ -81,14 +80,9 @@ struct AddPostScreen: View {
       guard !items.isEmpty else { return }
       Task { await addPhotos(from: items) }
     }
-    .alert("Add Location", isPresented: $isLocationAlertPresented) {
-      TextField("Where are you?", text: $locationDraft)
-      Button("Cancel", role: .cancel) {}
-      Button("Add") {
-        withAnimation {
-          viewModel.location = locationDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-      }
+    .sheet(isPresented: $isLocationSheetPresented) {
+      LocationPickerSheet(viewModel: viewModel)
+        .presentationDetents([.medium, .large])
     }
     .alert("Couldn't Post", isPresented: Binding(
       get: { viewModel.errorMessage != nil },
@@ -239,11 +233,11 @@ struct AddPostScreen: View {
   // MARK: - Location
   private var locationChip: some View {
     HStack(spacing: 6) {
-      Image(systemName: "mappin.and.ellipse")
+      Image(systemName: viewModel.taggedPlace == nil ? "mappin.and.ellipse" : "building.columns")
       Text(viewModel.location)
         .lineLimit(1)
       Button {
-        withAnimation { viewModel.location = "" }
+        withAnimation { viewModel.clearLocation() }
       } label: {
         Image(systemName: "xmark.circle.fill")
       }
@@ -273,8 +267,8 @@ struct AddPostScreen: View {
         .accessibilityLabel("Add photos")
 
         Button {
-          locationDraft = viewModel.location
-          isLocationAlertPresented = true
+          viewModel.placeQuery = ""
+          isLocationSheetPresented = true
         } label: {
           toolbarIcon("mappin.and.ellipse")
         }

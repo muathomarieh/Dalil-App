@@ -7,7 +7,17 @@
 
 import SwiftUI
 
-/// Scrapbook-style card that flips to its back on tap.
+/// Pin or tape stuck on top of a scrapbook card. It stays put while the card flips under it.
+enum Decoration {
+  case none
+  case pin(color: Color)
+  case tape
+}
+
+/// Scrapbook-style card that flips around its vertical axis on tap.
+///
+/// Both faces stay in the hierarchy and share one height (the taller face), so the card never
+/// jumps when it turns. The hidden face swaps in at 90°, when the card is edge-on.
 struct FlippableCardView<Front: View, Back: View>: View {
 
   // MARK: - Properties
@@ -21,40 +31,38 @@ struct FlippableCardView<Front: View, Back: View>: View {
 
   // MARK: - Body
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: Radius.md)
+    MatchedHeightStack {
+      card(front())
+        .modifier(FlipFace(angle: isFlipped ? 180 : 0, isBack: false))
+        .allowsHitTesting(!isFlipped)
+        .accessibilityHidden(isFlipped)
+      card(back())
+        .modifier(FlipFace(angle: isFlipped ? 180 : 0, isBack: true))
+        .allowsHitTesting(isFlipped)
+        .accessibilityHidden(!isFlipped)
+    }
+    .contentShape(RoundedRectangle(cornerRadius: Radius.lg))
+    .onTapGesture(perform: flip)
+    .overlay(alignment: .top) { decorationView }
+    .sensoryFeedback(.impact(weight: .light), trigger: isFlipped)
+    .accessibilityElement(children: .contain)
+    .accessibilityAction(named: isFlipped ? "Show photo" : "Show story", flip)
+  }
 
-    ZStack(alignment: .top) {
-      Group {
-        if isFlipped {
-          back()
-            .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
-        } else {
-          front()
-        }
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .background(Color(.secondarySystemGroupedBackground))
+  // MARK: - Card
+  private func card(_ content: some View) -> some View {
+    let shape = RoundedRectangle(cornerRadius: Radius.lg)
+    return content
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .background(Color.surface)
       .clipShape(shape)
       .overlay(shape.stroke(LinearGradient.borderGradient, lineWidth: 1))
-      .shadow(color: .black.opacity(0.15), radius: 5, x: 0, y: 2)
-      .rotation3DEffect(
-        .degrees(isFlipped ? 180 : 0),
-        axis: (x: 0, y: 1, z: 0),
-        anchor: .center,
-        perspective: 0.8
-      )
-      .contentShape(shape)
-      .onTapGesture(perform: flip)
-      .accessibilityElement(children: .contain)
-      .accessibilityAction(named: isFlipped ? "Show front" : "Show trip details", flip)
-
-      decorationView
-    }
+      .shadow(color: .black.opacity(0.25), radius: 8, x: 0, y: 4)
   }
 
   // MARK: - Actions
   private func flip() {
-    withAnimation(reduceMotion ? .none : .easeInOut(duration: 0.5)) {
+    withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.6, bounce: 0.2)) {
       isFlipped.toggle()
     }
   }
@@ -67,23 +75,82 @@ struct FlippableCardView<Front: View, Back: View>: View {
       Image(systemName: "pin.fill")
         .resizable()
         .aspectRatio(contentMode: .fit)
-        .frame(height: 24)
+        .frame(height: 26)
         .foregroundStyle(color)
         .rotationEffect(.degrees(12))
-        .shadow(color: .black.opacity(0.2), radius: 1, x: 1, y: 1)
-        .offset(x: 20, y: -6)
+        .shadow(color: .black.opacity(0.3), radius: 1, x: 1, y: 1)
+        .offset(y: -12)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     case .tape:
       Rectangle()
-        .fill(Color.yellow.opacity(0.4))
-        .frame(width: 60, height: 15)
-        .rotationEffect(.degrees(-3))
-        .offset(y: -6)
+        .fill(Color.yellow.opacity(0.45))
+        .frame(width: 72, height: 18)
+        .rotationEffect(.degrees(-4))
+        .offset(x: -40, y: -8)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     case .none:
       EmptyView()
+    }
+  }
+}
+
+// MARK: - Flip Face
+/// Turns one face of the card. `angle` animates 0→180; each face is visible only on its half of the
+/// turn, so the back is never seen mirrored and the front never shows through.
+/// With Reduce Motion the faces cross-fade instead of rotating.
+private nonisolated struct FlipFace: ViewModifier, Animatable {
+  var angle: Double
+  let isBack: Bool
+
+  var animatableData: Double {
+    get { angle }
+    set { angle = newValue }
+  }
+
+  func body(content: Content) -> some View {
+    FlipFaceBody(content: content, angle: angle, isBack: isBack)
+  }
+}
+
+private struct FlipFaceBody<Content: View>: View {
+  let content: Content
+  let angle: Double
+  let isBack: Bool
+
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  var body: some View {
+    let isVisible = isBack == (angle >= 90)
+    if reduceMotion {
+      content.opacity(isBack ? angle / 180 : 1 - angle / 180)
+    } else {
+      content
+        .rotation3DEffect(
+          .degrees(isBack ? angle - 180 : angle),
+          axis: (x: 0, y: 1, z: 0),
+          perspective: 0.45
+        )
+        .opacity(isVisible ? 1 : 0)
+    }
+  }
+}
+
+// MARK: - Matched Height Stack
+/// Overlays its subviews and gives each the height of the tallest, so both card faces match.
+private struct MatchedHeightStack: SwiftUI.Layout {
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let sizes = subviews.map { $0.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) }
+    return CGSize(
+      width: proposal.width ?? sizes.map(\.width).max() ?? 0,
+      height: sizes.map(\.height).max() ?? 0
+    )
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    for subview in subviews {
+      subview.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(bounds.size))
     }
   }
 }
@@ -100,20 +167,18 @@ extension Post {
 
 // MARK: - Previews
 #Preview("FlippableCardView") {
-  ZStack {
-    Color.appBackground.ignoresSafeArea()
-    VStack(spacing: Spacing.xl) {
-      FlippableCardView(decoration: .pin(color: .red)) {
-        QuotePostView(post: SampleData.posts[0], onLike: {}, onVisit: {})
-      } back: {
-        CardBackView(post: SampleData.posts[0], onVisit: {})
-      }
-      FlippableCardView(decoration: .tape) {
-        QuotePostView(post: SampleData.posts[1], onLike: {}, onVisit: nil)
-      } back: {
-        CardBackView(post: SampleData.posts[1], onVisit: nil)
+  ScrollView {
+    VStack(spacing: Spacing.xxl) {
+      ForEach(SampleData.posts.prefix(2)) { post in
+        FlippableCardView(decoration: post.decoration) {
+          PostCardFront(post: post, onLike: {})
+        } back: {
+          PostCardBack(post: post, onVisit: {})
+        }
       }
     }
-    .padding()
+    .padding(Spacing.md)
+    .padding(.top, Spacing.md)
   }
+  .background(Color.appBackground)
 }

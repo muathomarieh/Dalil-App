@@ -23,19 +23,13 @@ struct SellerHubScreen: View {
 
   // MARK: - Body
   var body: some View {
-    Group {
-      if !appViewModel.isAuthenticated {
-        SignInPromptView(title: "Sign in to sell on Dalil", message: "Business accounts can open a shop, list handmade goods and host experiences.")
-      } else {
-        hubContent(viewModel: viewModel)
-      }
-    }
+    hubContent(viewModel: viewModel)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(Color.appBackground.ignoresSafeArea())
     .navigationTitle("Seller hub")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
-      if viewModel.state == .ready && appViewModel.isAuthenticated {
+      if viewModel.state == .ready {
         ToolbarItem(placement: .primaryAction) {
           Button { appViewModel.router.push(.productEditor(productId: nil)) } label: {
             Label("New listing", systemImage: "plus")
@@ -43,9 +37,7 @@ struct SellerHubScreen: View {
         }
       }
     }
-    .task(id: appViewModel.isAuthenticated) {
-      if appViewModel.isAuthenticated { await viewModel.load() }
-    }
+    .task { await viewModel.load() }
     .alert("Seller hub", isPresented: Binding(get: { viewModel.message != nil }, set: { if !$0 { viewModel.message = nil } })) {
       Button("OK", role: .cancel) {}
     } message: {

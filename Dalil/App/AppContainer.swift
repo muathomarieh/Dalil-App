@@ -146,7 +146,15 @@ final class AppContainer {
   // MARK: - ViewModel Factories
 
   func makeAppViewModel() -> AppViewModel {
-    let viewModel = AppViewModel(authService: authService, userService: userService, achievementService: achievementService)
+    let viewModel = AppViewModel(
+      authService: authService,
+      userService: userService,
+      achievementService: achievementService,
+      onSessionEnded: { [commerce] in
+        commerce.cart.reset()
+        commerce.purchases.reset()
+      }
+    )
     #if DEBUG
     if StoreDemoLaunch.opensStore { viewModel.selectedTap = .store }
     if let tab = StoreDemoLaunch.tab { viewModel.selectedTap = tab }
@@ -171,7 +179,7 @@ final class AppContainer {
   }
 
   func makeAddPostViewModel() -> AddPostViewModel {
-    AddPostViewModel(postService: postService)
+    AddPostViewModel(postService: postService, placeService: placeService)
   }
 
   func makeProfileViewModel() -> ProfileViewModel {

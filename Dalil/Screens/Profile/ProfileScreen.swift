@@ -25,8 +25,6 @@ struct ProfileScreen: View {
 
       if let user = appViewModel.user {
         profile(for: user)
-      } else {
-        SignInPromptView()
       }
     }
     .safeAreaInset(edge: .top) {
@@ -34,7 +32,6 @@ struct ProfileScreen: View {
     }
     .toolbar(.hidden, for: .navigationBar)
     .task(id: appViewModel.user?.id) {
-      guard appViewModel.isAuthenticated else { return }
       await viewModel.load()
     }
     .alert("Couldn't Save", isPresented: Binding(
@@ -106,16 +103,14 @@ struct ProfileScreen: View {
   // MARK: - Top Bar
   private var topBar: some View {
     HStack {
-      if appViewModel.isAuthenticated {
-        if appViewModel.isEditingProfile {
-          barButton("checkmark", label: "Save profile") {
-            Task { await appViewModel.updateProfile() }
-          }
-          .disabled(appViewModel.isLoading)
-          barButton("xmark", label: "Cancel editing", action: appViewModel.cancelEditing)
-        } else {
-          barButton("pencil", label: "Edit profile", action: appViewModel.startEditing)
+      if appViewModel.isEditingProfile {
+        barButton("checkmark", label: "Save profile") {
+          Task { await appViewModel.updateProfile() }
         }
+        .disabled(appViewModel.isLoading)
+        barButton("xmark", label: "Cancel editing", action: appViewModel.cancelEditing)
+      } else {
+        barButton("pencil", label: "Edit profile", action: appViewModel.startEditing)
       }
       Spacer()
       barButton("gearshape.fill", label: "Settings") {

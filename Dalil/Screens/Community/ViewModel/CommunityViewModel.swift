@@ -148,9 +148,7 @@ final class CommunityViewModel {
         $0.likedByMe = original.likedByMe
         $0.likesCount = original.likesCount
       }
-      errorMessage = (error as? DataError) == .unauthorized
-        ? "Sign in to like posts."
-        : error.localizedDescription
+      errorMessage = error.localizedDescription
     }
   }
 

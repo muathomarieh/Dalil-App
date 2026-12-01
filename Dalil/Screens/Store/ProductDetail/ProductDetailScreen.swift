@@ -13,7 +13,6 @@ struct ProductDetailScreen: View {
 
   // MARK: - Private Properties
   @Environment(AppViewModel.self) private var appViewModel
-  @Environment(\.requestSignIn) private var requestSignIn
   @State private var viewModel: ProductDetailViewModel
   @State private var showsAddedConfirmation = false
 
@@ -43,7 +42,7 @@ struct ProductDetailScreen: View {
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button {
-          requireSignIn { appViewModel.router.push(.cart) }
+          appViewModel.router.push(.cart)
         } label: {
           Image(systemName: "bag")
             .overlay(alignment: .topTrailing) {
@@ -259,23 +258,15 @@ struct ProductDetailScreen: View {
     case .owned(true):
       if let placeId = product.placeId { appViewModel.router.push(.arExperience(placeId: placeId)) }
     case .buy:
-      requireSignIn { Task { await viewModel.purchase(accountId: appViewModel.user?.id) } }
+      Task { await viewModel.purchase(accountId: appViewModel.user?.id) }
     case .addToCart:
-      requireSignIn { Task { await viewModel.addToCart() } }
+      Task { await viewModel.addToCart() }
     default:
       break
     }
   }
 
   // MARK: - Helpers
-
-  private func requireSignIn(_ action: () -> Void) {
-    guard appViewModel.isAuthenticated else {
-      requestSignIn()
-      return
-    }
-    action()
-  }
 
   private func stockText(_ product: Product) -> String {
     guard let stock = product.stock else { return "Made to order" }

@@ -104,13 +104,13 @@ final class StoreViewModel {
 
   // MARK: - Loading
 
-  func loadIfNeeded(isSignedIn: Bool) async {
+  func loadIfNeeded() async {
     guard homeState == .idle else { return }
-    await load(isSignedIn: isSignedIn)
+    await load()
   }
 
   /// Pull-to-refresh: home, results and cart badge.
-  func load(isSignedIn: Bool) async {
+  func load() async {
     if home.isEmpty { homeState = .loading }
     do {
       home = try await storeService.home()
@@ -122,19 +122,9 @@ final class StoreViewModel {
       if !home.isEmpty { message = error.localizedDescription }
     }
     if isBrowsing { await fetchResults(reset: true) }
-    await sessionChanged(isSignedIn: isSignedIn)
-    storeInfo = await purchaseService.storeInfo(for: home.digital + home.featured.filter(\.isDigital))
-  }
-
-  /// Keeps the cart badge and ownership in sync with the signed-in user.
-  func sessionChanged(isSignedIn: Bool) async {
-    guard isSignedIn else {
-      cartService.reset()
-      purchaseService.reset()
-      return
-    }
     try? await cartService.refresh()
     await purchaseService.refreshEntitlements()
+    storeInfo = await purchaseService.storeInfo(for: home.digital + home.featured.filter(\.isDigital))
   }
 
   // MARK: - Browse

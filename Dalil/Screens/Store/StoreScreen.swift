@@ -13,7 +13,6 @@ struct StoreScreen: View {
 
   // MARK: - Private Properties
   @Environment(AppViewModel.self) private var appViewModel
-  @Environment(\.requestSignIn) private var requestSignIn
   @State private var viewModel: StoreViewModel
   @State private var isFilterSheetPresented = false
   /// Global bottom of the header block and top of the filter bar; they separate once the bar pins.
@@ -39,10 +38,10 @@ struct StoreScreen: View {
           cartCount: viewModel.cartCount,
           isBusiness: appViewModel.user?.userType == .Business,
           isRestoring: viewModel.isRestoring,
-          onCart: { requireSignIn { push(.cart) } },
-          onOrders: { requireSignIn { push(.orders) } },
-          onSellerHub: { requireSignIn { push(.sellerHub) } },
-          onRestore: { requireSignIn { Task { await viewModel.restorePurchases() } } }
+          onCart: { push(.cart) },
+          onOrders: { push(.orders) },
+          onSellerHub: { push(.sellerHub) },
+          onRestore: { Task { await viewModel.restorePurchases() } }
         )
         .padding(.horizontal, Spacing.screen)
         .padding(.top, 12)
@@ -77,15 +76,12 @@ struct StoreScreen: View {
   
     .background(Color.appBackground.ignoresSafeArea())
     .toolbar(.hidden, for: .navigationBar)
-    .refreshable { await viewModel.load(isSignedIn: appViewModel.isAuthenticated) }
+    .refreshable { await viewModel.load() }
     .task {
-      await viewModel.loadIfNeeded(isSignedIn: appViewModel.isAuthenticated)
+      await viewModel.loadIfNeeded()
       #if DEBUG
       openDemoRoutesOnce()
       #endif
-    }
-    .onChange(of: appViewModel.isAuthenticated) { _, isSignedIn in
-      Task { await viewModel.sessionChanged(isSignedIn: isSignedIn) }
     }
     .sheet(isPresented: $isFilterSheetPresented) {
       StoreFilterSheet(refinements: viewModel.refinements, kind: viewModel.filter.kind) { viewModel.applyRefinements($0) }
@@ -107,7 +103,7 @@ struct StoreScreen: View {
         .padding(.top, 60)
     case .failed(let message):
       StoreStateView(kind: .error(message: message), actionTitle: "Try again") {
-        Task { await viewModel.load(isSignedIn: appViewModel.isAuthenticated) }
+        Task { await viewModel.load() }
       }
       .padding(.top, 40)
     case .loaded:
@@ -288,15 +284,6 @@ struct StoreScreen: View {
 
   private func push(_ route: Route) {
     appViewModel.router.push(route)
-  }
-
-  /// Account actions (cart, orders, purchases, seller hub) ask for sign-in first.
-  private func requireSignIn(then action: () -> Void) {
-    guard appViewModel.isAuthenticated else {
-      requestSignIn()
-      return
-    }
-    action()
   }
 
   #if DEBUG

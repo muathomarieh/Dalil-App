@@ -104,7 +104,7 @@ struct CommunityViewModelTests {
     #expect(viewModel.errorMessage == DataError.network.errorDescription)
   }
 
-  @Test func likeWhileSignedOutRollsBackWithSignInMessage() async throws {
+  @Test func likeWithEndedSessionRollsBack() async throws {
     let viewModel = CommunityViewModel(postService: makePostService(SampleData.makeStore(signedIn: false)))
     await viewModel.refresh()
     let post = try #require(viewModel.posts.first { $0.id == "post-treasury" })
@@ -114,7 +114,7 @@ struct CommunityViewModelTests {
     let after = try #require(viewModel.posts.first { $0.id == post.id })
     #expect(after.likedByMe == post.likedByMe)
     #expect(after.likesCount == post.likesCount)
-    #expect(viewModel.errorMessage == "Sign in to like posts.")
+    #expect(viewModel.errorMessage == DataError.unauthorized.errorDescription)
   }
 
   @Test func onlyTheLatestCategoryResponseIsApplied() async throws {
@@ -213,7 +213,8 @@ struct AddPostViewModelTests {
   private func makeViewModel(signedIn: Bool = true) -> (AddPostViewModel, InMemoryStore) {
     let store = SampleData.makeStore(signedIn: signedIn)
     let service = PostService(repository: InMemoryPostRepository(store: store), uploads: InMemoryUploadRepository())
-    return (AddPostViewModel(postService: service), store)
+    let places = PlaceService(repository: InMemoryPlaceRepository(store: store))
+    return (AddPostViewModel(postService: service, placeService: places), store)
   }
 
   @Test func canPostNeedsTextOrPhotoWithinLimit() {
@@ -267,7 +268,7 @@ struct AddPostViewModelTests {
     let (viewModel, store) = makeViewModel()
     viewModel.title = "  Treasury  "
     viewModel.text = " Worth the early start #petra "
-    viewModel.location = " "
+    viewModel.setCustomLocation(" ")
     viewModel.category = .Historical
 
     let didPost = await viewModel.submit()
@@ -282,7 +283,7 @@ struct AddPostViewModelTests {
     #expect(post.location == nil)
   }
 
-  @Test func submitWhileSignedOutShowsMessage() async {
+  @Test func submitWithEndedSessionShowsMessage() async {
     let (viewModel, store) = makeViewModel(signedIn: false)
     let before = store.posts.count
     viewModel.text = "Hello Jordan"
@@ -290,8 +291,29 @@ struct AddPostViewModelTests {
     let didPost = await viewModel.submit()
 
     #expect(!didPost)
-    #expect(viewModel.errorMessage == "Sign in to share a post.")
+    #expect(viewModel.errorMessage == DataError.unauthorized.errorDescription)
     #expect(store.posts.count == before)
+  }
+
+  @Test func taggedPlaceLinksThePost() async throws {
+    let (viewModel, store) = makeViewModel()
+    let place = SampleData.places[0]
+    viewModel.text = "Sunrise here"
+    viewModel.tag(place)
+
+    #expect(await viewModel.submit())
+    let post = try #require(store.posts.last)
+    #expect(post.placeId == place.id)
+    #expect(post.location == place.name)
+  }
+
+  @Test func customLocationClearsTheTaggedPlace() {
+    let (viewModel, _) = makeViewModel()
+    viewModel.tag(SampleData.places[0])
+    viewModel.setCustomLocation(" Rainbow Street ")
+
+    #expect(viewModel.taggedPlace == nil)
+    #expect(viewModel.location == "Rainbow Street")
   }
 
   @Test func invalidDraftIsNotSubmitted() async {
