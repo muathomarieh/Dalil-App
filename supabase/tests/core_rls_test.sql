@@ -72,7 +72,7 @@ select pg_temp.check(
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
 
-select pg_temp.check((select count(*) = 3 from public.places), 'anon reads places');
+select pg_temp.check((select count(*) = 5 from public.places), 'anon reads places');
 select pg_temp.check((select count(*) = 1 from public.ar_experiences), 'anon reads AR experiences');
 select pg_temp.check((select count(*) = 12 from public.achievements), 'anon reads achievements');
 select pg_temp.check((select count(*) >= 1 from public.posts_feed), 'anon reads posts_feed');
@@ -80,7 +80,7 @@ select pg_temp.check((select bool_and(not liked_by_me) from public.posts_feed), 
 select pg_temp.check((select count(*) >= 1 from public.list_posts()), 'anon list_posts');
 select pg_temp.check((select count(*) = 2 from public.search_places('pet')), 'search_places prefix pet -> Petra + Siq (subtitle)');
 select pg_temp.check((select count(*) = 1 from public.search_places('rose', 'historical')), 'search_places q + category');
-select pg_temp.check((select count(*) = 3 from public.search_places('!!!')), 'search with no letters is ignored');
+select pg_temp.check((select count(*) = 5 from public.search_places('!!!')), 'search with no letters is ignored');
 select pg_temp.check((select id = '7782cc42-6029-4891-99a4-ae9b14eebc34' from public.places order by popularity desc, id desc limit 1),
   'trending places by rating * review_count');
 select pg_temp.check((select display_name = 'Demo Traveler' from public.profiles

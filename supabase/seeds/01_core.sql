@@ -8,6 +8,8 @@
 --   places:   petra    7782cc42-6029-4891-99a4-ae9b14eebc34
 --             siq      76211455-2af2-49f2-9746-a182d3b15831
 --             dead-sea 0e721471-a968-46b2-a4fc-07147a85dc40
+--             qusayr-amra  ef8ae5dd-5374-43b6-b242-c1975885bc26
+--             qasr-kharana 0d2e1e37-39cb-4b01-b327-4eff3351f2a1
 --   ar:       petra-treasury 68b12c1a-98d0-43bc-b3de-f81bf53c0cca
 --   users:    traveler@dalil.dev  a0000000-0000-4000-8000-000000000001  (Traveler)
 --             business@dalil.dev  a0000000-0000-4000-8000-000000000002  (Business; the Store seed
@@ -42,7 +44,17 @@ from (values
    'A salt lake 430 m below sea level, famous for effortless floating.',
    31.5590, 35.4732, 'Sweimeh', 'Dead Sea', 'natural', array['DeadSea'],
    4.6, 9100, array['430 m below sea level', 'Nearly 10× saltier than the ocean'],
-   0, true)
+   0, true),
+  ('ef8ae5dd-5374-43b6-b242-c1975885bc26'::uuid, 'qusayr-amra', 'Qusayr Amra', 'The Painted Desert Castle',
+   'An early 8th-century Umayyad bathhouse and hunting lodge in the eastern desert, famous for its frescoes of hunting scenes, musicians and a domed ceiling painted with the zodiac sky.',
+   31.8019, 36.5867, 'Highway 40, Eastern Desert', 'Al-Azraq', 'historical', array[]::text[],
+   0, 0, array['Built in the early 8th century', 'UNESCO World Heritage Site since 1985', 'One of the earliest painted skies on a dome'],
+   1, false),
+  ('0d2e1e37-39cb-4b01-b327-4eff3351f2a1'::uuid, 'qasr-kharana', 'Qasr Kharana', 'The Desert Fortress',
+   'A square two-storey Umayyad castle with round corner towers, standing alone in the desert east of Amman. Its exact purpose is still debated: fort, caravan stop or meeting place for Bedouin leaders.',
+   31.7290, 36.4630, 'Highway 40, Eastern Desert', 'Al-Kharanah', 'historical', array[]::text[],
+   0, 0, array['Dated to before 710 CE by an inscription', 'About 60 rooms over two floors', '35 m square with round corner towers'],
+   1, false)
 ) as v(id, slug, name, subtitle, description, latitude, longitude, address, city, category, images,
        rating, review_count, key_facts, pricing, accessibility)
 cross join (

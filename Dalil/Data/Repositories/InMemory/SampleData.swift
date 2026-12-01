@@ -62,6 +62,40 @@ nonisolated enum SampleData {
       accessibility: true,
       createdAt: Date(),
       updatedAt: Date()
+    ),
+    Place(
+      id: "qusayr-amra",
+      name: "Qusayr Amra",
+      subtitle: "The Painted Desert Castle",
+      description: "An early 8th-century Umayyad bathhouse and hunting lodge in the eastern desert, famous for its frescoes of hunting scenes, musicians and a domed ceiling painted with the zodiac sky.",
+      location: GeoLocation(latitude: 31.8019, longitude: 36.5867, address: "Highway 40, Eastern Desert", city: "Al-Azraq"),
+      category: .historical,
+      images: [],
+      rating: 0,
+      reviewCount: 0,
+      keyFacts: ["Built in the early 8th century", "UNESCO World Heritage Site since 1985", "One of the earliest painted skies on a dome"],
+      openingHours: desertCastleHours,
+      pricing: 1,
+      accessibility: false,
+      createdAt: Date(),
+      updatedAt: Date()
+    ),
+    Place(
+      id: "qasr-kharana",
+      name: "Qasr Kharana",
+      subtitle: "The Desert Fortress",
+      description: "A square two-storey Umayyad castle with round corner towers, standing alone in the desert east of Amman. Its exact purpose is still debated: fort, caravan stop or meeting place for Bedouin leaders.",
+      location: GeoLocation(latitude: 31.7290, longitude: 36.4630, address: "Highway 40, Eastern Desert", city: "Al-Kharanah"),
+      category: .historical,
+      images: [],
+      rating: 0,
+      reviewCount: 0,
+      keyFacts: ["Dated to before 710 CE by an inscription", "About 60 rooms over two floors", "35 m square with round corner towers"],
+      openingHours: desertCastleHours,
+      pricing: 1,
+      accessibility: false,
+      createdAt: Date(),
+      updatedAt: Date()
     )
   ]
 
@@ -160,5 +194,10 @@ nonisolated enum SampleData {
   private static let openDaily = OpeningHours(
     monday: openDay, tuesday: openDay, wednesday: openDay, thursday: openDay,
     friday: openDay, saturday: openDay, sunday: openDay
+  )
+  private static let castleDay = DaySchedule(isOpen: true, openTime: "08:00", closeTime: "17:00")
+  private static let desertCastleHours = OpeningHours(
+    monday: castleDay, tuesday: castleDay, wednesday: castleDay, thursday: castleDay,
+    friday: castleDay, saturday: castleDay, sunday: castleDay
   )
 }
