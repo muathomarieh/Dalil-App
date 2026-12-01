@@ -1,6 +1,6 @@
 # Dalil database (Supabase)
 
-Dalil's backend is moving from the Vapor server (`server/`) to **Supabase**: Postgres + PostgREST + Auth +
+Dalil's backend is **Supabase** (it replaced the original Vapor server): Postgres + PostgREST + Auth +
 Storage + Edge Functions. The database itself carries the business rules (constraints, triggers, RLS,
 SQL functions), so the app can talk to it almost directly. The SQL in `supabase/migrations/` is the
 source of truth; these docs explain it.

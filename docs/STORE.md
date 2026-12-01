@@ -61,9 +61,9 @@ Seller Hub → create the store profile (name, bio, city, logo, cover) → **Add
 | Area | Status |
 |---|---|
 | Store UI (home, product, storefront, cart, checkout, orders, seller hub) | ✅ Built |
-| Server API for the whole store | ✅ Built (Vapor + PostgreSQL), not deployed yet |
+| Backend for the whole store | ✅ Live on Supabase (database rules, RPCs, Edge Functions) |
 | Digital purchases | ✅ StoreKit 2 flow built; tested locally with `Dalil.storekit` |
-| Real card payments | ⏳ Pending — needs a payment-provider merchant account (Tap / HyperPay / PayTabs). Server ships with `mock` (dev) and `disabled` (shows "Checkout coming soon"). |
+| Real card payments | ⏳ Pending — needs a payment-provider merchant account (Tap / HyperPay / PayTabs). The backend ships with `mock` (dev) and `disabled` (shows "Checkout coming soon"). |
 | App Store Connect products | ⏳ Pending — create the 6 in-app products listed in [`API.md` §7.6](API.md#76-canonical-app-store-catalog) |
 
-**Right now the app runs on sample data** (no server needed): 7 local sellers, 9 souvenirs, 9 experiences and 6 Dalil digital items, with a simulated App Store, so every flow can be demoed end to end.
+**The app runs on the live Supabase project.** Without the Supabase settings it falls back to sample data (7 local sellers, 9 souvenirs, 9 experiences and 6 Dalil digital items, with a simulated App Store), so every flow can still be demoed offline.

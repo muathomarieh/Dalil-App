@@ -1,13 +1,15 @@
 # Dalil API — v1 Contract
 
-> **Source of truth** shared by the server (`server/`, Vapor) and the iOS app (`Dalil/Data/`).
-> Change this file first, then both sides. Anything not written here is not part of the API.
+> **Domain contract** for the Supabase backend (`supabase/`) and the iOS app (`Dalil/Data/`): shapes, rules
+> and error codes. Change this file first, then both sides. The REST paths below describe the original
+> API; [`supabase/NOTES_CORE.md`](../supabase/NOTES_CORE.md) and [`NOTES_STORE.md`](../supabase/NOTES_STORE.md)
+> map each one to its table, RPC or Edge Function, and [`database/QUERIES.md`](database/QUERIES.md) shows the SQL.
 
 ## 0. Conventions
 
 | Topic | Rule |
 |---|---|
-| Base URL | `{API_BASE_URL}/v1` — local dev `http://localhost:8080/v1` |
+| Base URL | Supabase project URL (`SUPABASE_URL`): `/rest/v1` (tables, RPCs), `/functions/v1` (Edge Functions) |
 | Format | JSON, UTF-8. Keys are **camelCase**. |
 | IDs | UUID strings (lowercase). |
 | Dates | ISO-8601 with timezone, e.g. `2026-11-03T10:15:00Z`. |
@@ -257,7 +259,7 @@ Entitlement = { productId /* Dalil product id */, appStoreProductId, originalTra
 `GET /me/entitlements` and `Product.isOwned` count only non-revoked, non-expired entitlements; renewals extend `expiresAt`.
 
 ### 7.6 Canonical App Store catalog
-The server seed (`server/Sources/App/Features/Store/StoreSeed.swift`) is the source of truth; `Dalil/Resources/Dalil.storekit`, the iOS in-memory `CommerceSampleData` and `PreviewAppStoreClient` mirror it (checked by `DalilTests/ContractTests`). Server prices are display-only (JOD); the charged price is App Store Connect's (`.storekit` locally).
+The migration `supabase/migrations/20261120002000_reference_data.sql` is the source of truth; `Dalil/Resources/Dalil.storekit`, the iOS in-memory `CommerceSampleData` and `PreviewAppStoreClient` mirror it (checked by `DalilTests/ContractTests`). Database prices are display-only (JOD); the charged price is App Store Connect's (`.storekit` locally).
 
 | App Store product id | Category | Type | Display (JOD) | `.storekit` (USD) |
 |---|---|---|---|---|
@@ -271,4 +273,4 @@ The server seed (`server/Sources/App/Features/Store/StoreSeed.swift`) is the sou
 ---
 
 ## 8. Dev seed (local only)
-`swift run App seed` creates demo accounts (never in production: `--skip-demo-users`): `traveler@dalil.dev` (Traveler) and `business@dalil.dev` (Business, seller "Wadi Musa Silver Workshop", id `db43f9ba-d2de-414a-9006-611fe001458a`), plus `madaba@`, `deadsea@`, `wadirum@dalil.dev`; password `DalilDemo123!` for all. The iOS in-memory sample data uses the same traveler / business credentials.
+`supabase/seeds/01_core.sql` creates demo accounts (local only, never on the live project): `traveler@dalil.dev` (Traveler) and `business@dalil.dev` (Business, seller "Wadi Musa Silver Workshop", id `db43f9ba-d2de-414a-9006-611fe001458a`), plus `madaba@`, `deadsea@`, `wadirum@dalil.dev`; password `DalilDemo123!` for all. The iOS in-memory sample data uses the same traveler / business credentials.

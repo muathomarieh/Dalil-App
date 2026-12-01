@@ -7,20 +7,16 @@ on:
   push:
     branches: [main]
     paths-ignore:
-      - "server/**"
-      - "deploy/**"
       - "docs/**"
       - "**/*.md"
-      - ".github/workflows/server.yml"
-      - ".github/workflows/deploy.yml"
+      - "supabase/**"
+      - "website/**"
   pull_request:
     paths-ignore:
-      - "server/**"
-      - "deploy/**"
       - "docs/**"
       - "**/*.md"
-      - ".github/workflows/server.yml"
-      - ".github/workflows/deploy.yml"
+      - "supabase/**"
+      - "website/**"
   workflow_dispatch:
 
 permissions:

@@ -138,7 +138,7 @@ nonisolated enum CommerceSampleData {
             "The camp's own blend of wild desert sage and za'atar. Brew it sweet, the Bedouin way. 120 g.",
             6_500, ["art:spice:leaf.fill"], rumCamp, stock: 0, city: "Wadi Rum", rating: 4.8, reviews: 305, age: 30),
 
-    // Dalil digital (In-App Purchase only). Canonical App Store ids + JOD display prices = server `StoreSeed.digitalItems`.
+    // Dalil digital (In-App Purchase only). Canonical App Store ids + JOD display prices = migration `20261120002000_reference_data.sql`.
     digital("dig-petra-ar", .arTours, "Petra Premium AR Tour", appStoreId: "com.dalil.ar.petra.premium",
             "Rebuild Petra around you. Eight life-size AR reconstructions — from Al-Khazneh's lost facade to the Great Temple's colonnade — with narration by a Nabataean historian and offline maps.",
             2_990, image: "art:aurora:arkit", placeId: "petra", rating: 4.9, reviews: 1_204, age: 2),

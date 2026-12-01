@@ -1,6 +1,6 @@
 # Dalil — App Architecture & Conventions
 
-> Every new file and every refactor follows these rules. Backend decisions: [`docs/PLAN.md`](docs/PLAN.md).
+> Every new file and every refactor follows these rules. Database: [`docs/database/`](docs/database/README.md).
 > Domain contract: [`docs/API.md`](docs/API.md). Backend: Supabase (`supabase/`); how the app maps onto it: [`supabase/NOTES_IOS.md`](supabase/NOTES_IOS.md).
 
 ---
@@ -21,9 +21,9 @@
 ```
 Dalil/                                  ← repo root
 ├── ARCHITECTURE.md
-├── docs/                               ← PLAN.md, API.md (contract)
+├── docs/                               ← API.md (contract), database/, STORE*.md, AI_PLAN.md
 ├── supabase/                           ← migrations, seeds, Edge Functions, NOTES_*.md (the backend)
-├── server/                             ← legacy Vapor backend, NOT in the Xcode target, unused by the app
+├── website/                            ← public landing, privacy and terms pages
 │
 └── Dalil/                              ← app target (file-system synchronized group)
     ├── App/

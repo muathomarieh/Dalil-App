@@ -7,7 +7,7 @@
 The Store follows the app's one-direction layering:
 
 ```
-Screen (SwiftUI) → ViewModel (@Observable) → Commerce service → Repository → APIClient → Vapor server
+Screen (SwiftUI) → ViewModel (@Observable) → Commerce service → Repository → SupabaseClient → Supabase
                                                              ↘ InMemory repository (sample data, previews, tests)
 ```
 
@@ -60,19 +60,19 @@ Navigation uses the app `Router` (`App/Router.swift`): `.product(id:)`, `.seller
 
 ## Data sources
 
-`AppContainer.live(config:)` picks the backend from `API_BASE_URL` (xcconfig → Info.plist → `AppConfig`):
+`AppContainer.live(config:)` picks the backend from `SUPABASE_URL` + `SUPABASE_PUBLISHABLE_KEY`
+(xcconfig → Info.plist → `AppConfig`):
 
-| `API_BASE_URL` | Store data | App Store client |
+| Supabase settings | Store data | App Store client |
 |---|---|---|
-| empty (current local setup via `Config/Secrets.xcconfig`) | `InMemory*` commerce repositories over `CommerceSampleData` | `PreviewAppStoreClient` |
-| set (e.g. `http://localhost:8080` or production) | `API*` repositories → Vapor server | `StoreKitClient` |
+| both set (live project, in `Config/Secrets.xcconfig`) | `Supabase*` repositories | `StoreKitClient` |
+| either empty | `InMemory*` commerce repositories over `CommerceSampleData` | `PreviewAppStoreClient` |
 
-### Sample-data mode (now)
+### Sample-data mode (previews, tests, offline demos)
 
 - Starts signed in as the sample traveler (`traveler@dalil.dev` / `DalilDemo123!`). A Business account for the Seller Hub: `business@dalil.dev`, same password.
 - Sample content: 7 sellers, 9 physical products, 9 experiences, 6 digital items (`Data/Repositories/InMemory/CommerceSampleData.swift`).
-- Checkout behaves like the server's `mock` payment provider: orders are paid immediately; cancelled paid orders are refunded immediately.
-- The sign-in full-screen cover in `Screens/Root/RootScreen.swift` is temporarily commented out — restore it once the server is live (sign-in will be required).
+- Checkout behaves like the `mock` payment provider: orders are paid immediately; cancelled paid orders are refunded immediately.
 
 ### Debug launch shortcuts (`Screens/Store/StoreDemoLaunch.swift`, DEBUG only)
 
@@ -87,13 +87,12 @@ Set as scheme environment variables (or `SIMCTL_CHILD_*` with `simctl launch`):
 ## Rules to keep (see `API.md` §7.1)
 
 1. Digital items: Dalil only, StoreKit 2 only, never in the cart.
-2. Sellers list only `physical` or `experience`, never the Dalil-only categories `arTours`, `guides`, `subscription` (server answers 422).
-3. The server is the source of truth for prices, stock, order status and entitlements; the app never does read-modify-write on them.
-4. The App Store catalog (6 products) is mirrored in the server seed, `Resources/Dalil.storekit`, `CommerceSampleData` and `PreviewAppStoreClient` — `DalilTests/ContractTests` keeps them in sync.
+2. Sellers list only `physical` or `experience`, never the Dalil-only categories `arTours`, `guides`, `subscription` (the database rejects it).
+3. The database is the source of truth for prices, stock, order status and entitlements; the app never does read-modify-write on them.
+4. The App Store catalog (6 products) is mirrored in the reference-data migration, `Resources/Dalil.storekit`, `CommerceSampleData` and `PreviewAppStoreClient` — `DalilTests/ContractTests` keeps them in sync.
 
 ## Before going live
 
-- Deploy the server (`docs/DEPLOYMENT.md`) and set `API_BASE_URL` for Release.
+- Supabase is live; the remaining setup is in [`database/MANUAL_STEPS.md`](database/MANUAL_STEPS.md).
 - Create the 6 in-app products in App Store Connect.
-- Pick and integrate a payment provider (Tap / HyperPay / PayTabs) — one new server file; until then production runs with `PAYMENT_PROVIDER=disabled` ("Checkout coming soon").
-- Restore the sign-in cover in `RootScreen`.
+- Pick and integrate a payment provider (Tap / HyperPay / PayTabs) — one new Edge Function provider file (`supabase/functions/_shared/payments/`); until then production runs with `PAYMENT_PROVIDER=disabled` ("Checkout coming soon").

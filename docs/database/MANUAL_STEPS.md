@@ -258,4 +258,4 @@ Only after the app release that uses Supabase is live and older app versions no 
 - [ ] Stop the Docker Compose stack on the server and keep a final backup (restic → R2) for a while.
 - [ ] Delete the Hetzner server (and its snapshots / backups add-on), the `api.dalil` DNS records, the R2
       image bucket and its token, and the GitHub Actions image build, when nothing points at them.
-- [ ] Remove `API_BASE_URL` from the xcconfigs and, once unused, the `server/` folder and the API repositories.
+- [x] Remove `API_BASE_URL`, the `server/` and `deploy/` folders and the API repositories from the repo (done 2026-12-01; the website moved to `website/`).

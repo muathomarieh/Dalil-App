@@ -99,7 +99,7 @@ nonisolated enum SampleData {
   )
 
   /// Password for `traveler` in the in-memory auth service — the same demo credentials as the
-  /// server's dev seed (`server/README.md`), so one login works against both backends.
+  /// local Supabase seed (`supabase/seeds/01_core.sql`), so one login works against both.
   static let travelerPassword = "DalilDemo123!"
 
   // MARK: - Posts
