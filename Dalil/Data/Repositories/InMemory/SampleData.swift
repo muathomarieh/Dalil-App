@@ -114,7 +114,7 @@ nonisolated enum SampleData {
       placeId: "qusayr-amra",
       title: "Qusayr Amra",
       subtitle: "The Painted Desert Castle",
-      modelSource: .bundled(fileName: "qusayr-amra"),
+      modelSource: .remote(url: URL(string: "https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/qusayr-amra.usdz")!),
       initialSize: 0.4
     ),
     ARExperience(
@@ -122,7 +122,7 @@ nonisolated enum SampleData {
       placeId: "qasr-kharana",
       title: "Qasr Kharana",
       subtitle: "The Desert Fortress",
-      modelSource: .bundled(fileName: "qasr-kharana"),
+      modelSource: .remote(url: URL(string: "https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/qasr-kharana.usdz")!),
       initialSize: 0.4
     )
   ]

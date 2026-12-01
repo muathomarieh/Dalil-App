@@ -628,7 +628,7 @@ own, or all for admins. No update or delete from the app.
 
 ## Storage buckets
 
-Rows in Supabase's `storage.buckets` (migrations `20261120000600` and `20261120002020`; the first three are
+Rows in Supabase's `storage.buckets` (migrations `20261120000600`, `20261120002020` and `20261201000200`; the first three are
 also declared in `config.toml`):
 
 | Bucket | Public read | Max size | MIME types | Who writes |
@@ -637,5 +637,6 @@ also declared in `config.toml`):
 | `post-images` | yes | 10 MB | jpeg, png, heic | owner, under `<uid>/` |
 | `place-images` | yes | 10 MB | jpeg, png, heic | admins |
 | `product-images` | yes | 10 MB | jpeg, png, heic | Business sellers / admins, under `<uid>/` |
+| `ar-models` | yes | 25 MB | usdz (`model/vnd.usdz+zip`, octet-stream) | admins |
 
-Tables store the object **path** (`<uid>/<file>`), never a URL. Policies: [AUTH_AND_RLS.md](AUTH_AND_RLS.md#storage).
+Tables store the object **path** (`<uid>/<file>`), never a URL; the exception is `ar_experiences.model_reference`, which holds the full public URL of an `ar-models` file because the app's loader takes a URL. Policies: [AUTH_AND_RLS.md](AUTH_AND_RLS.md#storage).

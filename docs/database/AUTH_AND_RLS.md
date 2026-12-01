@@ -427,14 +427,14 @@ create policy "dalil buckets: insert" on storage.objects
     ((storage.foldername(name))[1] = (select auth.uid())::text
      and (bucket_id in ('avatars', 'post-images')
           or (bucket_id = 'product-images' and (select private.current_user_role()) in ('business', 'admin'))))
-    or (bucket_id = 'place-images' and (select private.is_admin())));
+    or (bucket_id in ('place-images', 'ar-models') and (select private.is_admin())));
 
 create policy "dalil buckets: update" on storage.objects
   for update to authenticated
   using (
     (bucket_id in ('avatars', 'post-images', 'product-images')
      and (storage.foldername(name))[1] = (select auth.uid())::text)
-    or (bucket_id = 'place-images' and (select private.is_admin())))
+    or (bucket_id in ('place-images', 'ar-models') and (select private.is_admin())))
   with check (/* same expression as the insert policy */);
 
 create policy "dalil buckets: delete" on storage.objects
@@ -442,7 +442,7 @@ create policy "dalil buckets: delete" on storage.objects
   using (
     (bucket_id in ('avatars', 'post-images', 'product-images')
      and (storage.foldername(name))[1] = (select auth.uid())::text)
-    or (bucket_id = 'place-images' and (select private.is_admin())));
+    or (bucket_id in ('place-images', 'ar-models') and (select private.is_admin())));
 ```
 
 In plain words:
@@ -452,7 +452,7 @@ In plain words:
 - Only Business sellers (or admins) upload or overwrite files in `product-images`, and only under
   `product-images/<their id>/`. Anyone may list or delete their own folder there (so a former seller can
   still clean up).
-- Only admins write to `place-images`.
+- Only admins write to `place-images` and `ar-models` (3D models for AR).
 - There is deliberately **no public select policy**: the buckets are `public`, so files are served by
   URL (`/storage/v1/object/public/<bucket>/<path>`) without one, and a select-for-everyone policy would
   let anyone list every user's files.

@@ -232,6 +232,14 @@ or admin). Tests: `supabase/tests/bug_reports_test.sql`.
 
 Depends on: 000100 (`private.set_updated_at`), 000200 (`profiles`, `private.is_admin`).
 
+### 20261201000200_ar_models_bucket.sql
+
+Bucket `ar-models` (public, 25 MB, usdz MIME types) for the `.usdz` files behind `ar_experiences` rows
+with `model_kind = 'remote'`. Recreates the three `dalil buckets` write policies from 003010 with
+`ar-models` added next to `place-images` (admins write). Tests: `supabase/tests/storage_test.sql`.
+
+Depends on: 000600 / 003010 (storage policies), 000200 (`private.is_admin`).
+
 ## Seeds (not migrations)
 
 `supabase/seeds/*.sql` run only on a local stack (`[db.seed]` in `config.toml`) or by hand. They are
@@ -239,7 +247,7 @@ idempotent (upserts / `where not exists`).
 
 | File | Contents | Production? |
 |---|---|---|
-| `01_core.sql` | 3 places (petra, siq, dead-sea), 1 AR experience, demo users `traveler@` / `business@dalil.dev` (password `DalilDemo123!` on real Supabase only), 2 achievements + 1 post for the traveler | **No** as a whole (demo users). The places / AR sections are a template for a content load |
+| `01_core.sql` | 5 places (petra, siq, dead-sea, qusayr-amra, qasr-kharana), 3 AR experiences (the two castles load remote models from the hosted `ar-models` bucket), demo users `traveler@` / `business@dalil.dev` (password `DalilDemo123!` on real Supabase only), 2 achievements + 1 post for the traveler | **No** as a whole (demo users). The places / AR sections are a template for a content load |
 | `02_store.sql` | Section 1: link `com.dalil.ar.petra.premium` to place `petra`. Section 2: provider → `mock`, 3 more Business users, 4 sellers, 16 listings | Section 1 only, after places exist |
 
 ## Forward-only workflow for changes
