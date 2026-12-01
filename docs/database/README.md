@@ -13,6 +13,7 @@ source of truth; these docs explain it.
 | [AUTH_AND_RLS.md](AUTH_AND_RLS.md) | sign-up, roles, grants, every RLS policy, capability matrix, Storage policies |
 | [FUNCTIONS.md](FUNCTIONS.md) | every SQL function / RPC / trigger and every Edge Function |
 | [SQL_GUIDE.md](SQL_GUIDE.md) | teaching walk-through of the SQL patterns used, with real snippets |
+| [QUERIES.md](QUERIES.md) | every query the app runs, as SQL, plus admin and maintenance queries for the SQL editor |
 | [MIGRATIONS.md](MIGRATIONS.md) | each migration in order; the forward-only workflow |
 | [STORE_FLOWS.md](STORE_FLOWS.md) | checkout, webhooks, refunds, StoreKit, notifications, state machine, account deletion |
 | [INTEGRATION.md](INTEGRATION.md) | how the iOS app connects |
