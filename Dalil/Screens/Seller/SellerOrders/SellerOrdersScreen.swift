@@ -56,13 +56,6 @@ struct SellerOrdersScreen: View {
     } message: {
       Text("The buyer will see the tracking number on their order.")
     }
-    .confirmationDialog("Cancel this order?", isPresented: Binding(get: { cancellingOrder != nil }, set: { if !$0 { cancellingOrder = nil } }), titleVisibility: .visible) {
-      Button("Cancel order", role: .destructive) {
-        if let order = cancellingOrder { Task { await viewModel.update(order, to: .cancelled) } }
-      }
-    } message: {
-      Text("Stock is returned and the buyer is refunded by the payment partner.")
-    }
     .alert("Orders", isPresented: Binding(get: { viewModel.message != nil }, set: { if !$0 { viewModel.message = nil } })) {
       Button("OK", role: .cancel) {}
     } message: {
@@ -116,6 +109,17 @@ struct SellerOrdersScreen: View {
             onDeliver: { Task { await viewModel.update(order, to: .delivered) } },
             onCancel: { cancellingOrder = order }
           )
+          // On the order's own card, so the iOS 26 popover points at it.
+          .confirmationDialog("Cancel this order?", isPresented: Binding(
+            get: { cancellingOrder?.id == order.id },
+            set: { if !$0 { cancellingOrder = nil } }
+          ), titleVisibility: .visible) {
+            Button("Cancel order", role: .destructive) {
+              Task { await viewModel.update(order, to: .cancelled) }
+            }
+          } message: {
+            Text("Stock is returned and the buyer is refunded by the payment partner.")
+          }
           .task { await viewModel.loadMoreIfNeeded(after: order) }
         }
         if viewModel.isLoadingMore {

@@ -87,6 +87,12 @@ struct AddEditProductScreen: View {
           }
           .font(.subheadline.weight(.semibold))
           .frame(maxWidth: .infinity)
+          // On the button, so the iOS 26 popover points at it.
+          .confirmationDialog("Hide this listing?", isPresented: $isHideConfirmationPresented, titleVisibility: .visible) {
+            Button("Hide listing", role: .destructive) { Task { await viewModel.toggleActive() } }
+          } message: {
+            Text("Buyers won't see it anymore. You can show it again from the seller hub.")
+          }
         }
       }
       .padding(Spacing.screen)
@@ -115,11 +121,6 @@ struct AddEditProductScreen: View {
       if finished { dismiss() }
     }
     .sensoryFeedback(.success, trigger: viewModel.didFinish) { _, new in new }
-    .confirmationDialog("Hide this listing?", isPresented: $isHideConfirmationPresented, titleVisibility: .visible) {
-      Button("Hide listing", role: .destructive) { Task { await viewModel.toggleActive() } }
-    } message: {
-      Text("Buyers won't see it anymore. You can show it again from the seller hub.")
-    }
     .alert("Listing", isPresented: Binding(get: { viewModel.message != nil }, set: { if !$0 { viewModel.message = nil } })) {
       Button("OK", role: .cancel) {}
     } message: {

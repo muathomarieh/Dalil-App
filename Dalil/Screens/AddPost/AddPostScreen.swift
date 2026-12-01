@@ -92,10 +92,6 @@ struct AddPostScreen: View {
     } message: {
       Text(viewModel.errorMessage ?? "")
     }
-    .confirmationDialog("Discard this post?", isPresented: $isDiscardDialogPresented, titleVisibility: .visible) {
-      Button("Discard", role: .destructive) { dismiss() }
-      Button("Keep Editing", role: .cancel) {}
-    }
   }
 
   // MARK: - Top Bar
@@ -110,6 +106,11 @@ struct AddPostScreen: View {
       }
       .foregroundStyle(Color.primary)
       .frame(minHeight: Layout.minTapTarget)
+      // On the button, so the iOS 26 popover points at it.
+      .confirmationDialog("Discard this post?", isPresented: $isDiscardDialogPresented, titleVisibility: .visible) {
+        Button("Discard", role: .destructive) { dismiss() }
+        Button("Keep Editing", role: .cancel) {}
+      }
 
       Spacer()
 

@@ -49,22 +49,6 @@ struct SettingsScreen: View {
     .navigationTitle("Settings")
     .navigationBarTitleDisplayMode(.inline)
     .disabled(appViewModel.isLoading)
-    .confirmationDialog("Log out of Dalil?", isPresented: $isLogoutConfirmationPresented, titleVisibility: .visible) {
-      Button("Log Out", role: .destructive) {
-        appViewModel.signOut()
-      }
-    }
-    .confirmationDialog(
-      "Delete your account?",
-      isPresented: $isDeleteConfirmationPresented,
-      titleVisibility: .visible
-    ) {
-      Button("Delete Account", role: .destructive) {
-        Task { await appViewModel.deleteAccount() }
-      }
-    } message: {
-      Text("Your profile, posts and achievements are removed permanently. This can't be undone.")
-    }
     .alert(comingSoonFeature ?? "", isPresented: Binding(
       get: { comingSoonFeature != nil },
       set: { if !$0 { comingSoonFeature = nil } }
@@ -144,16 +128,33 @@ struct SettingsScreen: View {
           SettingRow(icon: "lock.shield.fill", title: "Security & Privacy", showsChevron: true)
         }
         Divider().padding(.leading, 70)
+        // Each dialog sits on its own row: on iOS 26 it appears as a popover pointing at that row.
         Button {
           isLogoutConfirmationPresented = true
         } label: {
           SettingRow(icon: "rectangle.portrait.and.arrow.right", title: "Log Out", textColor: .red)
+        }
+        .confirmationDialog("Log out of Dalil?", isPresented: $isLogoutConfirmationPresented, titleVisibility: .visible) {
+          Button("Log Out", role: .destructive) {
+            appViewModel.signOut()
+          }
         }
         Divider().padding(.leading, 70)
         Button {
           isDeleteConfirmationPresented = true
         } label: {
           SettingRow(icon: "trash", title: "Delete Account", textColor: .red, accent: .red)
+        }
+        .confirmationDialog(
+          "Delete your account?",
+          isPresented: $isDeleteConfirmationPresented,
+          titleVisibility: .visible
+        ) {
+          Button("Delete Account", role: .destructive) {
+            Task { await appViewModel.deleteAccount() }
+          }
+        } message: {
+          Text("Your profile, posts and achievements are removed permanently. This can't be undone.")
         }
       }
       .buttonStyle(.plain)
