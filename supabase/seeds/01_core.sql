@@ -11,6 +11,8 @@
 --             qusayr-amra  ef8ae5dd-5374-43b6-b242-c1975885bc26
 --             qasr-kharana 0d2e1e37-39cb-4b01-b327-4eff3351f2a1
 --   ar:       petra-treasury 68b12c1a-98d0-43bc-b3de-f81bf53c0cca
+--             qusayr-amra    be83aac6-69fb-40ee-bd5c-83ab0d3cfad2  (bundled qusayr-amra.usdz)
+--             qasr-kharana   a319426c-eff5-46e7-86a2-fc5f0712ab7c  (bundled qasr-kharana.usdz)
 --   users:    traveler@dalil.dev  a0000000-0000-4000-8000-000000000001  (Traveler)
 --             business@dalil.dev  a0000000-0000-4000-8000-000000000002  (Business; the Store seed
 --                                 creates its seller profile db43f9ba-d2de-414a-9006-611fe001458a)
@@ -71,7 +73,11 @@ on conflict (slug) do update set
 -- AR experiences ----------------------------------------------------------------------------
 insert into public.ar_experiences (id, slug, place_id, title, subtitle, model_kind, model_reference, initial_size)
 values ('68b12c1a-98d0-43bc-b3de-f81bf53c0cca', 'petra-treasury', '7782cc42-6029-4891-99a4-ae9b14eebc34',
-        'Al-Khazneh', 'The Treasury of Petra', 'placeholder', null, 0.35)
+        'Al-Khazneh', 'The Treasury of Petra', 'placeholder', null, 0.35),
+       ('be83aac6-69fb-40ee-bd5c-83ab0d3cfad2', 'qusayr-amra', 'ef8ae5dd-5374-43b6-b242-c1975885bc26',
+        'Qusayr Amra', 'The Painted Desert Castle', 'bundled', 'qusayr-amra', 0.4),
+       ('a319426c-eff5-46e7-86a2-fc5f0712ab7c', 'qasr-kharana', '0d2e1e37-39cb-4b01-b327-4eff3351f2a1',
+        'Qasr Kharana', 'The Desert Fortress', 'bundled', 'qasr-kharana', 0.4)
 on conflict (slug) do update set
   place_id = excluded.place_id, title = excluded.title, subtitle = excluded.subtitle,
   model_kind = excluded.model_kind, model_reference = excluded.model_reference, initial_size = excluded.initial_size;

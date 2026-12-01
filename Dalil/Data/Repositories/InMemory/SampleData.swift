@@ -108,6 +108,22 @@ nonisolated enum SampleData {
       subtitle: "The Treasury of Petra",
       modelSource: .placeholder,
       initialSize: 0.35
+    ),
+    ARExperience(
+      id: "qusayr-amra",
+      placeId: "qusayr-amra",
+      title: "Qusayr Amra",
+      subtitle: "The Painted Desert Castle",
+      modelSource: .bundled(fileName: "qusayr-amra"),
+      initialSize: 0.4
+    ),
+    ARExperience(
+      id: "qasr-kharana",
+      placeId: "qasr-kharana",
+      title: "Qasr Kharana",
+      subtitle: "The Desert Fortress",
+      modelSource: .bundled(fileName: "qasr-kharana"),
+      initialSize: 0.4
     )
   ]
 

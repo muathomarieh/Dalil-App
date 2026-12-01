@@ -18,3 +18,9 @@ Secrets.xcconfig
 
 # Claude Code agent worktrees
 .claude/worktrees/
+
+# Raw Meshy output (~100 MB each); the app ships the optimized .usdz in Dalil/Resources/Models
+art/models/*/model/
+art/models/*/ar/model-ar.glb
+art/models/*/ar/*.usdz
+art/models/_refs/*.png

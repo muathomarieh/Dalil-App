@@ -73,7 +73,7 @@ select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
 
 select pg_temp.check((select count(*) = 5 from public.places), 'anon reads places');
-select pg_temp.check((select count(*) = 1 from public.ar_experiences), 'anon reads AR experiences');
+select pg_temp.check((select count(*) = 3 from public.ar_experiences), 'anon reads AR experiences');
 select pg_temp.check((select count(*) = 12 from public.achievements), 'anon reads achievements');
 select pg_temp.check((select count(*) >= 1 from public.posts_feed), 'anon reads posts_feed');
 select pg_temp.check((select bool_and(not liked_by_me) from public.posts_feed), 'anon likedByMe is false');
