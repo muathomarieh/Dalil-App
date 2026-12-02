@@ -1,0 +1,66 @@
+{
+  "_comment": "Wikimedia Commons categories per class. depth = how many subcategory levels to follow; cap = max images sampled from this source after metadata filtering (seeded). Subcategories whose title matches skip_subcats are never followed.",
+  "skip_subcats": "maps?\\b|plans?\\b|drawings?|\\bin art\\b|historical images|by musil|burckhardt|panoramas|aerial|museum|siq al-berid|books?\\b|postcards?|stamps?\\b|coins?\\b|\\bart in\\b|paintings|by century|\\b1[0-9]{3}\\b|\\b20[0-2][0-9]\\b|logos?|textiles|objects",
+  "classes": {
+    "petra": [
+      {"category": "Category:Al Khazneh", "depth": 0, "cap": 77},
+      {"category": "Category:Views of Al Khazneh from Al-Siq", "depth": 1, "cap": 42},
+      {"category": "Category:Tourists and tourism at Al Khazneh", "depth": 0, "cap": 35},
+      {"category": "Category:Views of Al Khazneh from Jabal al-Khubtha", "depth": 0, "cap": 18},
+      {"category": "Category:Night in Al Khazneh", "depth": 0, "cap": 8},
+      {"category": "Category:Details of Al Khazneh", "depth": 0, "cap": 18},
+      {"category": "Category:El Deir", "depth": 0, "cap": 56},
+      {"category": "Category:Steps to el Deir", "depth": 1, "cap": 8},
+      {"category": "Category:The Tombs of Kings", "depth": 1, "cap": 49},
+      {"category": "Category:Street of Facades", "depth": 2, "cap": 24},
+      {"category": "Category:Theater of Petra", "depth": 0, "cap": 28},
+      {"category": "Category:Cardo maximus (Petra)", "depth": 1, "cap": 42},
+      {"category": "Category:Obelisk Tomb", "depth": 0, "cap": 10},
+      {"category": "Category:The Soldier Tomb (Petra)", "depth": 0, "cap": 8},
+      {"category": "Category:The Garden Temple (Petra)", "depth": 0, "cap": 8},
+      {"category": "Category:Temple of Winged Lions (Petra)", "depth": 0, "cap": 8},
+      {"category": "Category:Stone buildings in Petra", "depth": 1, "cap": 24},
+      {"category": "Category:Views of Petra", "depth": 1, "cap": 49},
+      {"category": "Category:Quality images of Petra", "depth": 0, "cap": 28},
+      {"category": "Category:Tourism in Petra", "depth": 1, "cap": 14}
+    ],
+    "qusayr_amra": [
+      {"category": "Category:Quseir Amra", "depth": 0, "cap": 400},
+      {"category": "Category:Interior of Quseir Amra", "depth": 0, "cap": 400},
+      {"category": "Category:Quseir Amra frescos", "depth": 1, "cap": 400},
+      {"category": "Category:Images by Gerd Eichmann/Jordanien/Qasr Amra", "depth": 0, "cap": 400}
+    ],
+    "qasr_kharana": [
+      {"category": "Category:Qasr Kharana", "depth": 0, "cap": 400},
+      {"category": "Category:Interior of Qasr Kharana", "depth": 0, "cap": 400}
+    ],
+    "other": [
+      {"category": "Category:Qasr Al-Hallabat", "depth": 1, "cap": 60, "group": "desert castles"},
+      {"category": "Category:Qasr Al-Hallabat (Castle)", "depth": 0, "cap": 50, "group": "desert castles"},
+      {"category": "Category:Qasr Al-Azraq", "depth": 1, "cap": 90, "group": "desert castles"},
+      {"category": "Category:Palace of Mshatta", "depth": 1, "cap": 60, "group": "desert castles"},
+      {"category": "Category:Mshatta facade", "depth": 0, "cap": 30, "group": "desert castles"},
+      {"category": "Category:Qasr Tuba", "depth": 0, "cap": 10, "group": "desert castles"},
+      {"category": "Category:Hammam al-Sarah", "depth": 0, "cap": 70, "group": "desert castles"},
+      {"category": "Category:Umayyad palace of Amman", "depth": 1, "cap": 50, "group": "jordan sites"},
+      {"category": "Category:Amman Citadel", "depth": 1, "cap": 50, "group": "jordan sites"},
+      {"category": "Category:Jerash", "depth": 2, "cap": 80, "group": "jordan sites"},
+      {"category": "Category:Wadi Rum", "depth": 1, "cap": 70, "group": "jordan sites"},
+      {"category": "Category:Siq al-Berid", "depth": 1, "cap": 60, "group": "jordan sites"},
+      {"category": "Category:Umm el-Jimal", "depth": 1, "cap": 40, "group": "jordan sites"},
+      {"category": "Category:Ajlun Castle", "depth": 1, "cap": 40, "group": "jordan sites"},
+      {"category": "Category:Mount Nebo", "depth": 1, "cap": 25, "group": "jordan sites"},
+      {"category": "Category:Umm Qais", "depth": 1, "cap": 25, "group": "jordan sites"},
+      {"category": "Category:Dead Sea", "depth": 0, "cap": 25, "group": "jordan sites"},
+      {"category": "Category:Aqaba", "depth": 0, "cap": 25, "group": "everyday"},
+      {"category": "Category:Streets in Amman", "depth": 1, "cap": 40, "group": "everyday"},
+      {"category": "Category:Shops in Amman", "depth": 0, "cap": 20, "group": "everyday"},
+      {"category": "Category:Quality images of Amman", "depth": 0, "cap": 15, "group": "everyday"},
+      {"category": "Category:Cuisine of Jordan", "depth": 1, "cap": 25, "group": "everyday"},
+      {"category": "Category:Living rooms", "depth": 0, "cap": 25, "group": "everyday"},
+      {"category": "Category:Kitchens", "depth": 0, "cap": 20, "group": "everyday"},
+      {"category": "Category:Hotel rooms", "depth": 0, "cap": 20, "group": "everyday"},
+      {"category": "Category:Selfies", "depth": 0, "cap": 25, "group": "everyday"}
+    ]
+  }
+}
