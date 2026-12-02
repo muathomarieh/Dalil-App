@@ -24,3 +24,6 @@ art/models/*/model/
 art/models/*/ar/model-ar.glb
 art/models/*/ar/*.usdz
 art/models/_refs/*.png
+
+# Narration MP3s (uploaded to Supabase Storage place-audio/, not committed)
+tools/narration/out/
