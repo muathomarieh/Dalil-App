@@ -435,6 +435,35 @@ entitlements are deleted; orders, slices and lines stay with `buyer_id` / `selle
 
 ---
 
+## AI chat (service role)
+
+Migration `20261202001000`. All three are `security definer`, `search_path = ''`, and executable only by
+`service_role` (the `ai-chat` Edge Function).
+
+### match_knowledge_chunks(query_embedding vector(1536), match_count int default 6, filter_place_id uuid default null, filter_lang text default null)
+
+Returns `id, place_id, place_slug, place_name, lang, source, heading, content, similarity` (1 − cosine
+distance). Takes the `match_count × 4` nearest chunks over the HNSW index (only that place plus general
+chunks when `filter_place_id` is set), then orders chunks in `filter_lang` first and by distance, and
+returns `match_count` (1–20).
+
+### ai_chat_start(p_user_id, p_message, p_conversation_id default null, p_place_id default null, p_daily_limit default 30, p_history_limit default 10) returns jsonb
+
+In one transaction: validates the message (1–1000 characters after trimming, else PT422); upserts today's
+`ai_usage` row (Asia/Amman day) with `requests + 1` only while under the limit, otherwise raises **PT429
+`rate_limited`** ("You've reached today's limit of N questions. Come back tomorrow!"); creates the
+conversation (title = first 120 characters) or checks the given one belongs to the user (PT404); reads the
+last `p_history_limit` messages; stores the question. Returns `{ conversationId, history: [{ role, content }] }`
+(oldest first, without the new question). The upsert locks the counter row, so two concurrent requests
+cannot both take the last slot.
+
+### ai_chat_finish(p_user_id, p_conversation_id, p_content, p_emotion default null, p_model default null, p_input_tokens default 0, p_output_tokens default 0) returns void
+
+Checks ownership (PT404), stores the assistant reply when non-empty (trimmed, ≤ 8000 characters; unknown
+emotions become null) and upserts the tokens into the `ai_usage` row of the current Amman day.
+
+---
+
 ## Edge Functions
 
 Deno / TypeScript in `supabase/functions/`. Shared code in `_shared/`. Every error response is
@@ -445,7 +474,7 @@ None of them has run on Supabase yet: they were only syntax-checked (no Deno loc
 
 | File | Contents |
 |---|---|
-| `_shared/http.ts` | `ApiError`; `fromPostgrest` maps `PTnnn` → status + hint, `42501` → 403, `23514` / `22P02` / `23503` → 422, `23505` → 409, anything else → 500; `serve`, `json`, `readJson` (400 on malformed JSON), `isUuid` (shared by checkout, delete-account, mock), `timingSafeEqual` |
+| `_shared/http.ts` | `ApiError` (codes include `rate_limited` → 429); `fromPostgrest` maps `PTnnn` → status + hint, `42501` → 403, `23514` / `22P02` / `23503` → 422, `23505` → 409, anything else → 500; `serve`, `json`, `readJson` (400 on malformed JSON), `isUuid` (shared by checkout, delete-account, mock), `timingSafeEqual` |
 | `_shared/supabase.ts` | `adminClient()` (service role key), `userClient(req)` (caller's JWT, RLS applies), `requireUser(req)` (validates the token with `auth.getUser`, 401 otherwise), `rpc()`, `storeConfig()` (calls `store_config`) |
 | `_shared/payments/provider.ts` | the `PaymentProvider` interface: `createPayment`, `payment`, `confirm`, `parseWebhook`, `refund` |
 | `_shared/payments/registry.ts` | picks the provider from `store_config().paymentProvider`; `mock` refused when `DALIL_ENV=production` or `PAYMENT_WEBHOOK_SECRET` < 32 bytes |
@@ -540,3 +569,20 @@ Input `{ "signedPayload": "<JWS ≤ 65536>" }`. Verifies the outer payload (and 
 Steps: list every bucket, recursively list and remove every object under `<uid>/` (pages and chunks of 100);
 then `auth.admin.deleteUser(uid)`; then a best-effort second sweep. → `204`. 401 no session; 500 Storage or
 Auth failure (if Storage fails first, nothing was deleted and the call can be retried).
+
+### ai-chat
+
+| | |
+|---|---|
+| Route | `POST /ai-chat`, body `{ message, conversationId?, placeId?, language? }` (`placeId` = uuid or slug) |
+| Auth | `verify_jwt = true` + `requireUser` |
+| Secrets | `OPENAI_API_KEY` (required); optional `OPENAI_CHAT_MODEL` (`gpt-6-luna`), `OPENAI_EMBEDDING_MODEL` (`text-embedding-3-small`), `OPENAI_REASONING_EFFORT` (`none`), `AI_DAILY_LIMIT` (30), `AI_MAX_OUTPUT_TOKENS` (600) |
+| SQL | `ai_chat_start`, `match_knowledge_chunks`, `ai_chat_finish` (admin client) |
+
+Steps: `ai_chat_start` (cap, conversation, history) → embed the question → `match_knowledge_chunks` for
+the place (5) and general (4), merged to at most 7 with similarity ≥ 0.2 → OpenAI Responses API stream
+with the grounded prompt → `ai_chat_finish`. Response: `text/event-stream` with `meta`, `delta`…, then
+`done { conversationId, emotion }` or `error { error, code, reason }`. The model's trailing
+`<<emotion:…>>` tag is stripped from the text. Errors before the stream starts are JSON: 400/422 bad
+input, 401 no session, 404 unknown conversation, **429 daily limit**, 500 missing `OPENAI_API_KEY`.
+Tests: `deno test supabase/functions/ai-chat/`.

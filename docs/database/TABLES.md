@@ -24,7 +24,8 @@ Contents: [profiles](#publicprofiles) · [user_settings](#publicuser_settings) �
 [entitlements](#publicentitlements) · [active_entitlements (view)](#publicactive_entitlements-view) ·
 [private.store_settings](#privatestore_settings) · [private.payment_events](#privatepayment_events) ·
 [private.app_store_transactions](#privateapp_store_transactions) ·
-[private.app_store_notifications](#privateapp_store_notifications) · [Storage buckets](#storage-buckets)
+[private.app_store_notifications](#privateapp_store_notifications) · [bug_reports](#publicbug_reports) ·
+[AI chat tables](#ai-chat-tables) · [Storage buckets](#storage-buckets)
 
 ---
 
@@ -623,6 +624,78 @@ Triggers: `bug_reports_before_insert` (trims text; more than 10 reports in 24 h 
 `rate_limited`), `bug_reports_set_updated_at`. Grants: `authenticated` may select and insert
 `category, title, description, app_version, os_version, device_model` only. RLS: insert own; select
 own, or all for admins. No update or delete from the app.
+
+---
+
+## AI chat tables
+
+Migration `20261202001000_ai_chat_rag.sql` (see [../AI_PLAN.md](../AI_PLAN.md)). The app never writes
+these tables: the `ai-chat` Edge Function writes through `ai_chat_start` / `ai_chat_finish`
+([FUNCTIONS.md](FUNCTIONS.md#ai-chat-service-role)).
+
+### public.knowledge_chunks
+
+The RAG knowledge base, filled by `tools/rag/ingest.py`.
+
+| Column | Type | Null | Default | Constraint / note |
+|---|---|---|---|---|
+| `id` | uuid | no | `gen_random_uuid()` | PK |
+| `place_id` | uuid | yes | | FK → `places(id)` **on delete cascade**; null = general knowledge |
+| `lang` | text | no | | `en`, `ar` |
+| `source` | text | no | | 1–300 characters: `content/places/petra/en.md` or `places:petra` (the place row) |
+| `heading` | text | no | `''` | ≤ 300 characters (the `##` section) |
+| `chunk_index` | integer | no | `0` | ≥ 0 |
+| `content` | text | no | | 1–12000 characters |
+| `token_count` | integer | no | | > 0 |
+| `content_hash` | text | no | | **unique**; sha256 hex of the embedded text + model (unchanged chunks are never re-embedded) |
+| `embedding_model` | text | no | | e.g. `text-embedding-3-small` |
+| `embedding` | `extensions.vector(1536)` | no | | |
+| `created_at`, `updated_at` | timestamptz | no | `now()` | |
+
+Indexes: HNSW `(embedding vector_cosine_ops)`, `(place_id, lang)`, `(source)`. RLS on, no policies, no
+grants for `anon` / `authenticated`; service role only.
+
+### public.ai_conversations
+
+| Column | Type | Null | Default | Constraint / note |
+|---|---|---|---|---|
+| `id` | uuid | no | `gen_random_uuid()` | PK |
+| `user_id` | uuid | no | | FK → `profiles(id)` **on delete cascade** |
+| `place_id` | uuid | yes | | FK → `places(id)` on delete set null; the place the chat was opened from |
+| `title` | text | no | `''` | ≤ 120 characters (the first question) |
+| `created_at`, `updated_at` | timestamptz | no | `now()` | `ai_conversations_set_updated_at` |
+
+Indexes: `(user_id, updated_at desc)`, `(place_id) where place_id is not null`. Grants: `authenticated`
+select, delete. RLS: select and delete own.
+
+### public.ai_messages
+
+| Column | Type | Null | Default | Constraint / note |
+|---|---|---|---|---|
+| `id` | uuid | no | `gen_random_uuid()` | PK |
+| `conversation_id` | uuid | no | | FK → `ai_conversations(id)` **on delete cascade** |
+| `role` | text | no | | `user`, `assistant` |
+| `content` | text | no | | 1–8000 characters |
+| `emotion` | text | yes | | `idle`, `happy`, `sad`, `thinking` (assistant replies) |
+| `model` | text | yes | | chat model that wrote the reply |
+| `input_tokens`, `output_tokens` | integer | no | `0` | ≥ 0 |
+| `created_at` | timestamptz | no | `now()` | |
+
+Index: `(conversation_id, created_at, id)`. Grants: `authenticated` select. RLS: select when the
+conversation is the caller's. Append-only (no update policy or grant).
+
+### public.ai_usage
+
+| Column | Type | Null | Default | Constraint / note |
+|---|---|---|---|---|
+| `user_id` | uuid | no | | PK part; FK → `profiles(id)` **on delete cascade** |
+| `day` | date | no | | PK part; the calendar day in **Asia/Amman** |
+| `requests` | integer | no | `0` | ≥ 0; counted by `ai_chat_start` before the OpenAI call |
+| `input_tokens`, `output_tokens` | bigint | no | `0` | ≥ 0; added by `ai_chat_finish` |
+| `updated_at` | timestamptz | no | `now()` | |
+
+Grants: `authenticated` select. RLS: select own. A request counts even if OpenAI then fails (accepted
+for now).
 
 ---
 

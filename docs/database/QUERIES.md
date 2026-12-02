@@ -148,6 +148,12 @@ insert into public.bug_reports (category, title, description, app_version, os_ve
 values ('crash', 'App closes', 'It closes when I open the AR tour.', '1.0 (1)', 'iOS 26.5', 'iPhone18,1');
 ```
 
+### AI chat (`SupabaseAIChatRepository`)
+
+No SQL from the app: `POST /functions/v1/ai-chat` with the user's token, read as Server-Sent Events
+(`URLSession.bytes`). The function runs `ai_chat_start`, `match_knowledge_chunks` and `ai_chat_finish`
+([FUNCTIONS.md](FUNCTIONS.md#ai-chat)).
+
 ### Uploads (`SupabaseUploadRepository`)
 
 Photos go to Storage, not SQL: `avatars/<uid>/<uuid>.jpg`, `post-images/<uid>/<uuid>.jpg`,
@@ -356,6 +362,25 @@ group by status;
 select title, stock from public.products
 where is_active and stock is not null and stock <= 3
 order by stock;
+```
+
+### AI chat
+
+```sql
+-- Today's heaviest users (days are Asia/Amman).
+select p.username, u.requests, u.input_tokens, u.output_tokens
+from public.ai_usage u join public.profiles p on p.id = u.user_id
+where u.day = (now() at time zone 'Asia/Amman')::date
+order by u.requests desc limit 20;
+
+-- Tokens per day (estimate cost with the model prices in docs/AI_PLAN.md).
+select day, sum(requests) as requests, sum(input_tokens) as input_tokens, sum(output_tokens) as output_tokens
+from public.ai_usage group by day order by day desc limit 30;
+
+-- What the knowledge base holds.
+select coalesce(pl.slug, '(general)') as place, k.lang, count(*) as chunks, sum(k.token_count) as tokens
+from public.knowledge_chunks k left join public.places pl on pl.id = k.place_id
+group by 1, 2 order by 1, 2;
 ```
 
 ### Health checks

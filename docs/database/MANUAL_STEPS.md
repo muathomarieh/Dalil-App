@@ -102,6 +102,9 @@ so set them by hand in Dashboard → Edge Functions → Secrets (Add new secret)
       `openssl rand -hex 32`
 - [ ] `APPLE_APP_APPLE_ID` = numeric App Store app id (App Store Connect → App Information → Apple ID),
       once the app record exists.
+- [ ] `OPENAI_API_KEY` = an OpenAI key with a monthly spend limit (AI chat). Optional: `OPENAI_CHAT_MODEL`
+      (default `gpt-6-luna`), `OPENAI_EMBEDDING_MODEL`, `OPENAI_REASONING_EFFORT`, `AI_DAILY_LIMIT` (30 per
+      user per Amman day), `AI_MAX_OUTPUT_TOKENS` (600).
 
 Until they exist:
 
@@ -112,6 +115,7 @@ Until they exist:
 | `settle-refunds` | the `X-Cron-Secret` path is refused (401); the service-role bearer path still works |
 | `checkout`, `payment-webhook` | work (provider `disabled` → 503 / 404). Without `DALIL_ENV=production` the guard that refuses the `mock` provider and Xcode transactions in production is **off** |
 | `delete-account` | works (no custom secret) |
+| `ai-chat` | 500 `Server misconfigured` before any question is counted |
 
 Where `CRON_SECRET` must match: only the scheduler that will call `settle-refunds` (§15: a pg_cron +
 pg_net job sending header `X-Cron-Secret`). No such job exists yet; the only pg_cron job,
@@ -145,13 +149,22 @@ supabase secrets set PAYMENT_WEBHOOK_SECRET=$(openssl rand -hex 32)
 ```bash
 supabase functions deploy checkout apple-entitlements delete-account \
   payment-webhook app-store-notifications settle-refunds
+supabase functions deploy ai-chat   # after migration 20261202001000 and OPENAI_API_KEY
+```
+
+Then fill the AI knowledge base (dry run first; `--yes` makes the paid embedding calls, under $0.001 for
+the 3 places):
+
+```bash
+SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… OPENAI_API_KEY=… python3 tools/rag/ingest.py
+SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… OPENAI_API_KEY=… python3 tools/rag/ingest.py --yes
 ```
 
 `config.toml` sets `verify_jwt` per function, which the CLI applies on deploy:
 
 | Function | verify_jwt |
 |---|---|
-| `checkout`, `apple-entitlements`, `delete-account` | true |
+| `checkout`, `apple-entitlements`, `delete-account`, `ai-chat` | true |
 | `payment-webhook`, `app-store-notifications`, `settle-refunds` | **false** (they authenticate the caller themselves) |
 
 - [x] ✅ Check in Dashboard → Edge Functions that the three `false` ones show "Verify JWT: off". If not,

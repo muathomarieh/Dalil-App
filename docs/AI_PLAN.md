@@ -1,55 +1,127 @@
-# AI chat and AI agent: plan
+# AI chat and AI agent
 
-Status: **plan only, nothing built yet** (2026-12-01). The chat screen (`Screens/AI/`) and the Rive oryx
-(`OryxMascotView`, `Resources/dalil.riv`) already exist; replies are a placeholder in
-`AIChatViewModel.reply(to:)`.
+Status (2026-12-02): **phase A (AI chat with RAG) is built** and tested locally, but **not live yet**
+(see §8). Phases B (agent tools) and C (polish) are still plans. The provider is **OpenAI** (Responses
+API), not Anthropic as first planned.
 
 ## 1. What we build
 
-| Phase | Feature | What the user gets |
-|---|---|---|
-| A | **AI chat** ("Ask the oryx") | A Jordan travel guide that answers in Arabic or English and is grounded in Dalil's own places, AR experiences and store, not just general knowledge. Streams its answer while the oryx talks. |
-| B | **AI agent** | The same chat, now able to *do* things through tools: plan a day or trip from real places, open a place, add a product to the bag, draft a community post. Anything that changes data needs a tap to confirm. |
-| C | Polish | Saved conversations, voice input, suggested prompts on the empty state, the oryx reacting to what the agent is doing. |
+| Phase | Feature | Status | What the user gets |
+|---|---|---|---|
+| A | **AI chat** ("Ask the guide") | built | A Jordan travel guide that answers in Arabic or English, grounded in Dalil's own place guides (RAG), streamed while the oryx talks. Opened from the AI tab or from a place's Details screen (then focused on that place). |
+| B | **AI agent** | plan | The same chat, able to *do* things through tools: plan a day, open a place, add a product to the bag, draft a post. Anything that changes data needs a tap to confirm. |
+| C | Polish | plan | Saved conversations list, voice input, suggested prompts, the oryx reacting to tool calls. |
 
 ## 2. Architecture
 
 ```
-AIChatScreen ─ AIChatViewModel ─ AIServiceProtocol ─ AIRepositoryProtocol
-                                                        │  SupabaseAIRepository (URLSession bytes, user JWT)
-                                                        ▼
-                         Supabase Edge Function `ai-chat` (Deno, @anthropic-ai/sdk)
-                           ├─ Claude API  (key = Edge Function secret ANTHROPIC_API_KEY)
-                           └─ tools run here with the caller's JWT → Postgres RLS applies
+AIChatScreen ─ AIChatViewModel ─ AIChatServiceProtocol ─ AIChatRepositoryProtocol
+                                   (AIChatService:         ├─ SupabaseAIChatRepository (URLSession.bytes, user JWT, SSE)
+                                    trims, ≤ 1000 chars)   └─ InMemoryAIChatRepository (answers from SampleData, offline/previews/tests)
+                                                             │
+                                                             ▼
+                        Edge Function `ai-chat` (supabase/functions/ai-chat, verify_jwt = true)
+                          1. rpc ai_chat_start        → daily cap, conversation, store question, last 10 messages
+                          2. OpenAI embeddings         → rpc match_knowledge_chunks (pgvector, HNSW cosine)
+                          3. OpenAI Responses API (stream) with the grounded prompt + context + history
+                          4. rpc ai_chat_finish       → store reply, add tokens to today's usage
 ```
 
-- **The API key never ships in the app.** Only the Edge Function holds `ANTHROPIC_API_KEY`.
-- **Same layering as the rest of the app** (ARCHITECTURE.md): protocol + `InMemoryAIRepository` twin
-  that returns canned streamed replies, so previews, tests and offline mode keep working.
-- **Streaming:** the function returns Server-Sent Events. The app reads them with
-  `URLSession.bytes(for:)` (supabase-swift's `functions.invoke` buffers the whole body, so it can't
-  stream). Events we forward: `text` deltas, `tool` (started/finished, with a short label), `done`
-  (usage), `error`.
-- **Tools execute server-side** in the function using a Supabase client created with the *user's*
-  JWT, so the model can only read and write what that user could through the app.
+- **The API key never ships in the app.** Only the Edge Function holds `OPENAI_API_KEY`. The app sends
+  the publishable key plus the signed-in user's access token.
+- **Streaming:** the function answers with Server-Sent Events. The app reads them with
+  `URLSession.bytes(for:)` (supabase-swift's `functions.invoke` buffers the whole body) and parses them
+  with `Data/Network/ServerSentEvents.swift`.
 
-## 3. Models
-
-| Use | Model | Settings |
+| SSE event | Data | App event (`AIChatEvent`) |
 |---|---|---|
-| Chat (phase A) | `claude-opus-5-5` | `output_config.effort: "low"`; adaptive thinking is always on for this model |
-| Agent (phase B) | `claude-opus-5-5` | `effort: "medium"`; tool use; `task_budget` to cap a long plan |
+| `meta` | `{ conversationId }` | `.started(conversationId:)`, sent back for follow-ups |
+| `delta` | `{ text }` | `.text(_)` |
+| `done` | `{ conversationId, emotion }` | `.finished(emotion:)` |
+| `error` | `{ error, code, reason }` | throws `DataError` (`AIChatMapper`) |
 
-- Opus 5.5 is $4 / $20 per million input/output tokens (cache reads $0.20).
-- **Cost decision for you:** if the bill matters more than answer quality, Claude Sonnet 5.5
-  ($2 / $10) or Claude Haiku 5.5 ($0.10 / $0.50) can be swapped in with a single config value.
-  Measure on real questions before switching.
-- Handle `stop_reason: "refusal"` and send the server-side `fallbacks: "default"` option (beta
-  `server-side-fallback-2026-07-01`), so a declined request is retried on a suitable model.
-- No forced `tool_choice` (returns 400 on this model): use `auto`, `strict: true` tool schemas and
-  steer from the system prompt.
+  Errors before the stream starts (bad input, 401, 429 daily limit) are the usual JSON error body.
+  A stream that closes without `done` is `DataError.server`.
 
-## 4. Tools (phase B)
+### Retrieval (RAG)
+
+- `knowledge_chunks`: guide text split by `##` heading into ~450-token chunks (60-token overlap) plus one
+  chunk per `places` row, embedded with `text-embedding-3-small` (1536 dims). Service role only.
+- Per question: up to 5 chunks for the current place plus 4 general ones, at most 7, cosine similarity
+  ≥ 0.2. The user's language comes first, filled with the other language.
+- **Prompt:** answer only from the context, otherwise say "I don't know"; reply in the question's
+  language; short, friendly tour-guide tone; name the place. The model ends with a tag such as
+  `<<emotion:happy>>`, which the function strips from the text (even when split across deltas) and
+  sends in `done`.
+- **Ingestion:** `tools/rag/ingest.py` reads `content/places/<slug>/<lang>.md` and the `places` table.
+  Dry run by default; `--yes` embeds only new chunks (by content hash), deletes chunks that disappeared
+  and logs each paid call to `ai-usage-log.csv`.
+
+## 3. Models and cost
+
+| Use | Model (env var) | Price per 1M tokens |
+|---|---|---|
+| Chat | `gpt-6-luna` (`OPENAI_CHAT_MODEL`), reasoning effort `none` (`OPENAI_REASONING_EFFORT`, empty for models without reasoning) | $0.10 in / $0.01 cached / $0.50 out |
+| Embeddings | `text-embedding-3-small` (`OPENAI_EMBEDDING_MODEL`) | $0.02 |
+
+- Cheaper or stronger alternatives: `gpt-5-nano` ($0.05 / $0.40), `gpt-5.4-mini` ($0.75 / $4.50).
+  Prices from the OpenAI pricing page, checked 2026-12-02.
+- One message is about 3.6k input and 200 output tokens: roughly **$0.0005** (about 2,000 messages per
+  $1). Ingesting 3 places in 2 languages is about 15–20k tokens, **under $0.001**.
+- `AI_MAX_OUTPUT_TOKENS` (default 600) caps each reply.
+
+## 4. Limits and usage
+
+- **Daily cap:** `AI_DAILY_LIMIT` questions per user per day (default **30**). Days follow
+  **Asia/Amman** time, so the cap resets at midnight in Jordan.
+- `ai_chat_start` counts the request **before** any OpenAI call and fails with `rate_limited` (429)
+  when the cap is used up; the app shows the server's message and a sad oryx.
+- **Known trade-off:** a request still counts if OpenAI then fails (accepted for now; it keeps the
+  ceiling hard and the code simple).
+- `ai_chat_finish` adds the tokens to the usage row of the day the reply ends.
+
+## 5. Database
+
+Migration `supabase/migrations/20261202001000_ai_chat_rag.sql` (details in
+[`database/TABLES.md`](database/TABLES.md) and [`database/FUNCTIONS.md`](database/FUNCTIONS.md)):
+
+- `vector` extension in the `extensions` schema; `knowledge_chunks` (RLS on, no client grants).
+- `ai_conversations`, `ai_messages`, `ai_usage`: owners read their rows and may delete their
+  conversations; every write goes through `ai_chat_start` / `ai_chat_finish` (service role only).
+- `match_knowledge_chunks` (service role only).
+- Delete-account cascades through `profiles`.
+
+## 6. The Rive oryx
+
+| Chat state | Oryx |
+|---|---|
+| User typing | `listening` |
+| Question sent, nothing back yet | `thinking` |
+| Text streaming | `isTalking = true` (for about the time it takes to read the reply) |
+| Reply finished | the `done` emotion (usually `happy`), then `idle` after ~3 s |
+| Error, empty reply or limit reached | `sad` |
+| Greeting / new chat | `wave` |
+
+Leaving the screen cancels the reply (and the HTTP request); text already received stays.
+
+## 7. Tests
+
+- SQL: `supabase/tests/ai_chat_test.sql` (RLS, cap, Amman day, history, `match_knowledge_chunks`).
+- Deno: `deno test supabase/functions/ai-chat/` (emotion tag stripping, SSE reading and writing, OpenAI stream parsing, language detection, chunk merging, context).
+- iOS: `DalilTests/AIChatTests.swift` (SSE parser, mapper, `SupabaseAIChatRepository` with
+  `StubURLProtocol`, service, view model with a scripted service).
+
+## 8. Going live (owner steps)
+
+1. Apply the migration `20261202001000_ai_chat_rag.sql` (enables pgvector).
+2. `supabase secrets set OPENAI_API_KEY=…` (an OpenAI key with a monthly spend limit). Optional:
+   `OPENAI_CHAT_MODEL`, `OPENAI_EMBEDDING_MODEL`, `OPENAI_REASONING_EFFORT`, `AI_DAILY_LIMIT`,
+   `AI_MAX_OUTPUT_TOKENS`.
+3. `supabase functions deploy ai-chat`.
+4. Ingest: `SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… OPENAI_API_KEY=… python3 tools/rag/ingest.py`
+   (dry run), then the same with `--yes`.
+
+## 9. Phase B: agent tools (plan)
 
 | Tool | Reads/writes | Confirmation |
 |---|---|---|
@@ -57,61 +129,17 @@ AIChatScreen ─ AIChatViewModel ─ AIServiceProtocol ─ AIRepositoryProtocol
 | `get_place(id)` | `places` | none |
 | `get_ar_experience(place_id)` | `ar_experiences` | none |
 | `search_products(query, kind?)` | store catalog | none |
-| `plan_itinerary(days, interests, start_place?)` | reads places, returns a structured plan | none (nothing saved) |
+| `plan_itinerary(days, interests, start_place?)` | reads places, returns a plan | none (nothing saved) |
 | `add_to_bag(product_id, quantity)` | cart | **app shows a confirm card** |
 | `draft_post(title, text, hashtags, place_id?)` | nothing; opens AddPost pre-filled | user posts it |
 
-- Results the app can act on (a place id, a plan, a product) come back as structured blocks, so the
-  chat renders real cards ("Open Petra", "Add to bag") instead of plain links.
-- Digital items stay IAP-only (Store rule): the agent may *show* them but never adds them to the bag.
+- Tools run in the Edge Function with a Supabase client built from the *user's* JWT, so RLS applies.
+- Results the app can act on come back as structured blocks, rendered as cards ("Open Petra").
+- Digital items stay IAP-only (Store rule): the agent may show them but never adds them to the bag.
+- New SSE event `tool` (started/finished, short label); the oryx shows `thinking` (or a future
+  `working` Rive state) while a tool runs.
 
-## 5. Database (new migration when we build it)
+## 10. Phase C (plan)
 
-- `ai_conversations (id, user_id, title, created_at, updated_at)` and `ai_messages (id,
-  conversation_id, role, content jsonb, created_at)`, with RLS owner-only. Store the **full content
-  blocks** the API returns and only ever append (thinking blocks become invalid if earlier turns are
-  edited).
-- `ai_usage (user_id, day, input_tokens, output_tokens, requests)` plus a daily per-user cap checked
-  before each call, so the bill has a hard ceiling. Suggested start: 50 messages a day.
-- Delete-account already cascades from `profiles`; the new tables reference `profiles` the same way.
-
-## 6. Cost and caching
-
-- **Prompt caching:** fixed system prompt (Dalil persona, Jordan facts, Store rule, safety) and a fixed
-  tool list come first with `cache_control`, so repeated requests read them from cache. Nothing
-  variable (dates, user name) goes in the system prompt; user context is sent as a message instead.
-- Keep chat history short: send the last ~20 turns; enable compaction later if conversations grow.
-- Log `usage` per request into `ai_usage`; review weekly.
-
-## 7. The Rive oryx
-
-`dalil.riv` already exposes `emotion` (idle, happy, sad, thinking, listening), `isTalking` and `wave`.
-Mapping from the stream:
-
-| Stream state | Oryx |
-|---|---|
-| User typing | `listening` (already done) |
-| Request sent, nothing back yet / tool running | `thinking` |
-| Text streaming | `isTalking = true` |
-| Reply finished | `happy`, then `idle` after a few seconds |
-| Error, refusal or limit reached | `sad` |
-| Greeting / new chat | `wave` |
-
-For phase B the model returns a mood with its final reply (a small structured field), replacing the
-keyword guess in `AIChatViewModel.demoEmotion`. A new `working` state in the Rive file (e.g. the oryx
-looking at a map) would make tool calls clearer; that's a design task in Rive, not code.
-
-## 8. Before we start: owner steps
-
-1. Create an Anthropic API key (console.anthropic.com) with a monthly spend limit.
-2. Supabase → Edge Functions → Secrets: add `ANTHROPIC_API_KEY`.
-3. Decide: model (Opus 5.5 vs a cheaper one), daily message cap, and whether chat is free or part of
-   a paid tier.
-4. Optional: a `working` animation state in `dalil.riv`.
-
-## 9. Order of work
-
-1. Phase A: migration (conversations, messages, usage) → `ai-chat` function with streaming and the
-   usage cap → `AIRepository` + `InMemory` twin → wire `AIChatViewModel` and the oryx → tests.
-2. Phase B: tools one at a time (read-only first), confirm cards for `add_to_bag` and `draft_post`.
-3. Phase C: saved conversations list, voice input, suggested prompts.
+Saved conversations list (the tables already keep history), voice input, suggested prompts on the
+empty state.
