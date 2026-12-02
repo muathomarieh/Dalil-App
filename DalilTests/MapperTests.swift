@@ -188,3 +188,78 @@ struct MapperTests {
     #expect(ProductSearch.prefixQuery(text) == expected)
   }
 }
+
+// MARK: - Content language
+
+struct ContentLanguageTests {
+
+  private let decoder = JSONCoding.makeDecoder()
+
+  private func place(_ extra: String) throws -> PlaceRowDTO {
+    let base = Fixtures.place()
+    let json = base.replacingOccurrences(of: #""pricing": 50,"#, with: #""pricing": 50, \#(extra)"#)
+    return try decoder.decode(PlaceRowDTO.self, from: Data(json.utf8))
+  }
+
+  @Test(arguments: [("ar", ContentLanguage.arabic), ("ar-JO", .arabic), ("ar_SA", .arabic),
+                    ("en-GB", .english), ("fr", .english), (nil, .english)] as [(String?, ContentLanguage)])
+  func resolvesLanguageIdentifiers(identifier: String?, expected: ContentLanguage) {
+    #expect(ContentLanguage(identifier: identifier) == expected)
+  }
+
+  @Test func arabicColumnsAreUsedForArabic() throws {
+    let row = try place(#"""
+      "name_ar": "البتراء", "subtitle_ar": "المدينة الوردية", "description_ar": "مدينة منحوتة",
+      "address_ar": "وادي موسى", "city_ar": "البتراء", "key_facts_ar": ["اليونسكو"],
+      "narration_url_en": "https://cdn.dalil.app/petra.en.mp3", "narration_url_ar": "https://cdn.dalil.app/petra.ar.mp3",
+    """#)
+
+    let arabic = try row.toDomain(media: Fixtures.media, language: .arabic)
+    #expect(arabic.name == "البتراء")
+    #expect(arabic.subtitle == "المدينة الوردية")
+    #expect(arabic.description == "مدينة منحوتة")
+    #expect(arabic.location.address == "وادي موسى")
+    #expect(arabic.location.city == "البتراء")
+    #expect(arabic.keyFacts == ["اليونسكو"])
+    #expect(arabic.narrationURL == URL(string: "https://cdn.dalil.app/petra.ar.mp3"))
+
+    let english = try row.toDomain(media: Fixtures.media, language: .english)
+    #expect(english.name == "Petra")
+    #expect(english.keyFacts == ["UNESCO"])
+    #expect(english.narrationURL == URL(string: "https://cdn.dalil.app/petra.en.mp3"))
+  }
+
+  @Test func missingArabicFallsBackToEnglish() throws {
+    let row = try place(#""name_ar": "  ", "key_facts_ar": [], "narration_url_en": "https://cdn.dalil.app/petra.en.mp3", "narration_url_ar": null,"#)
+    let place = try row.toDomain(media: Fixtures.media, language: .arabic)
+    #expect(place.name == "Petra", "blank Arabic counts as missing")
+    #expect(place.subtitle == "The Rose City")
+    #expect(place.keyFacts == ["UNESCO"])
+    #expect(place.narrationURL == URL(string: "https://cdn.dalil.app/petra.en.mp3"), "English narration as fallback")
+
+    let silent = try decoder.decode(PlaceRowDTO.self, from: Data(Fixtures.place().utf8)).toDomain(media: Fixtures.media, language: .arabic)
+    #expect(silent.narrationURL == nil)
+  }
+
+  @Test func narrationMustBeAnAbsoluteURL() throws {
+    let row = try place(#""narration_url_en": "petra/narration.en.mp3","#)
+    #expect(try row.toDomain(media: Fixtures.media, language: .english).narrationURL == nil)
+  }
+
+  @Test func arExperienceTitlesAreLocalized() {
+    let row = ARExperienceRowDTO(id: "a", placeId: "p", title: "Al-Khazneh", subtitle: "The Treasury", modelKind: "placeholder",
+                                 modelReference: nil, initialSize: 1, titleAr: "الخزنة", subtitleAr: nil)
+    #expect(row.toDomain(language: .arabic).title == "الخزنة")
+    #expect(row.toDomain(language: .arabic).subtitle == "The Treasury")
+    #expect(row.toDomain(language: .english).title == "Al-Khazneh")
+  }
+
+  @Test func sampleDataHasArabicForEveryPlace() {
+    let english = SampleData.makePlaces(language: .english)
+    let arabic = SampleData.makePlaces(language: .arabic)
+    #expect(english.map(\.id) == ["petra", "qusayr-amra", "qasr-kharana"])
+    for (en, ar) in zip(english, arabic) {
+      #expect(en.name != ar.name && en.description != ar.description && en.keyFacts.count == ar.keyFacts.count)
+    }
+  }
+}

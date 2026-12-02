@@ -1,0 +1,44 @@
+//
+//  ContentLanguage.swift
+//  Dalil
+//
+//  Created by Muath Omarieh on 02/12/2026.
+//
+
+import Foundation
+
+/// Language of backend content (place texts, AR titles, narration). English is the base; Arabic
+/// values are optional and fall back to English when missing.
+nonisolated enum ContentLanguage: String, CaseIterable, Hashable, Sendable {
+  case english = "en"
+  case arabic = "ar"
+
+  /// The app's language: the first preferred language of this app (the per-app language setting,
+  /// otherwise the device language). Anything that isn't Arabic reads English content.
+  static var current: ContentLanguage {
+    ContentLanguage(identifier: Locale.preferredLanguages.first)
+  }
+
+  /// `"ar"`, `"ar-JO"`, `"ar_SA"` → `.arabic`; everything else (or `nil`) → `.english`.
+  init(identifier: String?) {
+    let code = identifier.map { Locale(identifier: $0).language.languageCode?.identifier ?? $0 }
+    self = code == ContentLanguage.arabic.rawValue ? .arabic : .english
+  }
+
+  /// The Arabic value when this is `.arabic` and it is present and not blank, otherwise `english`.
+  func pick(_ english: String, arabic: String?) -> String {
+    guard self == .arabic, let arabic, !arabic.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return english }
+    return arabic
+  }
+
+  /// Lists are taken whole: the Arabic list when non-empty, otherwise the English one.
+  func pick(_ english: [String], arabic: [String]?) -> [String] {
+    guard self == .arabic, let arabic, !arabic.isEmpty else { return english }
+    return arabic
+  }
+
+  /// Same rule for optional values such as narration URLs: Arabic when present, else English.
+  func pick<Value>(_ english: Value?, arabic: Value?) -> Value? {
+    self == .arabic ? (arabic ?? english) : english
+  }
+}

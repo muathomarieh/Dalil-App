@@ -8,6 +8,7 @@
 import Foundation
 
 // TODO: - // Will replace the InfoCardModel in Details Screen
+/// Text fields are already in the app's `ContentLanguage` (the mapper picks Arabic or English).
 nonisolated struct Place: Identifiable, Hashable, Sendable {
   let id: String
   let name: String
@@ -24,6 +25,8 @@ nonisolated struct Place: Identifiable, Hashable, Sendable {
   let accessibility: Bool
   let createdAt: Date
   var updatedAt: Date
+  /// Spoken description to stream, in the content language (English fallback); `nil` = none.
+  var narrationURL: URL? = nil
 }
 
 nonisolated struct GeoLocation: Hashable, Sendable {

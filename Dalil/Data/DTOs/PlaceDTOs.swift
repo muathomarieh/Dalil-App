@@ -9,7 +9,7 @@ import Foundation
 
 /// Row of `public.places` (also the result rows of `rpc/search_places`).
 nonisolated struct PlaceRowDTO: Codable, Sendable {
-  static let columns = "id,name,subtitle,description,latitude,longitude,address,city,category,images,rating,review_count,key_facts,opening_hours,pricing,accessibility,created_at,updated_at"
+  static let columns = "id,name,name_ar,subtitle,subtitle_ar,description,description_ar,latitude,longitude,address,address_ar,city,city_ar,category,images,rating,review_count,key_facts,key_facts_ar,opening_hours,pricing,accessibility,narration_url_en,narration_url_ar,created_at,updated_at"
 
   let id: String
   let name: String
@@ -30,6 +30,16 @@ nonisolated struct PlaceRowDTO: Codable, Sendable {
   let accessibility: Bool
   let createdAt: String
   let updatedAt: String
+  // Arabic versions (nullable columns; `nil` = use the English value).
+  var nameAr: String? = nil
+  var subtitleAr: String? = nil
+  var descriptionAr: String? = nil
+  var addressAr: String? = nil
+  var cityAr: String? = nil
+  var keyFactsAr: [String]? = nil
+  /// Public URLs of the `place-audio` MP3s.
+  var narrationUrlEn: String? = nil
+  var narrationUrlAr: String? = nil
 
   enum CodingKeys: String, CodingKey {
     case id, name, subtitle, description, latitude, longitude, address, city, category, images, rating, pricing, accessibility
@@ -38,6 +48,14 @@ nonisolated struct PlaceRowDTO: Codable, Sendable {
     case openingHours = "opening_hours"
     case createdAt = "created_at"
     case updatedAt = "updated_at"
+    case nameAr = "name_ar"
+    case subtitleAr = "subtitle_ar"
+    case descriptionAr = "description_ar"
+    case addressAr = "address_ar"
+    case cityAr = "city_ar"
+    case keyFactsAr = "key_facts_ar"
+    case narrationUrlEn = "narration_url_en"
+    case narrationUrlAr = "narration_url_ar"
   }
 }
 
@@ -79,7 +97,7 @@ nonisolated struct SearchPlacesParamsDTO: Encodable, Sendable {
 
 /// Row of `public.ar_experiences`. `model_kind` + `model_reference` map to `ARModelSource`.
 nonisolated struct ARExperienceRowDTO: Codable, Sendable {
-  static let columns = "id,place_id,title,subtitle,model_kind,model_reference,initial_size"
+  static let columns = "id,place_id,title,title_ar,subtitle,subtitle_ar,model_kind,model_reference,initial_size"
 
   let id: String
   let placeId: String
@@ -90,6 +108,8 @@ nonisolated struct ARExperienceRowDTO: Codable, Sendable {
   /// Bundle file name (bundled) or absolute URL (remote); `nil` for placeholder.
   let modelReference: String?
   let initialSize: Double
+  var titleAr: String? = nil
+  var subtitleAr: String? = nil
 
   enum CodingKeys: String, CodingKey {
     case id, title, subtitle
@@ -97,5 +117,7 @@ nonisolated struct ARExperienceRowDTO: Codable, Sendable {
     case modelKind = "model_kind"
     case modelReference = "model_reference"
     case initialSize = "initial_size"
+    case titleAr = "title_ar"
+    case subtitleAr = "subtitle_ar"
   }
 }

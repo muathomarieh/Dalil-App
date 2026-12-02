@@ -24,6 +24,8 @@ final class AppContainer {
   let arExperienceService: ARExperienceServiceProtocol
   let arModelLoader: ARModelLoaderProtocol
   let arCapabilities: ARCapabilityProviding
+  /// A new player per place screen (each stops its own narration when the screen goes away).
+  let makeNarrationPlayer: @MainActor () -> NarrationPlayerProtocol
   let commerce: CommerceServices
   /// Wraps the Google SDK; the app forwards OAuth redirects to it from `.onOpenURL`.
   let googleSignIn: GoogleSignInProviding
@@ -41,6 +43,7 @@ final class AppContainer {
        arExperienceService: ARExperienceServiceProtocol,
        arModelLoader: ARModelLoaderProtocol,
        arCapabilities: ARCapabilityProviding,
+       makeNarrationPlayer: @escaping @MainActor () -> NarrationPlayerProtocol = { AVNarrationPlayer() },
        commerce: CommerceServices,
        googleSignIn: GoogleSignInProviding,
        isUsingAPI: Bool) {
@@ -53,6 +56,7 @@ final class AppContainer {
     self.arExperienceService = arExperienceService
     self.arModelLoader = arModelLoader
     self.arCapabilities = arCapabilities
+    self.makeNarrationPlayer = makeNarrationPlayer
     self.commerce = commerce
     self.googleSignIn = googleSignIn
     self.isUsingAPI = isUsingAPI
@@ -176,7 +180,7 @@ final class AppContainer {
   }
 
   func makeDetailsViewModel(placeId: String) -> DetailsViewModel {
-    DetailsViewModel(placeId: placeId, placeService: placeService)
+    DetailsViewModel(placeId: placeId, placeService: placeService, makeNarrationPlayer: makeNarrationPlayer)
   }
 
   func makeCommunityViewModel() -> CommunityViewModel {

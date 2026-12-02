@@ -91,8 +91,8 @@ nonisolated enum CommerceSampleData {
             "Skip the crowds on the Siq. Start at Siq al-Barid, climb the ancient back trail, and reach Ad-Deir before the tour buses. Six hours with a Bdoul guide, lunch in a Bedouin cave.",
             48_000, ["petra5", "gate_for_petra", "petra6"], siqGuides, stock: nil, placeId: "petra", city: "Petra", rating: 4.9, reviews: 301, age: 12),
     product("exp-petra-night", .experience, .tours, "Petra by Night, Guided",
-            "Walk the candle-lit Siq to the Treasury with a local storyteller, then listen to Bedouin music under the stars. Monday, Wednesday and Thursday evenings.",
-            32_000, ["Siq", "gate_for_petra"], siqGuides, stock: nil, placeId: "siq", city: "Petra", rating: 4.7, reviews: 188, age: 40),
+            "Walk the candle-lit Siq to the Treasury with a local storyteller, then listen to Bedouin music under the stars. Runs on the official Petra by Night evenings.",
+            32_000, ["Siq", "gate_for_petra"], siqGuides, stock: nil, placeId: "petra", city: "Petra", rating: 4.7, reviews: 188, age: 40),
     product("exp-silver-workshop", .experience, .workshops, "Silversmithing Workshop in Wadi Musa",
             "Spend an afternoon at the bench. Learn to saw, file and stamp Nabataean motifs, and leave with a pendant you made yourself. All tools provided; no experience needed.",
             35_000, ["petra6", "art:silver:hammer.fill"], silverHouse, stock: nil, placeId: "petra", city: "Petra", rating: 4.9, reviews: 77, age: 8),
@@ -107,7 +107,7 @@ nonisolated enum CommerceSampleData {
             40_000, ["art:spice:frying.pan.fill"], ammanTaste, stock: nil, city: "Amman", rating: 4.9, reviews: 51, age: 50),
     product("exp-dead-sea-ritual", .experience, .tours, "Dead Sea Float & Mud Ritual",
             "Float 430 m below sea level, then a guided mineral-mud ritual at our co-op's beach hut. Towels, fresh-water shower and a take-home salt scrub included.",
-            25_000, ["art:sea:water.waves", "art:sea:drop.fill"], deadSeaCoop, stock: nil, placeId: "dead-sea", city: "Dead Sea", rating: 4.7, reviews: 140, age: 22),
+            25_000, ["art:sea:water.waves", "art:sea:drop.fill"], deadSeaCoop, stock: nil, city: "Dead Sea", rating: 4.7, reviews: 140, age: 22),
 
     // Souvenirs & crafts
     product("phys-sun-pendant", .physical, .crafts, "Nabataean Sun Pendant",

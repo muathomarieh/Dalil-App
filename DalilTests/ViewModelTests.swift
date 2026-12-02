@@ -50,10 +50,10 @@ struct CommunityViewModelTests {
     #expect(viewModel.posts.count == 2)
 
     await viewModel.selectCategory(.adventure)
-    #expect(viewModel.posts.map(\.id) == ["post-dead-sea"])
+    #expect(viewModel.posts.map(\.id) == ["post-kharana"])
 
     await viewModel.selectCategory(.Trending)
-    #expect(viewModel.posts.map(\.id) == ["post-treasury", "post-dead-sea"], "trending ranks the liked post first")
+    #expect(viewModel.posts.map(\.id) == ["post-treasury", "post-kharana"], "trending ranks the liked post first")
 
     viewModel.searchText = "#sunr"
     await viewModel.searchTextChanged()
@@ -64,7 +64,7 @@ struct CommunityViewModelTests {
   @Test func likeAppliesServerCount() async throws {
     let viewModel = CommunityViewModel(postService: makePostService(SampleData.makeStore(signedIn: true)))
     await viewModel.refresh()
-    let post = try #require(viewModel.posts.first { $0.id == "post-dead-sea" })
+    let post = try #require(viewModel.posts.first { $0.id == "post-kharana" })
     #expect(!post.likedByMe)
 
     await viewModel.toggleLike(post)
@@ -517,5 +517,130 @@ struct BugReportViewModelTests {
     #expect(viewModel.errorMessage == DataError.unauthorized.errorDescription)
     #expect(viewModel.title == "Map freezes")
     #expect(store.bugReports.isEmpty)
+  }
+}
+
+// MARK: - Narration
+
+@MainActor
+struct NarrationViewModelTests {
+
+  private let url = URL(string: "https://proj.supabase.co/storage/v1/object/public/place-audio/petra/narration.en.mp3")!
+
+  @Test func togglesPlayAndPauseOnTheSameURL() {
+    let player = FakeNarrationPlayer()
+    let viewModel = NarrationViewModel(url: url, player: player)
+    #expect(viewModel.isAvailable)
+
+    viewModel.togglePlayback()
+    #expect(viewModel.state == .loading)
+    #expect(viewModel.isActive, "the button shows Pause while the stream loads")
+    viewModel.receive(.playing)
+    #expect(viewModel.state == .playing)
+
+    viewModel.togglePlayback()
+    #expect(viewModel.state == .paused)
+    viewModel.togglePlayback()
+    #expect(player.calls == [.play(url), .pause, .play(url)])
+  }
+
+  @Test func reportsProgressAndRewindsWhenFinished() {
+    let viewModel = NarrationViewModel(url: url, player: FakeNarrationPlayer())
+    #expect(viewModel.progress == 0)
+
+    viewModel.play()
+    viewModel.receive(.progress(elapsed: 30, duration: 0))
+    #expect(viewModel.progress == 0, "unknown length shows no progress")
+    viewModel.receive(.progress(elapsed: 30, duration: 120))
+    #expect(viewModel.progress == 0.25)
+    viewModel.receive(.progress(elapsed: 500, duration: 120))
+    #expect(viewModel.progress == 1, "clamped")
+
+    viewModel.receive(.finished)
+    #expect(viewModel.state == .idle)
+    #expect(viewModel.progress == 0)
+    #expect(viewModel.duration == 120, "the length stays for the idle label")
+  }
+
+  @Test func lateUpdatesDoNotOverrideTheUser() {
+    let viewModel = NarrationViewModel(url: url, player: FakeNarrationPlayer())
+    viewModel.play()
+    viewModel.pause()
+    viewModel.receive(.playing)
+    #expect(viewModel.state == .paused)
+
+    viewModel.stop()
+    viewModel.receive(.progress(elapsed: 12, duration: 60))
+    #expect(viewModel.state == .idle)
+    #expect(viewModel.elapsed == 0)
+  }
+
+  @Test func bufferingAndFailureCanBeRetried() {
+    let player = FakeNarrationPlayer()
+    let viewModel = NarrationViewModel(url: url, player: player)
+    viewModel.play()
+    viewModel.receive(.playing)
+    viewModel.receive(.buffering)
+    #expect(viewModel.state == .loading)
+
+    viewModel.receive(.failed)
+    #expect(viewModel.state == .failed)
+    #expect(viewModel.errorMessage != nil)
+    #expect(!viewModel.isActive)
+
+    viewModel.togglePlayback()
+    #expect(viewModel.state == .loading)
+    #expect(player.calls == [.play(url), .play(url)])
+  }
+
+  @Test func withoutURLItIsHiddenAndNeverPlays() {
+    let player = FakeNarrationPlayer()
+    let viewModel = NarrationViewModel(url: nil, player: player)
+    #expect(!viewModel.isAvailable)
+    viewModel.togglePlayback()
+    #expect(viewModel.state == .idle)
+    #expect(player.calls.isEmpty)
+  }
+
+  @Test func listensToThePlayerStream() async {
+    let player = FakeNarrationPlayer()
+    let viewModel = NarrationViewModel(url: url, player: player)
+    viewModel.play()
+    player.send(.playing)
+    for _ in 0..<100 where viewModel.state != .playing {
+      await Task.yield()
+    }
+    #expect(viewModel.state == .playing)
+  }
+
+  @Test func detailsCreatesAPlayerOnlyForANarratedPlaceAndStopsIt() async throws {
+    var narrated = try #require(SampleData.places.first)
+    narrated.narrationURL = url
+    let store = InMemoryStore(places: [narrated, SampleData.places[1]])
+    let service = PlaceService(repository: InMemoryPlaceRepository(store: store))
+    var players: [FakeNarrationPlayer] = []
+    let makePlayer = { @MainActor () -> NarrationPlayerProtocol in
+      let player = FakeNarrationPlayer()
+      players.append(player)
+      return player
+    }
+
+    let silent = DetailsViewModel(placeId: SampleData.places[1].id, placeService: service, makeNarrationPlayer: makePlayer)
+    await silent.load()
+    #expect(silent.narration == nil)
+    #expect(players.isEmpty)
+
+    let details = DetailsViewModel(placeId: narrated.id, placeService: service, makeNarrationPlayer: makePlayer)
+    await details.load()
+    let narration = try #require(details.narration)
+    #expect(narration.url == url)
+    await details.reload()
+    #expect(details.narration === narration, "a reload keeps the running narration")
+    #expect(players.count == 1)
+
+    narration.play()
+    details.stopNarration()
+    #expect(narration.state == .idle)
+    #expect(players[0].calls == [.play(url), .stop])
   }
 }

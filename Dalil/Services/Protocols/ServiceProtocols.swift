@@ -86,6 +86,29 @@ protocol ARModelLoaderProtocol {
   func loadModel(for experience: ARExperience) async throws -> ModelEntity
 }
 
+// MARK: - Narration Player Protocol
+/// Streams one narration (a place's spoken description) at a time. Progress, the end of playback
+/// and failures arrive through `updates`; one player per screen, stopped when the screen goes away.
+protocol NarrationPlayerProtocol: AnyObject {
+  var updates: AsyncStream<NarrationPlayerUpdate> { get }
+  /// Starts `url`, or resumes it if it is the one already loaded.
+  func play(url: URL)
+  func pause()
+  /// Stops and unloads; the next `play(url:)` starts from the beginning.
+  func stop()
+}
+
+nonisolated enum NarrationPlayerUpdate: Equatable, Sendable {
+  /// Playback actually started (buffering finished) or resumed.
+  case playing
+  /// Stalled while streaming.
+  case buffering
+  /// Seconds played and total length (0 until the stream reports it).
+  case progress(elapsed: TimeInterval, duration: TimeInterval)
+  case finished
+  case failed
+}
+
 // MARK: - AR Capability Protocol
 protocol ARCapabilityProviding {
   var isWorldTrackingSupported: Bool { get }

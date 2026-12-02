@@ -38,6 +38,7 @@ struct DetailsScreen: View {
             place: place,
             selectedTab: $selectedTab,
             animation: animation,
+            narration: viewModel.narration,
             onStartAR: { appViewModel.router.push(.arExperience(placeId: place.id)) },
             onStartChallenge: startChallenge
           )
@@ -64,6 +65,9 @@ struct DetailsScreen: View {
     .toolbarBackground(.hidden, for: .navigationBar)
     .task {
       await viewModel.load()
+    }
+    .onDisappear {
+      viewModel.stopNarration()
     }
   }
 

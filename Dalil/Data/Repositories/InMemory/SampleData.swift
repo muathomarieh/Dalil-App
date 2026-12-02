@@ -11,127 +11,136 @@ import Foundation
 nonisolated enum SampleData {
 
   // MARK: - Places
-  static let places: [Place] = [
-    Place(
-      id: "petra",
-      name: "Petra",
-      subtitle: "The Rose City",
-      description: "An ancient Nabataean city carved into rose-coloured sandstone cliffs in southern Jordan.",
-      location: GeoLocation(latitude: 30.3285, longitude: 35.4444, address: "Wadi Musa", city: "Petra"),
-      category: .historical,
-      images: ["petra5", "gate_for_petra", "petra6"],
-      rating: 4.8,
-      reviewCount: 12_000,
-      keyFacts: ["Built in the 5th century BCE", "UNESCO World Heritage Site", "One of the New 7 Wonders"],
-      openingHours: openDaily,
-      pricing: 50,
-      accessibility: false,
-      createdAt: Date(),
-      updatedAt: Date()
-    ),
-    Place(
-      id: "siq",
-      name: "The Siq",
-      subtitle: "Gateway to Petra",
-      description: "A narrow 1.2 km gorge that leads to Al-Khazneh, the Treasury.",
-      location: GeoLocation(latitude: 30.3222, longitude: 35.4519, address: "Wadi Musa", city: "Petra"),
-      category: .historical,
-      images: ["siq"],
-      rating: 4.7,
-      reviewCount: 8_400,
-      keyFacts: ["1.2 km long", "Walls up to 80 m high"],
-      openingHours: openDaily,
-      pricing: 0,
-      accessibility: false,
-      createdAt: Date(),
-      updatedAt: Date()
-    ),
-    Place(
-      id: "dead-sea",
-      name: "Dead Sea",
-      subtitle: "The Lowest Point on Earth",
-      description: "A salt lake 430 m below sea level, famous for effortless floating.",
-      location: GeoLocation(latitude: 31.5590, longitude: 35.4732, address: "Sweimeh", city: "Dead Sea"),
-      category: .natural,
-      images: ["DeadSea"],
-      rating: 4.6,
-      reviewCount: 9_100,
-      keyFacts: ["430 m below sea level", "Nearly 10× saltier than the ocean"],
-      openingHours: openDaily,
-      pricing: 0,
-      accessibility: true,
-      createdAt: Date(),
-      updatedAt: Date()
-    ),
-    Place(
-      id: "qusayr-amra",
-      name: "Qusayr Amra",
-      subtitle: "The Painted Desert Castle",
-      description: "An early 8th-century Umayyad bathhouse and hunting lodge in the eastern desert, famous for its frescoes of hunting scenes, musicians and a domed ceiling painted with the zodiac sky.",
-      location: GeoLocation(latitude: 31.8019, longitude: 36.5867, address: "Highway 40, Eastern Desert", city: "Al-Azraq"),
-      category: .historical,
-      images: [],
-      rating: 0,
-      reviewCount: 0,
-      keyFacts: ["Built in the early 8th century", "UNESCO World Heritage Site since 1985", "One of the earliest painted skies on a dome"],
-      openingHours: desertCastleHours,
-      pricing: 1,
-      accessibility: false,
-      createdAt: Date(),
-      updatedAt: Date()
-    ),
-    Place(
-      id: "qasr-kharana",
-      name: "Qasr Kharana",
-      subtitle: "The Desert Fortress",
-      description: "A square two-storey Umayyad castle with round corner towers, standing alone in the desert east of Amman. Its exact purpose is still debated: fort, caravan stop or meeting place for Bedouin leaders.",
-      location: GeoLocation(latitude: 31.7290, longitude: 36.4630, address: "Highway 40, Eastern Desert", city: "Al-Kharanah"),
-      category: .historical,
-      images: [],
-      rating: 0,
-      reviewCount: 0,
-      keyFacts: ["Dated to before 710 CE by an inscription", "About 60 rooms over two floors", "35 m square with round corner towers"],
-      openingHours: desertCastleHours,
-      pricing: 1,
-      accessibility: false,
-      createdAt: Date(),
-      updatedAt: Date()
-    )
-  ]
+  /// The three places of `supabase/seeds/01_core.sql`, with texts in the app's language like the
+  /// Supabase mapper. No narration URLs: nothing is uploaded to `place-audio` yet.
+  static let places: [Place] = makePlaces(language: .current)
+
+  static func makePlaces(language: ContentLanguage) -> [Place] {
+    [
+      Place(
+        id: "petra",
+        name: language.pick("Petra", arabic: "البتراء"),
+        subtitle: language.pick("The Rose City", arabic: "المدينة الوردية"),
+        description: language.pick(
+          "Petra was the capital of the Nabataeans, Arab traders who carved temples, tombs and a theatre into the rose-coloured sandstone of southern Jordan and tamed scarce rainwater with dams, channels and cisterns. The way in follows the Siq, a narrow gorge about 1.2 km long that ends at the facade of Al-Khazneh, the Treasury. Beyond it lie the Street of Facades, the theatre, the Royal Tombs and the Colonnaded Street, and a long climb of rock-cut steps leads up to Ad-Deir, the Monastery. The site opens 06:00–18:00 in summer (2 March – 1 October) and 06:30–17:00 in winter. A one-day ticket costs 50 JD for foreign visitors who stay at least one night in Jordan (90 JD for same-day visitors); the Jordan Pass includes entry.",
+          arabic: "كانت البتراء عاصمةَ الأنباط، وهم عربٌ تجّار نحتوا المعابد والمقابر والمسرح في الحجر الرملي الورديّ جنوبَ الأردن، وروَّضوا مياه الأمطار الشحيحة بالسدود والقنوات والصهاريج. يبدأ الطريق إليها عبر السيق، وهو شقٌّ صخريٌّ ضيّق يمتدّ نحو 1.2 كم وينتهي أمام واجهة الخزنة. وبعدها يمرّ الزائر بشارع الواجهات والمسرح والمقابر الملكية والشارع المعمَّد، ثم يصعد درجاتٍ منحوتةً في الصخر حتى يبلغ الدير. يُفتح الموقع من 06:00 إلى 18:00 صيفًا (من 2 آذار إلى 1 تشرين الأول)، ومن 06:30 إلى 17:00 شتاءً. تبلغ تذكرة اليوم الواحد للزوار الأجانب 50 دينارًا لمن يبيت ليلةً واحدةً على الأقل في الأردن (و90 دينارًا لزوار اليوم الواحد)، وتشمل بطاقة الأردن (Jordan Pass) رسوم الدخول."
+        ),
+        location: GeoLocation(
+          latitude: 30.3286,
+          longitude: 35.4419,
+          address: language.pick("Wadi Musa, Ma'an Governorate", arabic: "وادي موسى، محافظة معان"),
+          city: language.pick("Petra", arabic: "البتراء")
+        ),
+        category: .historical,
+        images: ["petra5", "gate_for_petra", "petra6"],
+        rating: 4.8,
+        reviewCount: 12_000,
+        keyFacts: language.pick(
+          ["Capital of the Nabataeans, annexed by Rome in 106 CE", "UNESCO World Heritage Site since 1985", "Named one of the New 7 Wonders of the World in 2007", "Al-Khazneh's facade is about 37 m high and 24 m wide", "Reached through the Siq, a gorge about 1.2 km long"],
+          arabic: ["عاصمة الأنباط، ضمّتها روما سنة 106 للميلاد", "موقع تراث عالمي لدى اليونسكو منذ عام 1985", "اختيرت إحدى عجائب الدنيا السبع الجديدة عام 2007", "يبلغ ارتفاع واجهة الخزنة نحو 37 مترًا وعرضها نحو 24 مترًا", "يُدخل إليها عبر السيق، وهو شقّ صخري طوله نحو 1.2 كم"]
+        ),
+        openingHours: petraWinterHours,
+        pricing: 50,
+        accessibility: false,
+        createdAt: Date(),
+        updatedAt: Date()
+      ),
+      Place(
+        id: "qusayr-amra",
+        name: language.pick("Qusayr Amra", arabic: "قصير عمرة"),
+        subtitle: language.pick("The Painted Desert Castle", arabic: "قصر الصحراء المزيَّن بالرسوم"),
+        description: language.pick(
+          "A small Umayyad bathhouse and audience hall in the eastern desert, built between about 723 and 743 CE, most likely by the prince al-Walid ibn Yazid before he became Caliph al-Walid II. Behind its plain limestone walls are rare early Islamic wall paintings: hunting scenes, musicians, dancers and craftsmen, the Six Kings panel of the rulers of the time, and, in the hot room of the bath, a dome painted with the constellations of the night sky. UNESCO listed it in 1985. Open daily 08:00–17:00 (often shorter in winter); entry is 3 JD for foreign visitors and is included in the Jordan Pass.",
+          arabic: "حمّامٌ أمويٌّ صغير وقاعةُ استقبال في البادية الشرقية، بُني بين نحو عامَي 723 و743 للميلاد، والأرجح أنّ بانيه هو الأمير الوليد بن يزيد قبل أن يصبح الخليفة الوليد الثاني. وخلف جدرانه الحجرية البسيطة رسومٌ جداريةٌ نادرة من فجر الفن الإسلامي: مشاهد صيد وموسيقيون وراقصات وحِرفيّون، ولوحة الملوك الستة التي تصوّر حكّام ذلك العصر، وقبّةٌ في الغرفة الساخنة من الحمّام رُسمت عليها كوكبات السماء ليلًا. أدرجته اليونسكو على قائمة التراث العالمي عام 1985. يُفتح يوميًا من 08:00 إلى 17:00 (وكثيرًا ما يُغلق أبكر في الشتاء)، ورسم الدخول 3 دنانير للزوار الأجانب، ويشمله Jordan Pass."
+        ),
+        location: GeoLocation(
+          latitude: 31.8017,
+          longitude: 36.5873,
+          address: language.pick("Highway 40, 21 km south-west of Al-Azraq", arabic: "الطريق 40، على بُعد 21 كم جنوب غرب الأزرق"),
+          city: language.pick("Al-Azraq", arabic: "الأزرق")
+        ),
+        category: .historical,
+        images: [],
+        rating: 0,
+        reviewCount: 0,
+        keyFacts: language.pick(
+          ["Built between about 723 and 743 CE", "UNESCO World Heritage Site since 1985", "Its dome shows about 35 constellations of the night sky", "About 85 km east of Amman"],
+          arabic: ["بُني بين نحو عامَي 723 و743 للميلاد", "موقع تراث عالمي لدى اليونسكو منذ عام 1985", "تُظهر قبّته نحو 35 كوكبةً من نجوم السماء", "يبعد نحو 85 كم شرق عمّان"]
+        ),
+        openingHours: desertCastleHours,
+        pricing: 3,
+        accessibility: false,
+        createdAt: Date(),
+        updatedAt: Date()
+      ),
+      Place(
+        id: "qasr-kharana",
+        name: language.pick("Qasr Kharana", arabic: "قصر الخرانة"),
+        subtitle: language.pick("The Desert Fortress", arabic: "حصن البادية"),
+        description: language.pick(
+          "A square, two-storey Umayyad building about 35 m on each side, standing alone on a rise above Wadi al-Kharana east of Amman. About 60 rooms open onto a central courtyard with a rainwater basin, and an inscription in an upper room is dated November 710 CE (92 AH). With its rounded corner buttresses and slit windows it looks like a fort, but the slits are too narrow for defence; most scholars now see it as a meeting place between the Umayyads and local Bedouin leaders. Open daily 08:00–17:00 (often shorter in winter); entry is 3 JD for foreign visitors and is included in the Jordan Pass.",
+          arabic: "بناءٌ أمويٌّ مربّع من طابقين، طول كل ضلع من أضلاعه نحو 35 مترًا، يقف وحيدًا على مرتفعٍ يطلّ على وادي الخرّانة شرقَ عمّان. تنفتح نحو 60 غرفةً على فناءٍ أوسط فيه حوضٌ لجمع مياه الأمطار، وفي إحدى غرف الطابق العلوي نقشٌ مؤرَّخ بشهر تشرين الثاني سنة 710 للميلاد (92 للهجرة). يبدو بدعاماته الركنية المستديرة وفتحاته الضيقة حصنًا عسكريًا، لكن الفتحات أضيق من أن تصلح للدفاع، ويرى معظم الباحثين اليوم أنه كان مكانًا للقاء الأمويين بزعماء القبائل البدوية. يُفتح يوميًا من 08:00 إلى 17:00 (وكثيرًا ما يُغلق أبكر في الشتاء)، ورسم الدخول 3 دنانير للزوار الأجانب، ويشمله Jordan Pass."
+        ),
+        location: GeoLocation(
+          latitude: 31.7289,
+          longitude: 36.4628,
+          address: language.pick("Highway 40, about 60 km east of Amman", arabic: "الطريق 40، على بُعد نحو 60 كم شرق عمّان"),
+          city: language.pick("Amman Governorate", arabic: "محافظة العاصمة")
+        ),
+        category: .historical,
+        images: [],
+        rating: 0,
+        reviewCount: 0,
+        keyFacts: language.pick(
+          ["Inscription dated November 710 CE (92 AH)", "About 60 rooms on two floors around a courtyard", "Roughly 35 m square with rounded corner buttresses", "About 60 km east of Amman"],
+          arabic: ["نقش مؤرَّخ بتشرين الثاني 710 للميلاد (92 للهجرة)", "نحو 60 غرفة في طابقين حول فناء أوسط", "مربّع طول ضلعه نحو 35 مترًا، بدعامات ركنية مستديرة", "يبعد نحو 60 كم شرق عمّان"]
+        ),
+        openingHours: desertCastleHours,
+        pricing: 3,
+        accessibility: false,
+        createdAt: Date(),
+        updatedAt: Date()
+      )
+    ]
+  }
 
   // MARK: - AR Experiences
-  static let arExperiences: [ARExperience] = [
-    ARExperience(
-      id: "petra-treasury",
-      placeId: "petra",
-      title: "Al-Khazneh",
-      subtitle: "The Treasury of Petra",
-      modelSource: .placeholder,
-      initialSize: 0.35
-    ),
-    ARExperience(
-      id: "qusayr-amra",
-      placeId: "qusayr-amra",
-      title: "Qusayr Amra",
-      subtitle: "The Painted Desert Castle",
-      modelSource: .remote(url: URL(string: "https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/qusayr-amra.usdz")!),
-      initialSize: 0.4
-    ),
-    ARExperience(
-      id: "qasr-kharana",
-      placeId: "qasr-kharana",
-      title: "Qasr Kharana",
-      subtitle: "The Desert Fortress",
-      modelSource: .remote(url: URL(string: "https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/qasr-kharana.usdz")!),
-      initialSize: 0.4
-    )
-  ]
+  static let arExperiences: [ARExperience] = makeARExperiences(language: .current)
+
+  static func makeARExperiences(language: ContentLanguage) -> [ARExperience] {
+    [
+      ARExperience(
+        id: "petra-treasury",
+        placeId: "petra",
+        title: language.pick("Al-Khazneh", arabic: "الخزنة"),
+        subtitle: language.pick("The Treasury of Petra", arabic: "خزنة البتراء"),
+        modelSource: .placeholder,
+        initialSize: 0.35
+      ),
+      ARExperience(
+        id: "qusayr-amra",
+        placeId: "qusayr-amra",
+        title: language.pick("Qusayr Amra", arabic: "قصير عمرة"),
+        subtitle: language.pick("The Painted Desert Castle", arabic: "قصر الصحراء المزيَّن بالرسوم"),
+        modelSource: .remote(url: URL(string: "https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/qusayr-amra.usdz")!),
+        initialSize: 0.4
+      ),
+      ARExperience(
+        id: "qasr-kharana",
+        placeId: "qasr-kharana",
+        title: language.pick("Qasr Kharana", arabic: "قصر الخرانة"),
+        subtitle: language.pick("The Desert Fortress", arabic: "حصن البادية"),
+        modelSource: .remote(url: URL(string: "https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/qasr-kharana.usdz")!),
+        initialSize: 0.4
+      )
+    ]
+  }
 
   // MARK: - Achievements
   static let achievements: [Achievement] = [
     Achievement(id: "first-steps", title: "First Steps", description: "Visit your first place", imageURL: "", rarity: .common, xpReward: 50),
     Achievement(id: "rose-city", title: "Rose City", description: "Explore Petra", imageURL: "", rarity: .rare, xpReward: 150),
-    Achievement(id: "lowest-point", title: "Lowest Point", description: "Float in the Dead Sea", imageURL: "", rarity: .epic, xpReward: 300)
+    Achievement(id: "desert-castles", title: "Desert Castles", description: "Visit Qusayr Amra and Qasr Kharana", imageURL: "", rarity: .common, xpReward: 100)
   ]
 
   // MARK: - Users
@@ -171,15 +180,15 @@ nonisolated enum SampleData {
       updatedAt: Date(timeIntervalSinceNow: -3_600)
     ),
     Post(
-      id: "post-dead-sea",
+      id: "post-kharana",
       author: traveler.summary,
       title: nil,
-      text: "You really do float. Bring water shoes!",
-      hashtags: ["deadsea"],
+      text: "Qasr Kharana at golden hour, and not another soul in the desert. Bring water!",
+      hashtags: ["desertcastles"],
       category: .adventure,
-      placeId: "dead-sea",
-      placeName: "Dead Sea",
-      location: "Sweimeh",
+      placeId: "qasr-kharana",
+      placeName: "Qasr Kharana",
+      location: "Eastern Desert",
       imageURLs: [],
       likesCount: 0,
       likedByMe: false,
@@ -206,10 +215,11 @@ nonisolated enum SampleData {
   }
 
   // MARK: - Helpers
-  private static let openDay = DaySchedule(isOpen: true, openTime: "06:00", closeTime: "18:00")
-  private static let openDaily = OpeningHours(
-    monday: openDay, tuesday: openDay, wednesday: openDay, thursday: openDay,
-    friday: openDay, saturday: openDay, sunday: openDay
+  /// Winter season (2 Oct – 1 Mar); summer is 06:00–18:00, stated in the description.
+  private static let petraWinterDay = DaySchedule(isOpen: true, openTime: "06:30", closeTime: "17:00")
+  private static let petraWinterHours = OpeningHours(
+    monday: petraWinterDay, tuesday: petraWinterDay, wednesday: petraWinterDay, thursday: petraWinterDay,
+    friday: petraWinterDay, saturday: petraWinterDay, sunday: petraWinterDay
   )
   private static let castleDay = DaySchedule(isOpen: true, openTime: "08:00", closeTime: "17:00")
   private static let desertCastleHours = OpeningHours(
