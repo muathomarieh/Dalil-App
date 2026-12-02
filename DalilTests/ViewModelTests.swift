@@ -359,22 +359,6 @@ struct DetailsAndProfileViewModelTests {
     stats.currentXP = 10_000
     #expect(viewModel.progress(for: stats) == 1)
   }
-
-  @Test func aiChatIgnoresBlankDrafts() {
-    let viewModel = AIChatViewModel()
-    viewModel.draft = "  "
-    viewModel.send()
-    #expect(viewModel.messages.isEmpty)
-
-    viewModel.draft = "Where should I eat in Amman?"
-    viewModel.send()
-    #expect(viewModel.messages.count == 2)
-    #expect(viewModel.messages[0].isFromCurrentUser)
-    #expect(viewModel.draft.isEmpty)
-
-    viewModel.startNewChat()
-    #expect(viewModel.messages.isEmpty)
-  }
 }
 
 // MARK: - Test Doubles

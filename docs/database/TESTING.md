@@ -1,6 +1,6 @@
 # Testing
 
-Two plain-SQL test files in `supabase/tests/`. pgTAP is not installed locally, so each check is a
+Plain-SQL test files in `supabase/tests/`. pgTAP is not installed locally, so each check is a
 small helper that **raises an exception on failure**. Everything runs inside one `begin; ... rollback;`,
 so the database is unchanged afterwards and the tests can run again and again.
 
@@ -8,10 +8,11 @@ so the database is unchanged afterwards and the tests can run again and again.
 |---|---|---|
 | `core_rls_test.sql` | 122 (profiles, settings, places, Arabic search, narration URLs, achievements / XP, posts, likes, search, feeds, storage, account deletion, structural checks) | `core_rls_test: OK` |
 | `bug_reports_test.sql` | 14 (anon blocked, own insert trimmed, spoofed `user_id` / `status` refused, no update / delete, check constraints, 10-per-day limit, other users blind, admin sees all, removed with the account) | `bug_reports_test: OK` |
+| `ai_chat_test.sql` | 43 (client grants, `match_knowledge_chunks` order / filters / languages, `ai_chat_start` / `ai_chat_finish`, daily cap and Amman day, owner RLS, cascades; needs pgvector) | `ai_chat_test: OK` |
 | `store_rls_test.sql` | 112 (catalog constraints, anon, cart, sellers, checkout, state machine, payments, webhooks, expiry, entitlements, App Store notifications, account deletion) | `store_rls_test: all assertions passed` (plus one `NOTICE: ok …` per check) |
 
-Last verified on 2026-12-02 against Homebrew Postgres 18.4 with the shim, all migrations and both seeds:
-all four files pass.
+Last verified on 2026-12-02 against Homebrew Postgres 18.4 (pgvector 0.8.7) with the shim, all migrations and
+both seeds: all five files pass.
 
 ## How to run
 
@@ -28,6 +29,7 @@ psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/core_rls_test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/store_rls_test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/storage_test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/bug_reports_test.sql
+psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/ai_chat_test.sql   # needs pgvector (brew install pgvector)
 zsh supabase/tests/checkout_concurrency_check.sh $DB
 ```
 
@@ -142,13 +144,25 @@ store_rls_test.sql:
 storage_test.sql: `product-images` upload in the business user's own folder only; travelers cannot
 upload there; travelers cannot list a seller's objects.
 
+ai_chat_test.sql (needs pgvector):
+
+- Grants: clients cannot read `knowledge_chunks`, call `match_knowledge_chunks` / `ai_chat_start` /
+  `ai_chat_finish`, or write `ai_usage`.
+- `match_knowledge_chunks`: nearest first, place filter keeps general chunks, preferred language first.
+- `ai_chat_start` / `ai_chat_finish`: message validation, conversation created and continued, history
+  returned, empty reply not stored, usage counted on the Asia/Amman day, other
+  users' conversations refused (PT404), daily cap PT429 without counting the refused request.
+- RLS: owners read their chats and usage, cannot edit messages or reset usage, can delete conversations
+  (messages cascade); other users see nothing.
+- Cascades: chat history goes with the account, chunks go with their place; `match_count` clamped to 20.
+
 checkout_concurrency_check.sh (two sessions, `zsh supabase/tests/checkout_concurrency_check.sh <db>`): an
 open `private.checkout` blocks a concurrent `cart_items` insert for the same buyer (the second session hits
 its `lock_timeout`). See [REVIEW.md](REVIEW.md).
 
 ## What is not covered
 
-- Edge Functions (no Deno locally; syntax-checked only). Test them on a staging project
+- Edge Functions against a real Supabase stack (only syntax-checked; `ai-chat` also has Deno unit tests: `deno test supabase/functions/ai-chat/`). Test them on a staging project
   ([MANUAL_STEPS.md](MANUAL_STEPS.md)).
 - Real Supabase Auth (passwords, Apple / Google tokens) and the real Storage API.
 - pg_cron scheduling (not installed locally).

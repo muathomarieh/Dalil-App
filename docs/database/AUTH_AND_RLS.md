@@ -375,6 +375,25 @@ create policy entitlements_select_own on public.entitlements
 
 - You read only your own purchases. Only the service role (via the Apple Edge Functions) writes them.
 
+### AI chat: ai_conversations, ai_messages, ai_usage, knowledge_chunks
+
+```sql
+create policy ai_conversations_select_own on public.ai_conversations for select to authenticated
+  using (user_id = (select auth.uid()));
+create policy ai_conversations_delete_own on public.ai_conversations for delete to authenticated
+  using (user_id = (select auth.uid()));
+create policy ai_messages_select_own on public.ai_messages for select to authenticated
+  using (exists (select 1 from public.ai_conversations c
+                 where c.id = conversation_id and c.user_id = (select auth.uid())));
+create policy ai_usage_select_own on public.ai_usage for select to authenticated
+  using (user_id = (select auth.uid()));
+```
+
+- You read your own chats and usage and may delete your own conversations (messages cascade).
+- No insert / update policies or grants: only the `ai-chat` Edge Function writes, through the
+  service-role functions `ai_chat_start` / `ai_chat_finish`, so the daily cap cannot be bypassed.
+- `knowledge_chunks`: RLS on, no policies, no client grants (service role only).
+
 ### Private tables
 
 `private.store_settings`, `private.payment_events`, `private.app_store_transactions`,
@@ -403,6 +422,9 @@ create policy entitlements_select_own on public.entitlements
 | `orders` | — | R as buyer | — | R as buyer only | R all | all |
 | `order_items`, `order_fulfillments` | — | R as buyer | — | R own lines / slices | R all | all |
 | `entitlements`, `active_entitlements` | — | R | — | R own | R own | all |
+| `ai_conversations` | — | R D | — | same | same | all |
+| `ai_messages`, `ai_usage` | — | R | — | same | same | all |
+| `knowledge_chunks` | — | — | — | — | — | all |
 | private tables | — | — | — | — | — | — (no grants; definer functions only) |
 
 Writes that look missing are deliberate: orders, payments, stock, XP, likes counts and entitlements are

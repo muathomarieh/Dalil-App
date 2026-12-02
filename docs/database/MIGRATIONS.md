@@ -269,6 +269,17 @@ Tests: `supabase/tests/core_rls_test.sql` (admin can upload, traveler cannot; UR
 
 Depends on: 20261201000200 (current storage policies), 000200 (`private.is_admin`).
 
+### 20261202001000_ai_chat_rag.sql
+
+AI chat with RAG ([../AI_PLAN.md](../AI_PLAN.md)): `create extension vector with schema extensions`
+(pgvector); `knowledge_chunks` (1536-dim embeddings, HNSW cosine index, unique content hash, service role
+only); `match_knowledge_chunks`; `ai_conversations`, `ai_messages`, `ai_usage` with owner-read RLS
+(owners may delete conversations); `ai_chat_start` (daily cap per Asia/Amman day, PT429 `rate_limited`)
+and `ai_chat_finish`, both service role only. Tests: `supabase/tests/ai_chat_test.sql` (needs pgvector
+locally: `brew install pgvector`).
+
+Depends on: 000100 (`private.set_updated_at`), 000200 (`profiles`), 000300 (`places`).
+
 ## Content loads (not migrations)
 
 `supabase/content/*.sql` are one-off, idempotent content scripts for the **live** project, run by

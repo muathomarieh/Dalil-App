@@ -1,0 +1,69 @@
+//
+//  InMemoryAIChatRepository.swift
+//  Dalil
+//
+//  Created by Muath Omarieh on 02/12/2026.
+//
+
+import Foundation
+
+/// Offline stand-in for the `ai-chat` function: answers from the sample places (description and
+/// key facts), streamed word by word so the oryx and the UI behave like the real thing.
+final class InMemoryAIChatRepository: AIChatRepositoryProtocol {
+
+  // MARK: - Dependencies
+  private let store: InMemoryStore
+  private let wordDelay: Duration
+
+  // MARK: - Init
+  /// `wordDelay` paces the fake stream; tests pass `.zero`.
+  init(store: InMemoryStore, wordDelay: Duration = .milliseconds(40)) {
+    self.store = store
+    self.wordDelay = wordDelay
+  }
+
+  // MARK: - AIChatRepositoryProtocol
+  func streamReply(to request: AIChatRequest) -> AsyncThrowingStream<AIChatEvent, Error> {
+    guard store.currentUser != nil else {
+      return AsyncThrowingStream { $0.finish(throwing: DataError.unauthorized) }
+    }
+    let (reply, emotion) = cannedReply(for: request)
+    let conversationId = request.conversationId ?? UUID().uuidString.lowercased()
+    let delay = wordDelay
+
+    return AsyncThrowingStream { continuation in
+      let task = Task {
+        do {
+          continuation.yield(.started(conversationId: conversationId))
+          let words = reply.split(separator: " ", omittingEmptySubsequences: false)
+          for (index, word) in words.enumerated() {
+            if delay > .zero { try await Task.sleep(for: delay) }
+            try Task.checkCancellation()
+            continuation.yield(.text(index == words.count - 1 ? String(word) : "\(word) "))
+          }
+          continuation.yield(.finished(emotion: emotion))
+          continuation.finish()
+        } catch {
+          continuation.finish(throwing: error)
+        }
+      }
+      continuation.onTermination = { _ in task.cancel() }
+    }
+  }
+
+  // MARK: - Private Methods
+  private func cannedReply(for request: AIChatRequest) -> (String, MascotEmotion) {
+    let question = request.message.lowercased()
+    let place = store.places.first { $0.id == request.placeId }
+      ?? store.places.first { question.contains($0.name.lowercased()) || question.contains($0.id) }
+
+    guard let place else {
+      return ("I'm Dalil's guide for Petra, Qusayr Amra and Qasr Kharana. Ask me about their history, what to see or when to visit!", .happy)
+    }
+    var reply = "Here's what I know about \(place.name): \(place.description)"
+    if !place.keyFacts.isEmpty {
+      reply += " Good to know: " + place.keyFacts.joined(separator: "; ") + "."
+    }
+    return (reply, .happy)
+  }
+}

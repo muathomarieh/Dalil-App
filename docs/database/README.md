@@ -57,7 +57,7 @@ What goes where, and why:
 |---|---|---|
 | **PostgREST tables** (`/rest/v1/<table>`) | browsing places, posts, products, sellers; profile / settings edits; cart; seller listings; reading own orders and entitlements | RLS + column grants make direct access safe, no server code needed |
 | **PostgREST RPC** (`/rest/v1/rpc/<fn>`) | search, feeds with keyset cursors, like / unlike, `set_user_type`, store config, seller hub, `my_order` | logic that one table query cannot express, or that must run atomically |
-| **Edge Functions** (`/functions/v1/<fn>`) | checkout (needs the payment provider), payment webhooks, refunds, StoreKit JWS verification, Apple notifications, account deletion | network calls, secrets, signature verification, Storage cleanup: things SQL cannot do |
+| **Edge Functions** (`/functions/v1/<fn>`) | checkout (needs the payment provider), payment webhooks, refunds, StoreKit JWS verification, Apple notifications, account deletion, AI chat (`ai-chat`, OpenAI + RAG, streamed) | network calls, secrets, signature verification, Storage cleanup: things SQL cannot do |
 | **Auth** | email / password, Sign in with Apple, Google (`signInWithIdToken`), JWT refresh | replaces the server's users / refresh-token tables |
 | **Storage** | avatars, post images, place images | direct upload, path stored in the row; replaces `POST /uploads` |
 
@@ -69,7 +69,7 @@ What goes where, and why:
 | `private` | Dalil | **no** | helpers called by policies, trigger functions, internal transitions, `store_settings`, webhook / App Store logs |
 | `auth` | Supabase | no (Auth API) | `auth.users`, identities, sessions. Dalil only adds the `on_auth_user_created` trigger |
 | `storage` | Supabase | Storage API | `buckets`, `objects`. Dalil adds 4 buckets and 11 policies |
-| `extensions` | Dalil / Supabase | no | `pgcrypto`, `pg_trgm` |
+| `extensions` | Dalil / Supabase | no | `pgcrypto`, `pg_trgm`, `vector` (pgvector, AI chat) |
 
 Why `private`: anything in `public` is an HTTP endpoint the moment it exists. Internal building blocks
 (for example "mark this order paid", which must never be callable by a buyer) live in `private`, which
@@ -296,4 +296,7 @@ Things the SQL does not do (yet), so you are not surprised:
 - **A payment that succeeds after its order was cancelled** (expired) is logged as a `WARNING` only; the
   money must be refunded by hand (no automatic refund record for a never-paid order).
 - **Auth email links are not handled by the app** (no URL scheme / `auth.session(from:)` yet).
+- **AI chat is not live.** Migration `20261202001000`, the `ai-chat` function and the knowledge base
+  ingestion still need the owner steps in [MANUAL_STEPS.md](MANUAL_STEPS.md) §6–7 and [../AI_PLAN.md](../AI_PLAN.md) §8.
+  A request counts against the daily cap even if OpenAI then fails.
 - **Places content is not a migration.** Production needs its own content load ([MANUAL_STEPS.md](MANUAL_STEPS.md)).

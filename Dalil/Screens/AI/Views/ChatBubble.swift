@@ -101,6 +101,10 @@ struct ChatBubble: View {
   // MARK: - Properties
   let message: String
   let isFromCurrentUser: Bool
+  /// The guide is still thinking: shows animated dots instead of text.
+  var isTyping = false
+  /// A friendly error from the guide.
+  var isError = false
 
   // MARK: - Body
   var body: some View {
@@ -109,7 +113,7 @@ struct ChatBubble: View {
         Spacer(minLength: Spacing.xxxl)
       }
 
-      Text(message)
+      content
         .padding(.horizontal, Spacing.md)
         .padding(.vertical, Spacing.sm)
         .foregroundStyle(isFromCurrentUser ? Color.white : Color.primary)
@@ -120,7 +124,7 @@ struct ChatBubble: View {
             ChatBubbleShape(isFromCurrentUser: false).fill(Color(.secondarySystemBackground))
           }
         }
-        .accessibilityLabel(isFromCurrentUser ? "You: \(message)" : "Assistant: \(message)")
+        .accessibilityLabel(accessibilityText)
 
       if !isFromCurrentUser {
         Spacer(minLength: Spacing.xxxl)
@@ -130,11 +134,39 @@ struct ChatBubble: View {
   }
 }
 
+// MARK: - Content
+private extension ChatBubble {
+
+  @ViewBuilder
+  var content: some View {
+    if isTyping {
+      Image(systemName: "ellipsis")
+        .font(.title3.weight(.bold))
+        .symbolEffect(.variableColor.iterative, options: .repeating)
+        .foregroundStyle(.secondary)
+        .frame(minHeight: 22)
+    } else if isError {
+      Label(message, systemImage: "exclamationmark.bubble")
+        .foregroundStyle(.secondary)
+    } else {
+      Text(message)
+        .textSelection(.enabled)
+    }
+  }
+
+  var accessibilityText: Text {
+    if isTyping { return Text("The guide is typing") }
+    return isFromCurrentUser ? Text("You: \(message)") : Text("Guide: \(message)")
+  }
+}
+
 // MARK: - Previews
 #Preview {
   VStack(spacing: Spacing.md) {
     ChatBubble(message: "What should I eat in Amman?", isFromCurrentUser: true)
     ChatBubble(message: "Try mansaf, Jordan's national dish of lamb cooked in jameed and served over rice.", isFromCurrentUser: false)
+    ChatBubble(message: "", isFromCurrentUser: false, isTyping: true)
+    ChatBubble(message: "I can't reach the internet right now.", isFromCurrentUser: false, isError: true)
   }
   .padding(.vertical)
 }

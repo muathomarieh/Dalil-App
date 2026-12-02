@@ -75,6 +75,12 @@ protocol BugReportServiceProtocol: Sendable {
   func submit(_ draft: BugReportDraft) async throws
 }
 
+// MARK: - AI Chat Service Protocol
+protocol AIChatServiceProtocol: Sendable {
+  /// Trims and checks the question, then streams the guide's reply (`started`, `text`…, `finished`).
+  func send(_ request: AIChatRequest) -> AsyncThrowingStream<AIChatEvent, Error>
+}
+
 // MARK: - AR Experience Service Protocol
 protocol ARExperienceServiceProtocol: Sendable {
   func getExperience(placeId: String) async throws -> ARExperience
