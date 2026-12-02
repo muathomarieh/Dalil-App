@@ -148,6 +148,10 @@ select pg_temp.check(
   (select requests = 1 and input_tokens = 910 and output_tokens = 60
    from public.ai_usage where user_id = 'a0000000-0000-4000-8000-000000000001'),
   'usage counts requests and tokens');
+select pg_temp.check(
+  (select day = (now() at time zone 'Asia/Amman')::date
+   from public.ai_usage where user_id = 'a0000000-0000-4000-8000-000000000001'),
+  'usage day is the Amman calendar day');
 
 select pg_temp.check(
   (select jsonb_array_length(public.ai_chat_start('a0000000-0000-4000-8000-000000000001', 'And who built it?',

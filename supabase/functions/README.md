@@ -48,7 +48,7 @@ header path carries no JWT).
 | `OPENAI_CHAT_MODEL` | `ai-chat` | optional, default `gpt-6-luna` |
 | `OPENAI_EMBEDDING_MODEL` | `ai-chat` | optional, default `text-embedding-3-small`. Must match `tools/rag/ingest.py` and `vector(1536)` |
 | `OPENAI_REASONING_EFFORT` | `ai-chat` | optional, default `none`; set to an empty string for a model without reasoning (e.g. `gpt-4.1-mini`) |
-| `AI_DAILY_LIMIT` / `AI_MAX_OUTPUT_TOKENS` | `ai-chat` | optional, defaults `30` questions per user per UTC day / `600` |
+| `AI_DAILY_LIMIT` / `AI_MAX_OUTPUT_TOKENS` | `ai-chat` | optional, defaults `30` questions per user per day (Asia/Amman) / `600` |
 
 ```bash
 supabase secrets set APPLE_BUNDLE_ID=com.eightbitbiss.Dalil APPLE_APP_APPLE_ID=<id> DALIL_ENV=production CRON_SECRET=<random>

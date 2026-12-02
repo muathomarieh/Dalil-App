@@ -143,7 +143,7 @@ create index if not exists ai_messages_conversation_created_idx on public.ai_mes
 
 create table if not exists public.ai_usage (
   user_id        uuid not null references public.profiles (id) on delete cascade,
-  -- UTC day.
+  -- Calendar day in Jordan (Asia/Amman), so the cap resets at local midnight.
   day            date not null,
   requests       integer not null default 0 constraint ai_usage_requests_check check (requests >= 0),
   input_tokens   bigint not null default 0 constraint ai_usage_input_tokens_check check (input_tokens >= 0),
@@ -152,7 +152,7 @@ create table if not exists public.ai_usage (
   primary key (user_id, day)
 );
 
-comment on table public.ai_usage is 'AI chat requests and tokens per user per UTC day. Owner reads; the daily cap lives in ai_chat_start().';
+comment on table public.ai_usage is 'AI chat requests and tokens per user per day (Asia/Amman). Owner reads; the daily cap lives in ai_chat_start().';
 
 -- RLS: owners read their own rows and may delete whole conversations; every write goes through the
 -- service-role functions below.
@@ -209,7 +209,7 @@ set search_path = ''
 as $$
 declare
   v_message text := pg_catalog.btrim(coalesce(p_message, ''));
-  v_day date := (pg_catalog.now() at time zone 'utc')::date;
+  v_day date := (pg_catalog.now() at time zone 'Asia/Amman')::date;
   v_conversation_id uuid;
   v_counted integer;
   v_history jsonb;
@@ -299,11 +299,14 @@ begin
             p_model, greatest(coalesce(p_input_tokens, 0), 0), greatest(coalesce(p_output_tokens, 0), 0));
   end if;
 
-  update public.ai_usage u
-     set input_tokens = u.input_tokens + greatest(coalesce(p_input_tokens, 0), 0),
-         output_tokens = u.output_tokens + greatest(coalesce(p_output_tokens, 0), 0),
-         updated_at = pg_catalog.now()
-   where u.user_id = p_user_id and u.day = (pg_catalog.now() at time zone 'utc')::date;
+  -- Upsert: a reply that finishes just after midnight (Amman) books its tokens on the new day.
+  insert into public.ai_usage as u (user_id, day, input_tokens, output_tokens)
+  values (p_user_id, (pg_catalog.now() at time zone 'Asia/Amman')::date,
+          greatest(coalesce(p_input_tokens, 0), 0), greatest(coalesce(p_output_tokens, 0), 0))
+  on conflict (user_id, day) do update
+    set input_tokens = u.input_tokens + excluded.input_tokens,
+        output_tokens = u.output_tokens + excluded.output_tokens,
+        updated_at = pg_catalog.now();
 end;
 $$;
 
