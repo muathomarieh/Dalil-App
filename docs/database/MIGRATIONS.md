@@ -163,7 +163,7 @@ Depends on: 001050.
 
 Production reference rows (hosted Supabase never runs `supabase/seeds`):
 
-- the 12 achievements (one per attraction, common, 100 XP), upserted by `slug`;
+- the 12 achievements (one per attraction, common, 100 XP), upserted by `slug` (`dead-sea` is replaced by `desert-castles` in `20261202000100`);
 - the 6-product App Store catalog (fixed ids, App Store ids, JOD display prices), upserted by
   `app_store_product_id`, never clearing a `place_id` a content load attached.
 
@@ -240,6 +240,44 @@ with `model_kind = 'remote'`. Recreates the three `dalil buckets` write policies
 
 Depends on: 000600 / 003010 (storage policies), 000200 (`private.is_admin`).
 
+### 20261202000100_desert_castles_achievement.sql
+
+The app now covers three places (Petra, Qusayr Amra, Qasr Kharana). Deletes achievement `dead-sea`
+("Visit Dead Sea") and upserts `desert-castles` ("Desert Castles", common, 100 XP). Grants of
+`dead-sea` cascade away and the `user_achievements` XP trigger takes back their XP. Idempotent.
+
+Depends on: 002000 (achievement catalog), the XP trigger on `user_achievements`.
+
+### 20261202000200_place_arabic_content.sql
+
+Nullable Arabic columns: `places.name_ar` (1–200 chars), `subtitle_ar`, `description_ar`,
+`address_ar`, `city_ar`, `key_facts_ar`; `ar_experiences.title_ar`, `subtitle_ar`. The app shows the
+Arabic value when its language is Arabic and falls back to English when it is null or blank.
+`places.search_vector` and `search_text` are redefined (`ALTER COLUMN … SET EXPRESSION`, **Postgres
+17+**; one table rewrite, GIN indexes rebuilt) to include the Arabic name, subtitle and description
+with Arabic diacritics and tatweel stripped, so `search_places` matches Arabic by prefix and infix.
+Tests: `supabase/tests/core_rls_test.sql`.
+
+Depends on: 000300 (`places`, `ar_experiences`).
+
+### 20261202000300_place_audio.sql
+
+Bucket `place-audio` (public, 10 MB, `audio/mpeg`; objects `<slug>/narration.<en|ar>.mp3`) and the
+three `dalil buckets` write policies recreated with `place-audio` added to the admin-only list.
+`places.narration_url_en` / `narration_url_ar`: full public URLs (`~ '^https?://'`), null = none.
+Tests: `supabase/tests/core_rls_test.sql` (admin can upload, traveler cannot; URL check).
+
+Depends on: 20261201000200 (current storage policies), 000200 (`private.is_admin`).
+
+## Content loads (not migrations)
+
+`supabase/content/*.sql` are one-off, idempotent content scripts for the **live** project, run by
+hand in the SQL editor as postgres after the migrations they need.
+
+| File | Contents |
+|---|---|
+| `20261202_focus_three_places.sql` | Deletes places `siq` and `dead-sea` (posts / products keep their rows with `place_id` null; AR rows cascade), upserts Petra, Qusayr Amra and Qasr Kharana with English + Arabic text and their AR experiences, sets `narration_url_*` only for MP3s present in `place-audio`, and aborts unless exactly those three places remain. Re-run after uploading narration audio. Facts: `content/SOURCES.md`. |
+
 ## Seeds (not migrations)
 
 `supabase/seeds/*.sql` run only on a local stack (`[db.seed]` in `config.toml`) or by hand. They are
@@ -247,7 +285,7 @@ idempotent (upserts / `where not exists`).
 
 | File | Contents | Production? |
 |---|---|---|
-| `01_core.sql` | 5 places (petra, siq, dead-sea, qusayr-amra, qasr-kharana), 3 AR experiences (the two castles load remote models from the hosted `ar-models` bucket), demo users `traveler@` / `business@dalil.dev` (password `DalilDemo123!` on real Supabase only), 2 achievements + 1 post for the traveler | **No** as a whole (demo users). The places / AR sections are a template for a content load |
+| `01_core.sql` | 3 places with Arabic text (petra, qusayr-amra, qasr-kharana; same rows as `content/20261202_focus_three_places.sql`), 3 AR experiences (the two castles load remote models from the hosted `ar-models` bucket), demo users `traveler@` / `business@dalil.dev` (password `DalilDemo123!` on real Supabase only), 2 achievements + 1 post for the traveler | **No** as a whole (demo users). The places / AR sections are a template for a content load |
 | `02_store.sql` | Section 1: link `com.dalil.ar.petra.premium` to place `petra`. Section 2: provider → `mock`, 3 more Business users, 4 sellers, 16 listings | Section 1 only, after places exist |
 
 ## Forward-only workflow for changes

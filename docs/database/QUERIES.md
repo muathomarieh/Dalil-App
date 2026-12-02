@@ -62,10 +62,12 @@ select public.set_user_type('Business');
 
 ```sql
 -- list(category, query, cursor): search + keyset pagination
-select id, name, subtitle, description, latitude, longitude, address, city, category, images,
-       rating, review_count, key_facts, opening_hours, pricing, accessibility, created_at, updated_at
+select id, name, name_ar, subtitle, subtitle_ar, description, description_ar, latitude, longitude,
+       address, address_ar, city, city_ar, category, images, rating, review_count, key_facts,
+       key_facts_ar, opening_hours, pricing, accessibility, narration_url_en, narration_url_ar,
+       created_at, updated_at
 from public.search_places(
-  p_q => 'pet', p_category => null, p_limit => 20,
+  p_q => 'pet',   -- Arabic works too: 'البتر' (prefix), 'الملوك الستة' (infix); diacritics are ignored p_category => null, p_limit => 20,
   p_cursor_created_at => null, p_cursor_id => null
 );
 
@@ -78,7 +80,7 @@ limit 10;
 select <same columns> from public.places where id = :place_id;
 
 -- AR experience of a place (none → the app shows "not available")
-select id, place_id, title, subtitle, model_kind, model_reference, initial_size
+select id, place_id, title, title_ar, subtitle, subtitle_ar, model_kind, model_reference, initial_size
 from public.ar_experiences
 where place_id = :place_id;
 ```

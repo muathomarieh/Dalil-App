@@ -26,8 +26,9 @@ Deployed 2026-11-20/21 through the Supabase MCP (not the CLI):
   own. Before the first `supabase db push` from the CLI, align the history so nothing re-runs:
   `supabase migration repair --status reverted <the 26 remote versions>` then
   `supabase migration repair --status applied <the 26 repo versions>` (see `supabase migration list`).
-- Content loaded (production-safe parts of the seeds only): places `petra`, `siq`, `dead-sea`; AR
-  experience `petra-treasury`; `com.dalil.ar.petra.premium` linked to `petra` (`seeds/02_store.sql` §1).
+- Content loaded (production-safe parts of the seeds only): places `petra`, `siq`, `dead-sea` (later the
+  two castles); AR experience `petra-treasury`. **Pending (2026-12-02):** the app now covers only Petra,
+  Qusayr Amra and Qasr Kharana, in English and Arabic; run §10a to bring the live project in line; `com.dalil.ar.petra.premium` linked to `petra` (`seeds/02_store.sql` §1).
   No demo users, posts, sellers or listings; payment provider stays `disabled`.
 - All 6 Edge Functions deployed (verify_jwt as in §7). Secrets are **not** set yet (§6).
 
@@ -188,12 +189,32 @@ Places and AR experiences are content, not migrations.
 
 - [x] ✅ Load production places (an adapted copy of the places / AR sections of `seeds/01_core.sql`, or an
       admin import through the dashboard). **Do not** run `01_core.sql` as is: it creates demo users.
-      (Live project: the 3 seed places + 1 AR experience. More places, and Arabic names / descriptions so
-      Arabic search such as `بتراء` matches, are still to add.)
+      (Live project: superseded by §10a, which loads the three places with Arabic text.)
 - [x] ✅ Then run **section 1 only** of `seeds/02_store.sql` (one `update`) to link the Petra AR tour to the
       `petra` place. **Do not** run section 2 (demo sellers, provider `mock`).
 - [ ] Upload place images to the `place-images` bucket (as an admin or from the dashboard) if you use
       storage paths instead of asset names.
+
+## 10a. Three places, Arabic text and narration (2026-12-02)
+
+Run in the SQL editor (or with the MCP `apply_migration` / `execute_sql`), in this order. The live
+project runs Postgres 17, which migration 2 needs (`ALTER COLUMN … SET EXPRESSION`).
+
+- [ ] `supabase/migrations/20261202000100_desert_castles_achievement.sql`: replaces achievement
+      `dead-sea` with `desert-castles` (grants of `dead-sea` cascade away and their XP is taken back).
+- [ ] `supabase/migrations/20261202000200_place_arabic_content.sql`: `*_ar` columns; search covers Arabic.
+- [ ] `supabase/migrations/20261202000300_place_audio.sql`: bucket `place-audio` + `narration_url_en` / `_ar`.
+- [ ] `supabase/content/20261202_focus_three_places.sql`: deletes `siq` and `dead-sea`, upserts the three
+      places (English + Arabic) and their AR rows, and aborts unless exactly those three remain.
+      Check: `select slug, name_ar, narration_url_en from public.places;` → 3 rows; `search_places('البتر')` → Petra.
+- [ ] Make the narration MP3s from `content/places/<slug>/narration.<en|ar>.txt` (ElevenLabs connector,
+      or the fallback `tools/narration/generate_narration.py`: dry run first, about $0.50 for all six).
+- [ ] Upload them as an admin (dashboard → Storage → `place-audio`) to exactly
+      `place-audio/<slug>/narration.<en|ar>.mp3` (`audio/mpeg`, under 10 MB).
+- [ ] Re-run `supabase/content/20261202_focus_three_places.sql`; it sets `narration_url_*` only for files
+      that exist, and the app then shows **Listen** on those places.
+- [ ] **2 March:** Petra switches to summer hours. Update `opening_hours` for `petra` to 06:00–18:00 on all
+      seven days (back to 06:30–17:00 on 2 October). The descriptions already mention both seasons.
 
 ## 11. Make yourself admin
 

@@ -6,12 +6,12 @@ so the database is unchanged afterwards and the tests can run again and again.
 
 | File | Checks | Prints on success |
 |---|---|---|
-| `core_rls_test.sql` | 114 (profiles, settings, places, achievements / XP, posts, likes, search, feeds, storage, account deletion, structural checks) | `core_rls_test: OK` |
+| `core_rls_test.sql` | 122 (profiles, settings, places, Arabic search, narration URLs, achievements / XP, posts, likes, search, feeds, storage, account deletion, structural checks) | `core_rls_test: OK` |
 | `bug_reports_test.sql` | 14 (anon blocked, own insert trimmed, spoofed `user_id` / `status` refused, no update / delete, check constraints, 10-per-day limit, other users blind, admin sees all, removed with the account) | `bug_reports_test: OK` |
 | `store_rls_test.sql` | 112 (catalog constraints, anon, cart, sellers, checkout, state machine, payments, webhooks, expiry, entitlements, App Store notifications, account deletion) | `store_rls_test: all assertions passed` (plus one `NOTICE: ok …` per check) |
 
-Last verified on 2026-11-20 against Homebrew Postgres 18.4 with the shim, all migrations and both seeds:
-both files pass.
+Last verified on 2026-12-02 against Homebrew Postgres 18.4 with the shim, all migrations and both seeds:
+all four files pass.
 
 ## How to run
 
@@ -96,7 +96,8 @@ core_rls_test.sql:
 - Sign-up trigger: profile from `full_name`, `userType=admin` ignored, settings row created.
 - anon: reads places, AR, achievements, feed, UserSummary columns; cannot read `bio`, settings, likes,
   earned achievements; cannot post, like, update places, award XP; bad sort /
-  category / cursor → `22023`; search by prefix, category, and no-letter input.
+  category / cursor → `22023`; search by prefix, category, and no-letter input; Arabic search on the
+  seeded `name_ar` / `description_ar` (prefix, infix, both castles, diacritics in content ignored).
 - Owner: XP 200 → level 2 / next 300; profile edits trimmed and validated; cannot change `role`,
   `user_type`, XP, stats or read `role`; cannot self-grant achievements; settings own-only.
 - Posts: normalisation (trim, hashtag dedupe, author default), feed join, search AND semantics, all
@@ -105,9 +106,9 @@ core_rls_test.sql:
   for others; trending order and both keyset second pages.
 - Non-owner: cannot edit / delete others' profile, posts, settings, likes, files.
 - `set_user_type`: once only, role follows, `admin` refused. Admin writes places; lat range; Arabic infix
-  and phrase search.
+  and phrase search; narration URLs must be absolute; admin uploads to `place-audio`.
 - XP: `grant_achievement` idempotent, credited once.
-- Storage: own folder only for upload / list / update; cannot move an object into another user's folder;
+- Storage: own folder only for upload / list / update; travelers cannot upload to `place-images` or `place-audio`; cannot move an object into another user's folder;
   no policy for unknown buckets.
 - Account deletion: the old `delete_my_account` RPC is gone; deleting `auth.users` cascades profile,
   posts, likes and decrements counters.

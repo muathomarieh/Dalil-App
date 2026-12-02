@@ -94,10 +94,12 @@ latitude / longitude are plain `double precision` with range checks.
 | Column | Type | Null | Default | Constraint / note |
 |---|---|---|---|---|
 | `id` | uuid | no | `gen_random_uuid()` | PK |
-| `slug` | text | no | | unique; `~ '^[a-z0-9]+(-[a-z0-9]+)*$'` (e.g. `dead-sea`) |
+| `slug` | text | no | | unique; `~ '^[a-z0-9]+(-[a-z0-9]+)*$'` (e.g. `qasr-kharana`) |
 | `name` | text | no | | 1–200 chars |
+| `name_ar` | text | yes | | Arabic name, 1–200 chars; null = app shows `name` |
 | `subtitle` | text | no | `''` | |
 | `description` | text | no | `''` | |
+| `subtitle_ar`, `description_ar`, `address_ar`, `city_ar` | text | yes | | Arabic versions; null = app shows the English column (`20261202000200`) |
 | `latitude` | double precision | no | | `between -90 and 90` |
 | `longitude` | double precision | no | | `between -180 and 180` |
 | `address` | text | no | `''` | |
@@ -107,12 +109,14 @@ latitude / longitude are plain `double precision` with range checks.
 | `rating` | double precision | no | `0` | `between 0 and 5` |
 | `review_count` | integer | no | `0` | `>= 0` |
 | `key_facts` | text[] | no | `'{}'` | |
+| `key_facts_ar` | text[] | yes | | Arabic key facts; null = `key_facts` (whole list, not item by item) |
 | `opening_hours` | jsonb | no | | must be an object containing all 7 weekday keys |
 | `pricing` | integer | no | `0` | `>= 0` |
 | `accessibility` | boolean | no | `false` | |
+| `narration_url_en`, `narration_url_ar` | text | yes | | full public URL of `place-audio/<slug>/narration.<lang>.mp3`; `~ '^https?://'`; null = no narration (Arabic falls back to English, both null hides Listen) (`20261202000300`) |
 | `popularity` | double precision | no | generated | `rating * review_count` **stored** |
-| `search_vector` | tsvector | no | generated | `simple` config; name (A) > subtitle (B) > description (C) |
-| `search_text` | text | no | generated | `lower(name || ' ' || subtitle || ' ' || description)` |
+| `search_vector` | tsvector | no | generated | `simple` config; name + name_ar (A) > subtitle + subtitle_ar (B) > description + description_ar (C); Arabic diacritics and tatweel stripped |
+| `search_text` | text | no | generated | `lower()` of name, subtitle, description, name_ar, subtitle_ar, description_ar joined by spaces; Arabic diacritics and tatweel stripped |
 | `created_at`, `updated_at` | timestamptz | no | `now()` | |
 
 Indexes:
@@ -142,6 +146,7 @@ At most one AR experience per place (API `ARExperience`).
 | `place_id` | uuid | no | | unique, FK → `places(id)` **on delete cascade** |
 | `title` | text | no | | |
 | `subtitle` | text | no | `''` | |
+| `title_ar`, `subtitle_ar` | text | yes | | Arabic versions; null = English (`20261202000200`) |
 | `model_kind` | text | no | | `in ('bundled','remote','placeholder')` |
 | `model_reference` | text | yes | | bundle file name or URL |
 | `initial_size` | double precision | no | | `> 0` (metres, longest side) |
@@ -628,7 +633,7 @@ own, or all for admins. No update or delete from the app.
 
 ## Storage buckets
 
-Rows in Supabase's `storage.buckets` (migrations `20261120000600`, `20261120002020` and `20261201000200`; the first three are
+Rows in Supabase's `storage.buckets` (migrations `20261120000600`, `20261120002020`, `20261201000200` and `20261202000300`; the first three are
 also declared in `config.toml`):
 
 | Bucket | Public read | Max size | MIME types | Who writes |
@@ -638,5 +643,6 @@ also declared in `config.toml`):
 | `place-images` | yes | 10 MB | jpeg, png, heic | admins |
 | `product-images` | yes | 10 MB | jpeg, png, heic | Business sellers / admins, under `<uid>/` |
 | `ar-models` | yes | 25 MB | usdz (`model/vnd.usdz+zip`, octet-stream) | admins |
+| `place-audio` | yes | 10 MB | `audio/mpeg` | admins; objects `<place slug>/narration.<en\|ar>.mp3` |
 
-Tables store the object **path** (`<uid>/<file>`), never a URL; the exception is `ar_experiences.model_reference`, which holds the full public URL of an `ar-models` file because the app's loader takes a URL. Policies: [AUTH_AND_RLS.md](AUTH_AND_RLS.md#storage).
+Tables store the object **path** (`<uid>/<file>`), never a URL; the exceptions are `ar_experiences.model_reference` (full public URL of an `ar-models` file, because the app's loader takes a URL) and `places.narration_url_en` / `narration_url_ar` (full public URL of a `place-audio` file, because AVPlayer streams from a URL). Policies: [AUTH_AND_RLS.md](AUTH_AND_RLS.md#storage).

@@ -17,8 +17,12 @@ The Store (§7) lives in migrations `20261120001000+`.
 | `migrations/20261120000700_rpc.sql` | Public RPCs: `search_places`, `list_posts`, `like_post`, `unlike_post`, `set_user_type`, `delete_my_account`. |
 | `migrations/20261120002000_reference_data.sql` | Reference data that production needs: the 12 achievements (and the Store's 6-product catalog). |
 | `migrations/20261120002010_delete_account_via_function.sql` | Revokes `delete_my_account()` from `anon` / `authenticated`. |
-| `seeds/01_core.sql` | Places and the AR experience (content), 2 demo users, the traveler's 2 achievements and 1 post. |
-| `tests/core_rls_test.sql` | About 110 plain-SQL assertions, run in one transaction and rolled back. |
+| `migrations/20261202000100_desert_castles_achievement.sql` | Replaces achievement `dead-sea` with `desert-castles` (the app covers Petra and the two castles only). |
+| `migrations/20261202000200_place_arabic_content.sql` | Nullable Arabic columns (`places.*_ar`, `ar_experiences.title_ar` / `subtitle_ar`); search columns include the Arabic text, diacritics stripped. Needs Postgres 17+. |
+| `migrations/20261202000300_place_audio.sql` | Bucket `place-audio` (admin-write MP3s) and `places.narration_url_en` / `narration_url_ar`. |
+| `content/20261202_focus_three_places.sql` | One-off live content load: deletes `siq` / `dead-sea`, upserts the three places in English + Arabic, sets narration URLs for uploaded MP3s. |
+| `seeds/01_core.sql` | The 3 places with Arabic text and their AR experiences (content), 2 demo users, the traveler's 2 achievements and 1 post. |
+| `tests/core_rls_test.sql` | 122 plain-SQL assertions, run in one transaction and rolled back. |
 
 ## Tables (public, RLS enabled on all)
 
@@ -26,7 +30,7 @@ The Store (§7) lives in migrations `20261120001000+`.
 |---|---|
 | `profiles` | One row per `auth.users` row (`on delete cascade`). Holds API `User` / `UserSummary` / `UserStats`, `user_type` (`Traveler` \| `Business`) and `role` (`traveler` \| `business` \| `admin`). `level` and `next_level_xp` are generated from `current_xp`. |
 | `user_settings` | API `UserSettings`, visible to the owner only. Created by the sign-up trigger. |
-| `places` | Points of interest. Generated columns: `popularity` (rating × reviewCount), `search_vector` (tsvector, `simple` config) and `search_text` (for trigram search). Lat/lng are double precision with range checks and a btree index; no PostGIS. |
+| `places` | Points of interest, with optional Arabic `*_ar` columns and `narration_url_en` / `_ar`. Generated columns: `popularity` (rating × reviewCount), `search_vector` (tsvector, `simple` config) and `search_text` (for trigram search), both covering English and Arabic text. Lat/lng are double precision with range checks and a btree index; no PostGIS. |
 | `ar_experiences` | At most one per place (`unique place_id`). `model_kind` + `model_reference` map to `ARModelSource`. |
 | `achievements` | Achievement catalog, publicly readable. |
 | `user_achievements` | Achievements a user has earned (PK `user_id, achievement_id`), plus `xp_awarded` as a snapshot. Only the owner can read their rows. Only the server or an admin writes them. |
@@ -96,11 +100,13 @@ Every function sets `search_path = ''` and uses fully-qualified names.
   - `business@dalil.dev` = `a0000000-0000-4000-8000-000000000002` (Business). The Store seed attaches seller profile `db43f9ba-d2de-414a-9006-611fe001458a` to this user.
 - Places:
   - petra `7782cc42-6029-4891-99a4-ae9b14eebc34`
-  - siq `76211455-2af2-49f2-9746-a182d3b15831`
-  - dead-sea `0e721471-a968-46b2-a4fc-07147a85dc40`
-- AR experience petra-treasury: `68b12c1a-98d0-43bc-b3de-f81bf53c0cca`
+  - qusayr-amra `ef8ae5dd-5374-43b6-b242-c1975885bc26`
+  - qasr-kharana `0d2e1e37-39cb-4b01-b327-4eff3351f2a1`
+  - (removed 2026-12-02: siq `76211455-2af2-49f2-9746-a182d3b15831`, dead-sea `0e721471-a968-46b2-a4fc-07147a85dc40`)
+- AR experiences: petra-treasury `68b12c1a-98d0-43bc-b3de-f81bf53c0cca`, qusayr-amra
+  `be83aac6-69fb-40ee-bd5c-83ab0d3cfad2`, qasr-kharana `a319426c-eff5-46e7-86a2-fc5f0712ab7c`
 - Seed post: `b0000000-0000-4000-8000-000000000001`
-- Achievements are keyed by slug (`petra`, `dead-sea`, `jerash`, …), with random ids, as on the server.
+- Achievements are keyed by slug (`petra`, `desert-castles`, `jerash`, …), with random ids, as on the server. The traveler holds `petra` and `desert-castles`.
 - Password `DalilDemo123!` is set with bcrypt only when `auth.users.encrypted_password` exists, so on real Supabase but not on the local shim. On real Supabase the seed also adds an `auth.identities` email row.
 
 ## Not reproducible in pure SQL (needs an Edge Function or a client change)
@@ -124,7 +130,8 @@ Every function sets `search_path = ''` and uses fully-qualified names.
 - Hosted projects do not read `config.toml`. Enable email confirmations and set the JWT expiry and refresh-token rotation in the dashboard.
 - Make a user admin by hand: `update public.profiles set role = 'admin' where id = '<uuid>';`
 - Never run `seeds/01_core.sql` in production as is: it creates demo users. Achievements come from migration `20261120002000`. Places and AR experiences are content: production needs its own content load (for example the places / AR sections of the seed, or an admin import), followed by section 1 of `seeds/02_store.sql` to link the Petra AR tour.
-- Image names: the seed uses `siq`, matching the current iOS `SampleData` and the `siq.imageset`. The server seed used `Siq`, and both imagesets exist. If `Siq.imageset` is removed later, nothing breaks.
+- Image names: the Siq place is gone, but the `siq` / `Siq` imagesets stay because the sign-in header and the Store still use them.
+- Content facts (hours, fees, dates) and their sources: `content/SOURCES.md`. Petra's `opening_hours` holds the winter schedule; switch it on 2 March (see `docs/database/MANUAL_STEPS.md` §10a).
 
 ## Gaps closed (2026-11-20)
 

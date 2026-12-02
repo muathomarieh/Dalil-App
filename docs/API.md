@@ -80,8 +80,17 @@ DaySchedule  = { isOpen: Bool, openTime: String?, closeTime: String? }       // 
 OpeningHours = { monday…sunday: DaySchedule }
 Place = { id, name, subtitle, description, location: GeoLocation, category: PlaceCategory,
           images: [String], rating: Double, reviewCount: Int, keyFacts: [String],
-          openingHours: OpeningHours, pricing: Int, accessibility: Bool, createdAt, updatedAt }
+          openingHours: OpeningHours, pricing: Int, accessibility: Bool,
+          narrationURL: String?, createdAt, updatedAt }
 ```
+
+**Content language.** Place and AR texts exist in English and, optionally, Arabic. The client asks for
+both and shows the Arabic value when the app's language is Arabic, falling back to English when the
+Arabic value is missing or blank: `name`, `subtitle`, `description`, `location.address`,
+`location.city`, `keyFacts` (the list as a whole) and `ARExperience.title` / `subtitle`. On Supabase
+these are the `*_ar` columns. `narrationURL` is the absolute URL of a spoken MP3 of the place
+(`place-audio/<slug>/narration.<en|ar>.mp3`), picked the same way (Arabic, else English); null means no
+narration and the details screen hides **Listen**.
 
 | Method | Path | Query | Response |
 |---|---|---|---|
@@ -95,8 +104,8 @@ ARExperience  = { id, placeId, title, subtitle, modelSource: ARModelSource, init
 ARModelSource = { type: "bundled", fileName: String } | { type: "remote", url: String } | { type: "placeholder" }   // flat; unused keys omitted
 ```
 
-Places are admin-managed (seed / migrations) in v1. `q` is a prefix full-text match (`pet` → Petra) over name > subtitle > description; non-alphanumerics are ignored.
-**Images** (`Place.images`, seeded `Product.imageURLs`, seller `logoURL`/`coverURL`) are either absolute URLs or **iOS asset-catalog names** (`petra5`, `DeadSea`, …): a value that is not an absolute URL is a bundled asset. User-provided images are always upload URLs (§6).
+Places are admin-managed (seed / migrations) in v1. `q` is a prefix full-text match (`pet` → Petra) over name > subtitle > description in both languages, plus a whole-phrase infix match (needed for Arabic, e.g. `بتراء`); Arabic diacritics are ignored, as are non-alphanumerics.
+**Images** (`Place.images`, seeded `Product.imageURLs`, seller `logoURL`/`coverURL`) are either absolute URLs or **iOS asset-catalog names** (`petra5`, `gate_for_petra`, …): a value that is not an absolute URL is a bundled asset. User-provided images are always upload URLs (§6).
 
 ---
 

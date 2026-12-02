@@ -29,7 +29,7 @@ flowchart LR
     subgraph Supabase
         Auth["Auth (GoTrue)<br/>email, Apple, Google"]
         REST["PostgREST<br/>/rest/v1 tables + rpc"]
-        Storage["Storage<br/>avatars, post-images, place-images, product-images, ar-models"]
+        Storage["Storage<br/>avatars, post-images, place-images, product-images, ar-models, place-audio"]
         EF["Edge Functions<br/>checkout, payment-webhook, settle-refunds,<br/>apple-entitlements, app-store-notifications,<br/>delete-account"]
         DB[("Postgres<br/>public + private schemas")]
     end
