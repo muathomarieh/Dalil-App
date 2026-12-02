@@ -13,6 +13,7 @@ export type ApiErrorCode =
   | "conflict"
   | "validation_failed"
   | "payment_failed"
+  | "rate_limited"
   | "unavailable"
   | "internal";
 
@@ -24,6 +25,7 @@ const statusByCode: Record<ApiErrorCode, number> = {
   not_found: 404,
   conflict: 409,
   validation_failed: 422,
+  rate_limited: 429,
   internal: 500,
   unavailable: 503,
 };
@@ -45,6 +47,7 @@ export class ApiError extends Error {
   static conflict(reason: string) { return new ApiError("conflict", reason); }
   static validation(reason: string) { return new ApiError("validation_failed", reason); }
   static paymentFailed(reason: string) { return new ApiError("payment_failed", reason); }
+  static rateLimited(reason: string) { return new ApiError("rate_limited", reason); }
   static unavailable(reason: string) { return new ApiError("unavailable", reason); }
 }
 

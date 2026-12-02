@@ -142,6 +142,10 @@ verify_jwt = true
 [functions.delete-account]
 verify_jwt = true
 
+# AI chat (RAG over knowledge_chunks + OpenAI), streamed as Server-Sent Events.
+[functions.ai-chat]
+verify_jwt = true
+
 # Payment provider webhooks: no JWT; signature over the raw body.
 [functions.payment-webhook]
 verify_jwt = false
