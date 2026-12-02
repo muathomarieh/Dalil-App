@@ -77,6 +77,13 @@ protocol BugReportRepositoryProtocol: Sendable {
   func submit(_ draft: BugReportDraft) async throws
 }
 
+// MARK: - AI Chat Repository Protocol (docs/AI_PLAN.md)
+protocol AIChatRepositoryProtocol: Sendable {
+  /// Streams the guide's reply. Cancelling the consuming task stops the request.
+  /// Fails with `DataError` (`.validation` carries the server's message, e.g. the daily limit).
+  func streamReply(to request: AIChatRequest) -> AsyncThrowingStream<AIChatEvent, Error>
+}
+
 // MARK: - Upload Repository Protocol (§6)
 protocol UploadRepositoryProtocol: Sendable {
   /// Uploads the bytes (two-step `/uploads` flow) and returns the public URL to reference later.

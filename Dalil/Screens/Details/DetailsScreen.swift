@@ -62,6 +62,7 @@ struct DetailsScreen: View {
     .background(Color.appBackground.ignoresSafeArea())
     .navigationBarTitleDisplayMode(.inline)
     .toolbarBackground(.hidden, for: .navigationBar)
+    .askGuideToolbar(place: viewModel.place)
     .task {
       await viewModel.load()
     }

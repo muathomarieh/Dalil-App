@@ -10,6 +10,8 @@ import SwiftUI
 struct AIChatScreenHeader: View {
 
   // MARK: - Properties
+  /// The place the chat is about, if it was opened from one.
+  var placeName: String? = nil
   var onBack: () -> Void = {}
   var onNewChat: () -> Void = {}
 
@@ -34,9 +36,16 @@ struct AIChatScreenHeader: View {
         Text("Dalil Assistant")
           .font(.headline)
           .accessibilityAddTraits(.isHeader)
-        Text("Ask about places, food and history")
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
+        Group {
+          if let placeName {
+            Text("Ask me about \(placeName)")
+          } else {
+            Text("Ask about Petra and the desert castles")
+          }
+        }
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
       }
 
       Spacer(minLength: 0)
@@ -58,4 +67,8 @@ struct AIChatScreenHeader: View {
 // MARK: - Previews
 #Preview {
   AIChatScreenHeader()
+}
+
+#Preview("From a place") {
+  AIChatScreenHeader(placeName: "Petra")
 }

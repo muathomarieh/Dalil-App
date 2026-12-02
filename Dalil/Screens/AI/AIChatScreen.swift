@@ -7,7 +7,8 @@
 
 import SwiftUI
 
-/// Not linked from the app yet: it waits for an AI service (Phase 3).
+/// The AI guide: answers about Dalil's places (RAG over the place guides, `ai-chat` Edge Function)
+/// while the oryx reacts. Opened from a place's details (focused on that place) or the demo launcher.
 struct AIChatScreen: View {
 
   // MARK: - Private Properties
@@ -24,7 +25,7 @@ struct AIChatScreen: View {
     @Bindable var viewModel = viewModel
 
     VStack(spacing: 0) {
-      AIChatScreenHeader(onBack: { dismiss() }, onNewChat: viewModel.startNewChat)
+      AIChatScreenHeader(placeName: viewModel.placeName, onBack: { dismiss() }, onNewChat: viewModel.startNewChat)
 
       OryxMascotView(
         emotion: viewModel.mascotEmotion,
@@ -37,14 +38,19 @@ struct AIChatScreen: View {
       .animation(.smooth, value: viewModel.messages.isEmpty)
 
       if viewModel.messages.isEmpty {
-        EmptyStateView()
+        EmptyStateView(placeName: viewModel.placeName)
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
           .padding(.top, Spacing.md)
       } else {
         ScrollView {
           LazyVStack(spacing: Spacing.md) {
             ForEach(viewModel.messages) { message in
-              ChatBubble(message: message.text, isFromCurrentUser: message.isFromCurrentUser)
+              ChatBubble(
+                message: message.text,
+                isFromCurrentUser: message.isFromCurrentUser,
+                isTyping: message.isStreaming && message.text.isEmpty,
+                isError: message.isError
+              )
             }
           }
           .padding(.vertical, Spacing.md)
@@ -59,6 +65,8 @@ struct AIChatScreen: View {
     .background(Color.appBackground.ignoresSafeArea())
     .toolbar(.hidden, for: .navigationBar)
     .task { viewModel.greet() }
+    // Leaving the chat cancels a reply in progress.
+    .onDisappear { viewModel.stop() }
   }
 }
 

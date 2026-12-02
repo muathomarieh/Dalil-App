@@ -77,6 +77,8 @@ struct RootScreen: View {
             ProfileScreen(viewModel: container.makeProfileViewModel())
           case .addPost:
             AddPostScreen(viewModel: container.makeAddPostViewModel())
+          case .aiChat(let placeId, let placeName):
+            AIChatScreen(viewModel: container.makeAIChatViewModel(placeId: placeId, placeName: placeName))
           case .product(let id):
             ProductDetailScreen(viewModel: container.makeProductDetailViewModel(productId: id))
           case .sellerStorefront(let sellerId):

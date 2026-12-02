@@ -21,6 +21,7 @@ final class AppContainer {
   let postService: PostServiceProtocol
   let achievementService: AchievementServiceProtocol
   let bugReportService: BugReportServiceProtocol
+  let aiChatService: AIChatServiceProtocol
   let arExperienceService: ARExperienceServiceProtocol
   let arModelLoader: ARModelLoaderProtocol
   let arCapabilities: ARCapabilityProviding
@@ -38,6 +39,7 @@ final class AppContainer {
        postService: PostServiceProtocol,
        achievementService: AchievementServiceProtocol,
        bugReportService: BugReportServiceProtocol,
+       aiChatService: AIChatServiceProtocol,
        arExperienceService: ARExperienceServiceProtocol,
        arModelLoader: ARModelLoaderProtocol,
        arCapabilities: ARCapabilityProviding,
@@ -50,6 +52,7 @@ final class AppContainer {
     self.postService = postService
     self.achievementService = achievementService
     self.bugReportService = bugReportService
+    self.aiChatService = aiChatService
     self.arExperienceService = arExperienceService
     self.arModelLoader = arModelLoader
     self.arCapabilities = arCapabilities
@@ -91,6 +94,7 @@ final class AppContainer {
       postService: PostService(repository: SupabasePostRepository(client: client, media: media), uploads: uploadRepository),
       achievementService: AchievementService(repository: SupabaseAchievementRepository(client: client)),
       bugReportService: BugReportService(repository: SupabaseBugReportRepository(client: client)),
+      aiChatService: AIChatService(repository: SupabaseAIChatRepository(client: client, projectURL: projectURL)),
       arExperienceService: ARExperienceService(repository: SupabaseARExperienceRepository(client: client)),
       arModelLoader: ARModelLoader(),
       arCapabilities: ARKitCapabilityProvider(),
@@ -134,6 +138,7 @@ final class AppContainer {
       postService: PostService(repository: InMemoryPostRepository(store: store), uploads: uploadRepository),
       achievementService: AchievementService(repository: InMemoryAchievementRepository(store: store)),
       bugReportService: BugReportService(repository: InMemoryBugReportRepository(store: store)),
+      aiChatService: AIChatService(repository: InMemoryAIChatRepository(store: store)),
       arExperienceService: ARExperienceService(repository: InMemoryARExperienceRepository(store: store)),
       arModelLoader: ARModelLoader(),
       arCapabilities: ARKitCapabilityProvider(),
@@ -195,8 +200,9 @@ final class AppContainer {
     ProfileViewModel(achievementService: achievementService)
   }
 
-  func makeAIChatViewModel() -> AIChatViewModel {
-    AIChatViewModel()
+  /// `placeId` / `placeName`: the place the chat was opened from, so answers focus on it.
+  func makeAIChatViewModel(placeId: String? = nil, placeName: String? = nil) -> AIChatViewModel {
+    AIChatViewModel(chatService: aiChatService, placeId: placeId, placeName: placeName)
   }
 
   func makeARExperienceViewModel(placeId: String) -> ARExperienceViewModel {
