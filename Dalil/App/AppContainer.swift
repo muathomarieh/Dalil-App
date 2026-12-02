@@ -24,6 +24,8 @@ final class AppContainer {
   let arExperienceService: ARExperienceServiceProtocol
   let arModelLoader: ARModelLoaderProtocol
   let arCapabilities: ARCapabilityProviding
+  /// On-device Core ML; the same in every configuration (no backend involved).
+  let landmarkRecognition: LandmarkRecognitionServiceProtocol
   let commerce: CommerceServices
   /// Wraps the Google SDK; the app forwards OAuth redirects to it from `.onOpenURL`.
   let googleSignIn: GoogleSignInProviding
@@ -43,7 +45,8 @@ final class AppContainer {
        arCapabilities: ARCapabilityProviding,
        commerce: CommerceServices,
        googleSignIn: GoogleSignInProviding,
-       isUsingAPI: Bool) {
+       isUsingAPI: Bool,
+       landmarkRecognition: LandmarkRecognitionServiceProtocol = CoreMLLandmarkRecognitionService()) {
     self.authService = authService
     self.userService = userService
     self.placeService = placeService
@@ -53,6 +56,7 @@ final class AppContainer {
     self.arExperienceService = arExperienceService
     self.arModelLoader = arModelLoader
     self.arCapabilities = arCapabilities
+    self.landmarkRecognition = landmarkRecognition
     self.commerce = commerce
     self.googleSignIn = googleSignIn
     self.isUsingAPI = isUsingAPI
@@ -197,6 +201,10 @@ final class AppContainer {
 
   func makeAIChatViewModel() -> AIChatViewModel {
     AIChatViewModel()
+  }
+
+  func makePhotoChallengeViewModel(place: Place) -> PhotoChallengeViewModel {
+    PhotoChallengeViewModel(place: place, recognitionService: landmarkRecognition)
   }
 
   func makeARExperienceViewModel(placeId: String) -> ARExperienceViewModel {

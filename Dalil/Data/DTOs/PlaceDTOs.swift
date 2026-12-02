@@ -9,7 +9,7 @@ import Foundation
 
 /// Row of `public.places` (also the result rows of `rpc/search_places`).
 nonisolated struct PlaceRowDTO: Codable, Sendable {
-  static let columns = "id,name,subtitle,description,latitude,longitude,address,city,category,images,rating,review_count,key_facts,opening_hours,pricing,accessibility,created_at,updated_at"
+  static let columns = "id,name,subtitle,description,latitude,longitude,address,city,category,images,rating,review_count,key_facts,opening_hours,pricing,accessibility,created_at,updated_at,slug"
 
   let id: String
   let name: String
@@ -30,9 +30,11 @@ nonisolated struct PlaceRowDTO: Codable, Sendable {
   let accessibility: Bool
   let createdAt: String
   let updatedAt: String
+  let slug: String?
 
   enum CodingKeys: String, CodingKey {
     case id, name, subtitle, description, latitude, longitude, address, city, category, images, rating, pricing, accessibility
+    case slug
     case reviewCount = "review_count"
     case keyFacts = "key_facts"
     case openingHours = "opening_hours"

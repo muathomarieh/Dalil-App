@@ -25,7 +25,8 @@ nonisolated extension PlaceRowDTO {
       pricing: pricing,
       accessibility: accessibility,
       createdAt: try PostgresTimestamp.require(createdAt),
-      updatedAt: try PostgresTimestamp.require(updatedAt)
+      updatedAt: try PostgresTimestamp.require(updatedAt),
+      slug: slug
     )
   }
 

@@ -17,8 +17,10 @@ struct DetailsScreen: View {
 
   // MARK: - Private Properties
   @Environment(AppViewModel.self) private var appViewModel
+  @Environment(AppContainer.self) private var container
   @State private var viewModel: DetailsViewModel
   @State private var selectedTab: Section = .about
+  @State private var isPhotoChallengePresented = false
   @Namespace private var animation
 
   // MARK: - Init
@@ -65,11 +67,16 @@ struct DetailsScreen: View {
     .task {
       await viewModel.load()
     }
+    .sheet(isPresented: $isPhotoChallengePresented) {
+      if let place = viewModel.place {
+        PhotoChallengeScreen(viewModel: container.makePhotoChallengeViewModel(place: place))
+      }
+    }
   }
 
   // MARK: - Actions
   private func startChallenge() {
-    appViewModel.router.push(.addPost)
+    isPhotoChallengePresented = true
   }
 }
 
