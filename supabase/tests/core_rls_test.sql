@@ -72,15 +72,19 @@ select pg_temp.check(
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
 
-select pg_temp.check((select count(*) = 5 from public.places), 'anon reads places');
+select pg_temp.check((select count(*) = 3 from public.places), 'anon reads places');
 select pg_temp.check((select count(*) = 3 from public.ar_experiences), 'anon reads AR experiences');
 select pg_temp.check((select count(*) = 12 from public.achievements), 'anon reads achievements');
 select pg_temp.check((select count(*) >= 1 from public.posts_feed), 'anon reads posts_feed');
 select pg_temp.check((select bool_and(not liked_by_me) from public.posts_feed), 'anon likedByMe is false');
 select pg_temp.check((select count(*) >= 1 from public.list_posts()), 'anon list_posts');
-select pg_temp.check((select count(*) = 2 from public.search_places('pet')), 'search_places prefix pet -> Petra + Siq (subtitle)');
+select pg_temp.check((select count(*) = 1 from public.search_places('pet')), 'search_places prefix pet -> Petra');
+select pg_temp.check((select count(*) = 1 from public.search_places('البتر')), 'search_places Arabic prefix -> Petra (name_ar)');
+select pg_temp.check((select count(*) = 1 from public.search_places('الملوك الستة')), 'search_places Arabic infix -> Qusayr Amra (description_ar)');
+select pg_temp.check((select count(*) = 2 from public.search_places('أموي')), 'search_places Arabic prefix -> both Umayyad castles');
+select pg_temp.check((select count(*) = 1 from public.search_places('وادي الخرانة')), 'search_places Arabic infix ignores diacritics in content');
 select pg_temp.check((select count(*) = 1 from public.search_places('rose', 'historical')), 'search_places q + category');
-select pg_temp.check((select count(*) = 5 from public.search_places('!!!')), 'search with no letters is ignored');
+select pg_temp.check((select count(*) = 3 from public.search_places('!!!')), 'search with no letters is ignored');
 select pg_temp.check((select id = '7782cc42-6029-4891-99a4-ae9b14eebc34' from public.places order by popularity desc, id desc limit 1),
   'trending places by rating * review_count');
 select pg_temp.check((select display_name = 'Demo Traveler' from public.profiles
@@ -146,13 +150,13 @@ select pg_temp.check((select count(*) = 1 from public.user_settings), 'owner see
 -- Posts
 insert into public.posts (title, text, hashtags, category, place_id)
 values ('  Hello  ', '  Wadi Rum nights  ', array['#WadiRum', ' wadirum ', '##Stars', '', 'stars'], 'adventure',
-        '0e721471-a968-46b2-a4fc-07147a85dc40');
+        '0d2e1e37-39cb-4b01-b327-4eff3351f2a1');
 select pg_temp.check(
   (select title = 'Hello' and text = 'Wadi Rum nights' and hashtags = array['WadiRum', 'Stars']
           and author_id = 'a0000000-0000-4000-8000-000000000001' and likes_count = 0
    from public.posts where text = 'Wadi Rum nights'),
   'post normalised: trimmed, hashtags deduped without #, author defaulted');
-select pg_temp.check((select place_name = 'Dead Sea' and author_display_name = 'New Name'
+select pg_temp.check((select place_name = 'Qasr Kharana' and author_display_name = 'New Name'
                       from public.posts_feed where text = 'Wadi Rum nights'), 'posts_feed joins author + place');
 select pg_temp.check((select count(*) = 1 from public.list_posts(p_q => '#wadi')), 'post search by hashtag prefix');
 select pg_temp.check((select count(*) = 1 from public.list_posts(p_q => 'rum nig')), 'post search every term must match');
@@ -221,6 +225,8 @@ select pg_temp.expect_error($$insert into storage.objects (bucket_id, name)
                               values ('avatars', 'a0000000-0000-4000-8000-000000000002/evil.jpg')$$, '42501', 'cannot upload into another user folder');
 select pg_temp.expect_error($$insert into storage.objects (bucket_id, name)
                               values ('place-images', 'a0000000-0000-4000-8000-000000000001/x.jpg')$$, '42501', 'traveler cannot upload place images');
+select pg_temp.expect_error($$insert into storage.objects (bucket_id, name)
+                              values ('place-audio', 'a0000000-0000-4000-8000-000000000001/x.mp3')$$, '42501', 'traveler cannot upload place audio');
 select pg_temp.check((select count(*) = 1 from storage.objects where bucket_id = 'avatars'), 'owner lists own avatar');
 select pg_temp.expect_rows($$update storage.objects set metadata = '{}' where bucket_id = 'avatars'$$, 1, 'owner updates own object');
 select pg_temp.expect_error($$update storage.objects set name = 'a0000000-0000-4000-8000-000000000002/moved.jpg' where bucket_id = 'avatars'$$,
@@ -294,8 +300,14 @@ select pg_temp.expect_error($$insert into public.places (slug, name, latitude, l
 insert into public.places (slug, name, subtitle, latitude, longitude, city, category, opening_hours)
 select 'petra-ar', 'البتراء', 'المدينة الوردية', 30.3285, 35.4444, 'البتراء', 'historical', opening_hours
 from public.places where slug = 'petra';
-select pg_temp.check((select count(*) = 1 from public.search_places('بتراء')), 'arabic infix match (attached ال)');
-select pg_temp.check((select count(*) = 1 from public.search_places('المدينة الوردية')), 'arabic phrase match');
+select pg_temp.check((select count(*) = 2 from public.search_places('بتراء')), 'arabic infix match (attached ال): name + seeded name_ar');
+select pg_temp.check((select count(*) = 2 from public.search_places('المدينة الوردية')), 'arabic phrase match: subtitle + seeded subtitle_ar');
+select pg_temp.expect_rows($$update public.places set narration_url_ar = 'https://example.com/a.mp3' where slug = 'petra'$$,
+  1, 'admin sets a narration URL');
+select pg_temp.expect_error($$update public.places set narration_url_en = 'petra/narration.en.mp3' where slug = 'petra'$$,
+  '23514', 'narration URL must be absolute');
+select pg_temp.expect_rows($$insert into storage.objects (bucket_id, name) values ('place-audio', 'petra/narration.en.mp3')$$,
+  1, 'admin uploads place audio');
 reset role;
 
 -- XP via grant (server-side path) and revoke
