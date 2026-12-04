@@ -9,7 +9,7 @@
 	<key>GOOGLE_CLIENT_ID</key>
 	<string>$(GOOGLE_CLIENT_ID)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Dalil uses the camera to show historical monuments in augmented reality.</string>
+	<string>Dalil uses the camera to show historical monuments in augmented reality and to take Photo Challenge pictures.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

@@ -27,6 +27,8 @@ nonisolated struct Place: Identifiable, Hashable, Sendable {
   var updatedAt: Date
   /// Spoken description to stream, in the content language (English fallback); `nil` = none.
   var narrationURL: URL? = nil
+  /// Stable URL-style key (`"petra"`); `nil` for in-memory sample places, whose `id` is already the slug.
+  var slug: String? = nil
 }
 
 nonisolated struct GeoLocation: Hashable, Sendable {

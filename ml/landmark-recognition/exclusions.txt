@@ -1,0 +1,67 @@
+# Files removed after a visual check of the contact sheets (scripts/contact_sheets.py).
+# Format: <File: title><TAB><reason>
+File:烏瑪拉瑟士0305 (2).jpg	qasr_kharana: empty desert
+File:烏瑪拉瑟士0313 (2).jpg	qasr_kharana: tent
+File:烏瑪拉瑟士0344 (2).jpg	qasr_kharana: mostly black
+File:烏瑪拉瑟士0372 (2).jpg	qasr_kharana: floor plan sign
+File:烏瑪拉瑟士0373 (2).jpg	qasr_kharana: text sign
+File:烏瑪拉瑟士 0378 (2).jpg	qasr_kharana: sign
+File:烏瑪拉瑟士 0380 (2).jpg	qasr_kharana: info board
+File:烏瑪拉瑟士0381 (2).jpg	qasr_kharana: map board
+File:烏瑪拉瑟士 0386 (2).jpg	qasr_kharana: shelter
+File:20100922 qasr kharana39.JPG	qasr_kharana: souvenir tent
+File:20100922 qasr kharana42.JPG	qasr_kharana: souvenir tent
+File:20100922 qasr kharana43.JPG	qasr_kharana: souvenir tent
+File:20100922 qasr kharana45.JPG	qasr_kharana: inside tent
+File:Blooming at Qasar Kharana.JPG	qasr_kharana: museum object
+File:Qasr Kharana-24-Wasserlieferung-2010-gje.jpg	qasr_kharana: tanker truck
+File:Qasr Kharana-26-Wasserlieferung-2010-gje.jpg	qasr_kharana: tanker truck
+File:Qasr Kharana-28-Wasserlieferung-2010-gje.jpg	qasr_kharana: tent and truck
+File:Qasr Kharana-30-Wasserlieferung-2010-gje.jpg	qasr_kharana: truck
+File:Qasr Kharana 61.jpg	qasr_kharana: mostly black
+File:Qasr Kharana 86.jpg	qasr_kharana: text sign
+File:Qasr el-Kharaneh decorated fence 0410.jpg	qasr_kharana: fence with plants
+File:Qasr el-Kharaneh decorated fence 0411.jpg	qasr_kharana: fence with plants
+File:Qasr el-Kharaneh decorated fence 0412.jpg	qasr_kharana: plant close-up
+File:烏瑪拉瑟士 0387 (16).jpg	qusayr_amra: visitor centre
+File:烏瑪拉瑟士 0387 (17).jpg	qusayr_amra: visitor centre panel
+File:烏瑪拉瑟士 0387 (18).jpg	qusayr_amra: visitor centre panel
+File:烏瑪拉瑟士 0387 (19).jpg	qusayr_amra: visitor centre panel
+File:烏瑪拉瑟士 0387 (20).jpg	qusayr_amra: visitor centre panel
+File:烏瑪拉瑟士 0387 (21).jpg	qusayr_amra: visitor centre panel
+File:烏瑪拉瑟士 0387 (22).jpg	qusayr_amra: visitor centre panel
+File:烏瑪拉瑟士 0387 (24).jpg	qusayr_amra: visitor centre panel
+File:烏瑪拉瑟士 0387 (25).jpg	qusayr_amra: visitor centre panel
+File:烏瑪拉瑟士 0387 (26).jpg	qusayr_amra: visitor centre panel
+File:烏瑪拉瑟士 0387 (27).jpg	qusayr_amra: visitor centre panel
+File:烏瑪拉瑟士 0387 (28).jpg	qusayr_amra: visitor centre panel
+File:烏瑪拉瑟士 0387 (29).jpg	qusayr_amra: visitor centre panel
+File:烏瑪拉瑟士 0387 (2).jpg	qusayr_amra: shelter
+File:烏瑪拉瑟士 0387 (30).jpg	qusayr_amra: visitor centre panel
+File:烏瑪拉瑟士 0387 (31).jpg	qusayr_amra: visitor centre panel
+File:烏瑪拉瑟士 0387 (32).jpg	qusayr_amra: visitor centre panel
+File:烏瑪拉瑟士 0387 (33).jpg	qusayr_amra: visitor centre panel
+File:烏瑪拉瑟士 0387 (34).jpg	qusayr_amra: road and trees
+File:烏瑪拉瑟士 0387 (3).jpg	qusayr_amra: plaque
+File:烏瑪拉瑟士 0387 (4).jpg	qusayr_amra: sign
+File:烏瑪拉瑟士 0387 (5).jpg	qusayr_amra: visitor centre
+File:烏瑪拉瑟士 0387 (6).jpg	qusayr_amra: visitor centre interior
+File:烏瑪拉瑟士 0387 (7).jpg	qusayr_amra: text panel
+File:20100922 qasr amra32.JPG	qusayr_amra: parking
+File:20100922 qasr amra34.JPG	qusayr_amra: parking
+File:20100922 qasr amra36a.jpg	qusayr_amra: fence and sign
+File:20100922 qasr amra38a.jpg	qusayr_amra: empty road
+File:20100922 qasr amra39a.jpg	qusayr_amra: empty desert
+File:20100922 qasr amra40a.jpg	qusayr_amra: visitor centre
+File:20100922 qasr amra41a.jpg	qusayr_amra: visitor centre
+File:21 Guardià a l'entrada (Qussair Amra).jpg	qusayr_amra: portrait
+File:Qasr Amra-56-Beduinenzelt-2010-gje.jpg	qusayr_amra: souvenir tent
+File:Qusayr Amra - (Giordania, castello nel deserto) Il deserto -.JPG	qusayr_amra: empty desert
+File:Quseir Amra 01.jpg	qusayr_amra: path, site barely visible
+File:Quseir Amra 34.jpg	qusayr_amra: visitor centre
+File:Quseir Amra 47.jpg	qusayr_amra: stone block
+File:Quseir Amra.jpg	qusayr_amra: text sign
+File:20100925 petra020.JPG	petra: shops at the entrance
+File:20100925 petra153.JPG	petra: souvenir stall
+File:20100926 petra078.JPG	petra: souvenir stall
+File:敘利亞古蹟268.jpg	petra: clothes stall

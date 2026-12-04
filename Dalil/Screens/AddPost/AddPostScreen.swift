@@ -27,8 +27,10 @@ struct AddPostScreen: View {
   }
 
   // MARK: - Init
-  init(viewModel: AddPostViewModel) {
+  /// `thumbnails` previews photos already in `viewModel.images` (e.g. a Photo Challenge shot), index-aligned.
+  init(viewModel: AddPostViewModel, thumbnails: [UIImage] = []) {
     _viewModel = State(initialValue: viewModel)
+    _thumbnails = State(initialValue: thumbnails)
   }
 
   // MARK: - Body
@@ -356,28 +358,6 @@ struct AddPostScreen: View {
     withAnimation {
       thumbnails.append(contentsOf: previews.prefix(added))
     }
-  }
-}
-
-// MARK: - Image Encoding
-/// Downscales photos so uploads stay well under the 10 MB limit.
-/// Runs off the main actor: resizing a 48 MP photo would otherwise stall the UI.
-private nonisolated enum ImageEncoder {
-  static let maxDimension: CGFloat = 2048
-
-  @concurrent
-  static func jpegUpload(from data: Data) async -> (upload: ImageUpload, preview: UIImage)? {
-    guard let image = UIImage(data: data) else { return nil }
-    let longest = max(image.size.width, image.size.height)
-    let scale = min(1, maxDimension / max(longest, 1))
-    let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-    let format = UIGraphicsImageRendererFormat.default()
-    format.scale = 1
-    let resized = UIGraphicsImageRenderer(size: size, format: format).image { _ in
-      image.draw(in: CGRect(origin: .zero, size: size))
-    }
-    guard let data = resized.jpegData(compressionQuality: 0.8) else { return nil }
-    return (ImageUpload(data: data, contentType: .jpeg), resized)
   }
 }
 

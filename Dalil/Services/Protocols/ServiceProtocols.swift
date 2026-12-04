@@ -142,3 +142,12 @@ nonisolated enum AuthError: LocalizedError, Equatable, Sendable {
     }
   }
 }
+
+// MARK: - Landmark Recognition Service Protocol
+/// On-device photo recognition for the Photo Challenge (Core ML, no network).
+protocol LandmarkRecognitionServiceProtocol: Sendable {
+  /// Place slugs the model can recognize; other places have no recognition challenge.
+  var supportedPlaceSlugs: Set<String> { get }
+  /// Classifies a photo (JPEG/HEIC/PNG bytes; EXIF orientation is honored).
+  func recognize(imageData: Data) async throws -> LandmarkPrediction
+}

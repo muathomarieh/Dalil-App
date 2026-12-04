@@ -27,6 +27,8 @@ final class AppContainer {
   let arCapabilities: ARCapabilityProviding
   /// A new player per place screen (each stops its own narration when the screen goes away).
   let makeNarrationPlayer: @MainActor () -> NarrationPlayerProtocol
+  /// On-device Core ML; the same in every configuration (no backend involved).
+  let landmarkRecognition: LandmarkRecognitionServiceProtocol
   let commerce: CommerceServices
   /// Wraps the Google SDK; the app forwards OAuth redirects to it from `.onOpenURL`.
   let googleSignIn: GoogleSignInProviding
@@ -48,7 +50,8 @@ final class AppContainer {
        makeNarrationPlayer: @escaping @MainActor () -> NarrationPlayerProtocol = { AVNarrationPlayer() },
        commerce: CommerceServices,
        googleSignIn: GoogleSignInProviding,
-       isUsingAPI: Bool) {
+       isUsingAPI: Bool,
+       landmarkRecognition: LandmarkRecognitionServiceProtocol = CoreMLLandmarkRecognitionService()) {
     self.authService = authService
     self.userService = userService
     self.placeService = placeService
@@ -60,6 +63,7 @@ final class AppContainer {
     self.arModelLoader = arModelLoader
     self.arCapabilities = arCapabilities
     self.makeNarrationPlayer = makeNarrationPlayer
+    self.landmarkRecognition = landmarkRecognition
     self.commerce = commerce
     self.googleSignIn = googleSignIn
     self.isUsingAPI = isUsingAPI
@@ -207,6 +211,10 @@ final class AppContainer {
   /// `placeId` / `placeName`: the place the chat was opened from, so answers focus on it.
   func makeAIChatViewModel(placeId: String? = nil, placeName: String? = nil) -> AIChatViewModel {
     AIChatViewModel(chatService: aiChatService, placeId: placeId, placeName: placeName)
+  }
+
+  func makePhotoChallengeViewModel(place: Place) -> PhotoChallengeViewModel {
+    PhotoChallengeViewModel(place: place, recognitionService: landmarkRecognition)
   }
 
   func makeARExperienceViewModel(placeId: String) -> ARExperienceViewModel {

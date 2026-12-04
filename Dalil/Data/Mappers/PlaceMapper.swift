@@ -32,7 +32,8 @@ nonisolated extension PlaceRowDTO {
       accessibility: accessibility,
       createdAt: try PostgresTimestamp.require(createdAt),
       updatedAt: try PostgresTimestamp.require(updatedAt),
-      narrationURL: language.pick(Self.absoluteURL(narrationUrlEn), arabic: Self.absoluteURL(narrationUrlAr))
+      narrationURL: language.pick(Self.absoluteURL(narrationUrlEn), arabic: Self.absoluteURL(narrationUrlAr)),
+      slug: slug
     )
   }
 
