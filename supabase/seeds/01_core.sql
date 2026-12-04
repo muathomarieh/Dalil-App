@@ -8,7 +8,7 @@
 --   places:   petra        7782cc42-6029-4891-99a4-ae9b14eebc34
 --             qusayr-amra  ef8ae5dd-5374-43b6-b242-c1975885bc26
 --             qasr-kharana 0d2e1e37-39cb-4b01-b327-4eff3351f2a1
---   ar:       petra-treasury 68b12c1a-98d0-43bc-b3de-f81bf53c0cca
+--   ar:       petra-treasury 68b12c1a-98d0-43bc-b3de-f81bf53c0cca  (remote: ar-models/petra-treasury.usdz)
 --             qusayr-amra    be83aac6-69fb-40ee-bd5c-83ab0d3cfad2  (remote: ar-models/qusayr-amra.usdz)
 --             qasr-kharana   a319426c-eff5-46e7-86a2-fc5f0712ab7c  (remote: ar-models/qasr-kharana.usdz)
 --   users:    traveler@dalil.dev  a0000000-0000-4000-8000-000000000001  (Traveler)
@@ -75,8 +75,8 @@ insert into public.ar_experiences (id, slug, place_id, title, title_ar, subtitle
                                    model_kind, model_reference, initial_size)
 values
   ('68b12c1a-98d0-43bc-b3de-f81bf53c0cca', 'petra-treasury', '7782cc42-6029-4891-99a4-ae9b14eebc34',
-   'Al-Khazneh', 'الخزنة', 'The Treasury of Petra', 'خزنة البتراء', 'placeholder',
-   null, 0.35),
+   'Al-Khazneh', 'الخزنة', 'The Treasury of Petra', 'خزنة البتراء', 'remote',
+   'https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/petra-treasury.usdz', 0.4),
   ('be83aac6-69fb-40ee-bd5c-83ab0d3cfad2', 'qusayr-amra', 'ef8ae5dd-5374-43b6-b242-c1975885bc26',
    'Qusayr Amra', 'قصير عمرة', 'The Painted Desert Castle', 'قصر الصحراء المزيَّن بالرسوم', 'remote',
    'https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/qusayr-amra.usdz', 0.4),

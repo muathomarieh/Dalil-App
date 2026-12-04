@@ -114,8 +114,8 @@ nonisolated enum SampleData {
         placeId: "petra",
         title: language.pick("Al-Khazneh", arabic: "الخزنة"),
         subtitle: language.pick("The Treasury of Petra", arabic: "خزنة البتراء"),
-        modelSource: .placeholder,
-        initialSize: 0.35
+        modelSource: .remote(url: URL(string: "https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/petra-treasury.usdz")!),
+        initialSize: 0.4
       ),
       ARExperience(
         id: "qusayr-amra",

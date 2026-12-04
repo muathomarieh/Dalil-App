@@ -68,8 +68,8 @@ insert into public.ar_experiences (id, slug, place_id, title, title_ar, subtitle
                                    model_kind, model_reference, initial_size)
 values
   ('68b12c1a-98d0-43bc-b3de-f81bf53c0cca', 'petra-treasury', '7782cc42-6029-4891-99a4-ae9b14eebc34',
-   'Al-Khazneh', 'الخزنة', 'The Treasury of Petra', 'خزنة البتراء', 'placeholder',
-   null, 0.35),
+   'Al-Khazneh', 'الخزنة', 'The Treasury of Petra', 'خزنة البتراء', 'remote',
+   'https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/petra-treasury.usdz', 0.4),
   ('be83aac6-69fb-40ee-bd5c-83ab0d3cfad2', 'qusayr-amra', 'ef8ae5dd-5374-43b6-b242-c1975885bc26',
    'Qusayr Amra', 'قصير عمرة', 'The Painted Desert Castle', 'قصر الصحراء المزيَّن بالرسوم', 'remote',
    'https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/qusayr-amra.usdz', 0.4),
