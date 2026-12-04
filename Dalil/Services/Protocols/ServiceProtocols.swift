@@ -99,6 +99,8 @@ protocol AIChatServiceProtocol: Sendable {
 // MARK: - AR Experience Service Protocol
 protocol ARExperienceServiceProtocol: Sendable {
   func getExperience(placeId: String) async throws -> ARExperience
+  /// Reports that the experience's model was shown; `true` when it unlocked "AR Explorer".
+  func recordView(experienceId: String) async throws -> Bool
 }
 
 // MARK: - AR Model Loader Protocol

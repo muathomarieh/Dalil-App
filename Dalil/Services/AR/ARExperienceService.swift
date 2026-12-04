@@ -21,6 +21,10 @@ final class ARExperienceService: ARExperienceServiceProtocol {
   func getExperience(placeId: String) async throws -> ARExperience {
     return try await repository.getByPlace(placeId: placeId)
   }
+
+  func recordView(experienceId: String) async throws -> Bool {
+    try await repository.recordView(experienceId: experienceId)
+  }
 }
 
 // MARK: - AR Capability Provider

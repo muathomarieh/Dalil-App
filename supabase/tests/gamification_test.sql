@@ -233,7 +233,7 @@ select 'test-place', 'Test', 31, 36, 'Amman', 'historical', opening_hours, 4.9, 
 select pg_temp.check((select rating = 0 and review_count = 0 from public.places where slug = 'test-place'), 'new place: 0 / 0');
 
 -- ---------------------------------------------------------------------------------------------
--- first-question (ai_chat_start writes the user turn), first-ar (no automatic grant)
+-- first-question (ai_chat_start writes the user turn), first-ar (granted by record_ar_view, tested below)
 -- ---------------------------------------------------------------------------------------------
 select pg_temp.check(not pg_temp.has('a0000000-0000-4000-8000-000000000002', 'first-question'), 'no first-question yet');
 select public.ai_chat_start('a0000000-0000-4000-8000-000000000002', 'What is the Treasury?');
@@ -253,6 +253,23 @@ set local role authenticated;
 select pg_temp.expect_error($$select private.grant_achievement_by_slug('a0000000-0000-4000-8000-000000000001', 'level-5')$$,
   '42501', 'clients cannot grant achievements by slug');
 reset role;
+
+-- ---------------------------------------------------------------------------------------------
+-- AR Explorer: record_ar_view grants first-ar once
+-- ---------------------------------------------------------------------------------------------
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+set local role anon;
+select pg_temp.expect_error($$select public.record_ar_view('68b12c1a-98d0-43bc-b3de-f81bf53c0cca')$$,
+  '42501', 'anon cannot call record_ar_view');
+reset role;
+select pg_temp.login('c0000000-0000-4000-8000-00000000000d');
+set local role authenticated;
+select pg_temp.check(public.record_ar_view('68b12c1a-98d0-43bc-b3de-f81bf53c0cca'), 'first AR view grants first-ar');
+select pg_temp.check(not public.record_ar_view('be83aac6-69fb-40ee-bd5c-83ab0d3cfad2'), 'second AR view grants nothing');
+select pg_temp.expect_error($$select public.record_ar_view(gen_random_uuid())$$, 'PT404', 'unknown experience is not found');
+reset role;
+select pg_temp.check((select count(*) = 1 from public.user_achievements ua join public.achievements a on a.id = ua.achievement_id
+                      where ua.user_id = 'c0000000-0000-4000-8000-00000000000d' and a.slug = 'first-ar'), 'first-ar granted once');
 
 -- ---------------------------------------------------------------------------------------------
 -- Account deletion: completions and reviews cascade, aggregates follow

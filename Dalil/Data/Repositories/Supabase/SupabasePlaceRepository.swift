@@ -78,6 +78,13 @@ final class SupabaseARExperienceRepository: ARExperienceRepositoryProtocol {
       return row.toDomain()
     }
   }
+
+  /// `rpc/record_ar_view`: grants `first-ar` once (PT404 when the experience is gone).
+  func recordView(experienceId: String) async throws -> Bool {
+    try await withDataErrors {
+      try await client.rpc("record_ar_view", params: ["p_experience_id": experienceId]).execute().value
+    }
+  }
 }
 
 extension String {

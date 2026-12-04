@@ -330,6 +330,14 @@ trigger; none had been earned live). Idempotent.
 
 Depends on: 002000 (the rows it deletes).
 
+### 20261204001100_record_ar_view.sql
+
+Definer RPC `public.record_ar_view(p_experience_id)` for `authenticated`: grants `first-ar` (50 XP) once for
+`auth.uid()`; called by the app when an AR experience's model has loaded. Client-asserted like the Photo
+Challenge. PT401 without a session, PT404 for an unknown experience. Tests: `gamification_test.sql`.
+
+Depends on: 20261204000100 (`first-ar`, `grant_achievement_by_slug`).
+
 ## Content loads (not migrations)
 
 `supabase/content/*.sql` are one-off, idempotent content scripts for the **live** project, run by

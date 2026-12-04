@@ -351,6 +351,12 @@ final class InMemoryARExperienceRepository: ARExperienceRepositoryProtocol {
     guard let experience = store.arExperiences.first(where: { $0.placeId == placeId }) else { throw DataError.notFound }
     return experience
   }
+
+  func recordView(experienceId: String) async throws -> Bool {
+    let user = try store.requireCurrentUser()
+    guard store.arExperiences.contains(where: { $0.id == experienceId }) else { throw DataError.notFound }
+    return !store.grantAchievement("first-ar", to: user.id).isEmpty
+  }
 }
 
 // MARK: - Upload Repository

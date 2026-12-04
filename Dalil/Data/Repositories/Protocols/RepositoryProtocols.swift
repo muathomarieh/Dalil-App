@@ -51,6 +51,8 @@ protocol PlaceRepositoryProtocol: Sendable {
 // MARK: - AR Experience Repository Protocol (§3)
 protocol ARExperienceRepositoryProtocol: Sendable {
   func getByPlace(placeId: String) async throws -> ARExperience
+  /// Grants the `first-ar` achievement once; `true` when it was newly granted.
+  func recordView(experienceId: String) async throws -> Bool
 }
 
 // MARK: - Post Repository Protocol (§4)

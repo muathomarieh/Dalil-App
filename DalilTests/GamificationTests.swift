@@ -67,6 +67,18 @@ struct PhotoChallengeRewardTests {
     #expect(viewModel.reward == .none)
   }
 
+  @Test func inMemoryARViewGrantsARExplorerOnce() async throws {
+    let store = SampleData.makeStore(signedIn: true)
+    let repository = InMemoryARExperienceRepository(store: store)
+    let travelerId = SampleData.traveler.id
+
+    #expect(try await repository.recordView(experienceId: "petra-treasury"))
+    #expect(store.users[travelerId]?.stats.currentXP == 290)
+    #expect(try await !repository.recordView(experienceId: "qusayr-amra"))
+    #expect(store.users[travelerId]?.stats.currentXP == 290)
+    await #expect(throws: DataError.notFound) { try await repository.recordView(experienceId: "missing") }
+  }
+
   @Test func inMemoryRepositoryPaysOncePerPlaceAndGrantsTheBonuses() async throws {
     let store = SampleData.makeStore(signedIn: true)
     let repository = InMemoryPhotoChallengeRepository(store: store)

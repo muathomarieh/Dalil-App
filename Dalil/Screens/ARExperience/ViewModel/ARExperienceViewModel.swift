@@ -65,6 +65,7 @@ final class ARExperienceViewModel {
       let experience = try await experienceService.getExperience(placeId: placeId)
       self.experience = experience
       model = try await modelLoader.loadModel(for: experience)
+      recordView(of: experience)
     } catch DataError.notFound {
       errorMessage = String(localized: "There's no AR experience for this place yet.")
     } catch {
@@ -72,6 +73,12 @@ final class ARExperienceViewModel {
     }
 
     isLoading = false
+  }
+
+  /// Unlocks "AR Explorer" on the server. Best effort: a failure never interrupts the experience.
+  private func recordView(of experience: ARExperience) {
+    let service = experienceService
+    Task { _ = try? await service.recordView(experienceId: experience.id) }
   }
 
   // MARK: - Actions
