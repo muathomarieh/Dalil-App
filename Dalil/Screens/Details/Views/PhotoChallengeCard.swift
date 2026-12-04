@@ -19,7 +19,7 @@ struct PhotoChallengeCard: View {
         Text("Photo Challenge")
           .font(.cardTitle)
           .foregroundStyle(.primary)
-        Text("Capture the beauty of this place and share it with the community!")
+        Text("Snap this place and let Dalil recognise it. Your first match earns \(PhotoChallengeReward.xpReward) XP!")
           .font(.subheadline.weight(.medium))
           .foregroundStyle(.secondary)
           .padding(.trailing, 72)
