@@ -298,6 +298,7 @@ hand in the SQL editor as postgres after the migrations they need.
 | File | Contents |
 |---|---|
 | `20261202_focus_three_places.sql` | Deletes places `siq` and `dead-sea` (posts / products keep their rows with `place_id` null; AR rows cascade), upserts Petra, Qusayr Amra and Qasr Kharana with English + Arabic text and their AR experiences, sets `narration_url_*` only for MP3s present in `place-audio`, and aborts unless exactly those three places remain. Re-run after uploading narration audio. Facts: `content/SOURCES.md`. |
+| `20261204_place_images.sql` | Sets `images` of the three places to `place-images` bucket paths (`<slug>/<name>.jpg`, first = hero; files and licences in `art/place-images/`). Aborts unless every object exists in `storage.objects` and the three places exist. Run after uploading the photos. |
 
 ## Seeds (not migrations)
 

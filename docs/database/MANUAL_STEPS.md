@@ -229,6 +229,21 @@ project runs Postgres 17, which migration 2 needs (`ALTER COLUMN … SET EXPRESS
 - [ ] **2 March:** Petra switches to summer hours. Update `opening_hours` for `petra` to 06:00–18:00 on all
       seven days (back to 06:30–17:00 on 2 October). The descriptions already mention both seasons.
 
+## 10b. Place photos and renamed image assets (2026-12-04)
+
+- [ ] `supabase/migrations/20261204000900_rename_bundled_images.sql`: rewrites old asset names
+      (`petra5`, `petra6`, `gate_for_petra`, `Siq`, `DeadSea`) in places / products / seller profiles.
+      Run it before (or with) shipping the build that renamed the assets.
+- [ ] Upload the nine JPEGs in `art/place-images/` as an admin (dashboard → Storage → `place-images`),
+      keeping the folder layout, so the object names are exactly:
+      `petra/petra-monastery.jpg`, `petra/petra-royal-tombs.jpg`, `petra/petra-siq.jpg`,
+      `qusayr-amra/qusayr-amra-exterior.jpg`, `qusayr-amra/qusayr-amra-dome-zodiac.jpg`,
+      `qusayr-amra/qusayr-amra-desert-view.jpg`, `qasr-kharana/qasr-kharana-exterior.jpg`,
+      `qasr-kharana/qasr-kharana-courtyard.jpg`, `qasr-kharana/qasr-kharana-facade.jpg` (`image/jpeg`).
+- [ ] Run `supabase/content/20261204_place_images.sql`. It aborts and names the missing files if any
+      upload is missing. Check: `select slug, images[1] from public.places;`
+- [ ] Credit the photographers in the app before release (`art/place-images/CREDITS.md`).
+
 ## 11. Make yourself admin
 
 - [ ] Sign up in the app (or Dashboard → Authentication → Add user), then in the SQL editor:
