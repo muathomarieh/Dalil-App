@@ -39,7 +39,7 @@ struct RoundedGradientButtonStyle: ButtonStyle {
 #Preview {
   VStack(spacing: Spacing.lg) {
     Button {} label: {
-      Label("Sign In", systemImage: "arrow.right")
+      Label("Sign In", systemImage: "arrow.forward")
     }
     Button("Disabled") {}
       .disabled(true)

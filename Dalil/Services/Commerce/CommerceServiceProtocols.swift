@@ -127,21 +127,21 @@ nonisolated enum CommerceError: LocalizedError, Equatable, Sendable {
   var errorDescription: String? {
     switch self {
     case .digitalNotInCart:
-      return "Digital items are bought through the App Store, not the cart."
+      return String(localized: "Digital items are bought through the App Store, not the cart.")
     case .digitalNotAllowedForSellers:
-      return "Digital items are sold by Dalil only. List a physical item or an experience."
+      return String(localized: "Digital items are sold by Dalil only. List a physical item or an experience.")
     case .addressRequired:
-      return "Add a shipping address for the physical items in your cart."
+      return String(localized: "Add a shipping address for the physical items in your cart.")
     case .invalid(let reason):
       return reason
     case .emptyCart:
-      return "Your cart is empty."
+      return String(localized: "Your cart is empty.")
     case .paymentFailed:
-      return "The payment didn't go through. You haven't been charged."
+      return String(localized: "The payment didn't go through. You haven't been charged.")
     case .productUnavailable:
-      return "This item isn't available in the App Store right now. Please try again later."
+      return String(localized: "This item isn't available in the App Store right now. Please try again later.")
     case .purchaseNotVerified:
-      return "We couldn't verify this purchase with the App Store."
+      return String(localized: "We couldn't verify this purchase with the App Store.")
     }
   }
 }

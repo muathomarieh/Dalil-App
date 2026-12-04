@@ -23,11 +23,11 @@ final class AIChatService: AIChatServiceProtocol {
     var request = request
     request.message = request.message.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !request.message.isEmpty else {
-      return AsyncThrowingStream { $0.finish(throwing: DataError.validation(reason: "Write a question first.")) }
+      return AsyncThrowingStream { $0.finish(throwing: DataError.validation(reason: String(localized: "Write a question first."))) }
     }
     guard request.message.count <= AIChatRequest.maxMessageLength else {
       return AsyncThrowingStream {
-        $0.finish(throwing: DataError.validation(reason: "Keep your question under \(AIChatRequest.maxMessageLength) characters."))
+        $0.finish(throwing: DataError.validation(reason: String(localized: "Keep your question under \(AIChatRequest.maxMessageLength) characters.")))
       }
     }
     return repository.streamReply(to: request)

@@ -1,0 +1,24 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSCameraUsageDescription" : {
+      "comment" : "Privacy - Camera Usage Description",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يستخدم دليل الكاميرا لعرض المعالم التاريخية بالواقع المعزّز ولالتقاط صور تحدّي التصوير."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dalil uses the camera to show historical monuments in augmented reality and to take Photo Challenge pictures."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

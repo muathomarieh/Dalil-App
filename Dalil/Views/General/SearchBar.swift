@@ -11,7 +11,7 @@ struct SearchBar: View {
 
   // MARK: - Properties
   @Binding var text: String
-  var prompt: String = "Search cities or heritage sites..."
+  var prompt: LocalizedStringKey = "Search cities or heritage sites..."
 
   // MARK: - Body
   var body: some View {

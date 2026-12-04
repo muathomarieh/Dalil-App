@@ -25,21 +25,21 @@ final class OrderService: OrderServiceProtocol {
   func addressIssues(_ address: Address) -> [AddressField: String] {
     var issues: [AddressField: String] = [:]
     if address.fullName.trimmed.count < 2 {
-      issues[.fullName] = "Enter the recipient's full name."
+      issues[.fullName] = String(localized: "Enter the recipient's full name.")
     }
     let digits = address.phone.filter(\.isNumber)
     if digits.count < 7 || digits.count > 15 {
-      issues[.phone] = "Enter a phone number the courier can call."
+      issues[.phone] = String(localized: "Enter a phone number the courier can call.")
     }
     if address.line1.trimmed.count < 3 {
-      issues[.line1] = "Enter a street address."
+      issues[.line1] = String(localized: "Enter a street address.")
     }
     if address.city.trimmed.isEmpty {
-      issues[.city] = "Choose a city."
+      issues[.city] = String(localized: "Choose a city.")
     }
     let country = address.country.trimmed
     if country.count != 2 || !country.allSatisfy(\.isLetter) {
-      issues[.country] = "Choose a country."
+      issues[.country] = String(localized: "Choose a country.")
     }
     return issues
   }
@@ -75,8 +75,8 @@ final class OrderService: OrderServiceProtocol {
         /// The order expired or was cancelled. Checkout emptied the bag, so put its items back.
         let restored = await restoreToCart(result.order)
         throw CommerceError.invalid(reason: restored > 0
-          ? "This order expired. We've put the available items back in your bag."
-          : "This order expired, and its items are no longer available.")
+          ? String(localized: "This order expired. We've put the available items back in your bag.")
+          : String(localized: "This order expired, and its items are no longer available."))
       }
     }
   }

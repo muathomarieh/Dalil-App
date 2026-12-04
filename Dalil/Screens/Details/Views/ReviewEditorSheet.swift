@@ -40,7 +40,7 @@ struct ReviewEditorSheet: View {
               .glassMorphism(cornerRadius: Radius.md)
             HStack {
               Spacer()
-              Text("\(viewModel.remainingCharacters)")
+              Text(viewModel.remainingCharacters, format: .number)
                 .monospacedDigit()
                 .foregroundStyle(viewModel.remainingCharacters < 0 ? .red : .secondary)
                 .accessibilityLabel("\(viewModel.remainingCharacters) characters left")
@@ -104,7 +104,7 @@ private struct StarPicker: View {
             .symbolEffect(.bounce, value: rating == value)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(value) star\(value == 1 ? "" : "s")")
+        .accessibilityLabel("\(value) stars")
         .accessibilityAddTraits(value == rating ? .isSelected : [])
       }
     }

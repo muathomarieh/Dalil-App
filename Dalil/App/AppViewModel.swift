@@ -49,10 +49,6 @@ final class AppViewModel {
     }
   }
 
-  var selectedLanguage: String {
-    user?.settings.language ?? "Arabic"
-  }
-
   // MARK: - Dependencies
   private let authService: AuthServiceProtocol
   private let userService: UserServiceProtocol
@@ -169,12 +165,6 @@ final class AppViewModel {
     save(settings)
   }
 
-  func updateLanguage(_ newLanguage: String) {
-    guard var settings = user?.settings else { return }
-    settings.language = newLanguage
-    save(settings)
-  }
-
   // MARK: - Upload Avatar
 
   /// Uploads a new profile photo, then shows the server's copy of the profile. One upload at a time.
@@ -193,7 +183,7 @@ final class AppViewModel {
 
   /// The picked photo could not be read or encoded, so nothing was uploaded.
   func avatarPhotoUnreadable() {
-    avatarErrorMessage = "We couldn't read that photo. Please try another one."
+    avatarErrorMessage = String(localized: "We couldn't read that photo. Please try another one.")
   }
 
   // MARK: - Helpers

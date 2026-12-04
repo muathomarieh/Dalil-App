@@ -16,8 +16,14 @@ struct SettingsScreen: View {
   /// Title of a feature that isn't built yet; shows a "Coming soon" alert while set.
   @State private var comingSoonFeature: String?
 
-  /// Language codes stored in `UserSettings.language`, with their display names.
-  private let languages = [("en", "English"), ("ar", "العربية")]
+  @Environment(\.openURL) private var openURL
+
+  /// The language the app's UI runs in, named in that language ("English", "العربية").
+  private var appLanguageName: String {
+    let code = Bundle.main.preferredLocalizations.first ?? "en"
+    let locale = Locale(identifier: code)
+    return locale.localizedString(forLanguageCode: code)?.localizedCapitalized ?? code
+  }
 
   private var appVersion: String {
     let info = Bundle.main.infoDictionary
@@ -74,19 +80,18 @@ struct SettingsScreen: View {
     return VStack(alignment: .leading, spacing: Spacing.sm) {
       SectionHeader(title: "App Preferences")
       VStack(spacing: 0) {
-        SettingRow(icon: "globe", title: "Language") {
-          Picker("Language", selection: Binding(
-            get: { appViewModel.selectedLanguage },
-            set: { appViewModel.updateLanguage($0) }
-          )) {
-            ForEach(languages, id: \.0) { code, name in
-              Text(name).tag(code)
-            }
+        // iOS owns the per-app language (Settings → Dalil → Language); changing it relaunches the app.
+        Button {
+          if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+        } label: {
+          SettingRow(icon: "globe", title: "Language", showsChevron: true) {
+            Text(appLanguageName)
+              .font(.subheadline)
+              .foregroundStyle(.secondary)
           }
-          .pickerStyle(.menu)
-          .tint(Color.accentBrand)
-          .labelsHidden()
         }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens Settings to change the app language")
         Divider().padding(.leading, 70)
         ToggleRow(icon: "moon.fill", title: "Dark Mode", isOn: $appViewModel.isDarkModeEnabled)
       }
@@ -104,12 +109,18 @@ struct SettingsScreen: View {
         } label: {
           SettingRow(icon: "ladybug.fill", title: "Report a Bug", showsChevron: true)
         }
+        Divider().padding(.leading, 70)
+        Button {
+          appViewModel.router.push(.photoCredits)
+        } label: {
+          SettingRow(icon: "photo.on.rectangle.angled", title: "Photo Credits", showsChevron: true)
+        }
       }
       .buttonStyle(.plain)
       .glassMorphism()
 
       Button {
-        comingSoonFeature = "Concierge Help Call"
+        comingSoonFeature = String(localized: "Concierge Help Call")
       } label: {
         Label("Concierge Help Call", systemImage: "phone.fill")
       }
@@ -123,7 +134,7 @@ struct SettingsScreen: View {
       SectionHeader(title: "Account")
       VStack(spacing: 0) {
         Button {
-          comingSoonFeature = "Security & Privacy"
+          comingSoonFeature = String(localized: "Security & Privacy")
         } label: {
           SettingRow(icon: "lock.shield.fill", title: "Security & Privacy", showsChevron: true)
         }

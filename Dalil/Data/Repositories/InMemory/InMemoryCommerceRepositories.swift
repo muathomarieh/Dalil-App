@@ -120,7 +120,7 @@ final class InMemorySellerRepository: SellerRepositoryProtocol {
   func createProduct(_ draft: ProductDraft) async throws -> Product {
     let seller = try store.requireSeller()
     guard draft.kind != .digital else {
-      throw DataError.validation(reason: "Digital items are sold by Dalil only.")
+      throw DataError.validation(reason: String(localized: "Digital items are sold by Dalil only."))
     }
     let now = Date()
     let product = Product(
@@ -138,7 +138,7 @@ final class InMemorySellerRepository: SellerRepositoryProtocol {
   func updateProduct(id: String, _ update: ProductUpdate) async throws -> Product {
     let index = try ownedProductIndex(id: id)
     if update.kind == .digital {
-      throw DataError.validation(reason: "Digital items are sold by Dalil only.")
+      throw DataError.validation(reason: String(localized: "Digital items are sold by Dalil only."))
     }
     var product = store.products[index]
     if let kind = update.kind { product.kind = kind }
@@ -180,7 +180,7 @@ final class InMemorySellerRepository: SellerRepositoryProtocol {
     }
     var order = store.sellerOrders[index]
     guard order.allowedTransitions.contains(update.status) else {
-      throw DataError.validation(reason: "This order can't be marked \(update.status.title.lowercased()).")
+      throw DataError.validation(reason: String(localized: "This order can't be marked \(update.status.title.lowercased())."))
     }
     if update.status == .cancelled {
       restock(order.items)
@@ -250,22 +250,22 @@ final class InMemoryCartRepository: CartRepositoryProtocol {
   func setQuantity(_ quantity: Int, productId: String) async throws -> Cart {
     let user = try store.requireUser()
     guard let product = store.products.first(where: { $0.id == productId }) else { throw DataError.notFound }
-    guard quantity >= 0 else { throw DataError.validation(reason: "Quantity can't be negative.") }
+    guard quantity >= 0 else { throw DataError.validation(reason: String(localized: "Quantity can't be negative.")) }
 
     var lines = store.carts[user.id] ?? []
     if quantity == 0 {
       lines.removeAll { $0.productId == productId }
     } else {
       guard product.kind != .digital else {
-        throw DataError.validation(reason: "Digital items are purchased through the App Store.")
+        throw DataError.validation(reason: String(localized: "Digital items are purchased through the App Store."))
       }
-      guard product.isActive else { throw DataError.validation(reason: "This item is no longer available.") }
+      guard product.isActive else { throw DataError.validation(reason: String(localized: "This item is no longer available.")) }
       if let stock = product.stock, quantity > stock {
-        throw DataError.validation(reason: stock == 0 ? "This item is sold out." : "Only \(stock) left in stock.")
+        throw DataError.validation(reason: stock == 0 ? String(localized: "This item is sold out.") : String(localized: "Only \(stock) left in stock."))
       }
       if let currency = lines.first.flatMap({ line in store.products.first { $0.id == line.productId }?.currency }),
          currency != product.currency {
-        throw DataError.validation(reason: "Your cart can only hold items priced in \(currency).")
+        throw DataError.validation(reason: String(localized: "Your cart can only hold items priced in \(currency)."))
       }
       if let index = lines.firstIndex(where: { $0.productId == productId }) {
         lines[index].quantity = quantity
@@ -298,13 +298,13 @@ final class InMemoryOrderRepository: OrderRepositoryProtocol {
     if let previous = store.checkouts[key] { return previous }
 
     let cart = store.cart(for: user.id)
-    guard !cart.isEmpty else { throw DataError.validation(reason: "Your cart is empty.") }
+    guard !cart.isEmpty else { throw DataError.validation(reason: String(localized: "Your cart is empty.")) }
     if cart.containsPhysicalItems && shippingAddress == nil {
-      throw DataError.validation(reason: "A shipping address is required for physical items.")
+      throw DataError.validation(reason: String(localized: "A shipping address is required for physical items."))
     }
     for item in cart.items {
       if let stock = item.product.stock, item.quantity > stock {
-        throw DataError.validation(reason: "Only \(stock) of \(item.product.title) left in stock.")
+        throw DataError.validation(reason: String(localized: "Only \(stock) of \(item.product.title) left in stock."))
       }
     }
 
@@ -401,10 +401,10 @@ final class InMemoryEntitlementRepository: EntitlementRepositoryProtocol {
   func submitAppleTransaction(signedTransaction: String) async throws -> [Entitlement] {
     let user = try store.requireUser()
     guard let payload = JWSPayload(jws: signedTransaction) else {
-      throw DataError.validation(reason: "The App Store receipt couldn't be read.")
+      throw DataError.validation(reason: String(localized: "The App Store receipt couldn't be read."))
     }
     guard let product = store.products.first(where: { $0.appStoreProductId == payload.productId }) else {
-      throw DataError.validation(reason: "Unknown App Store product.")
+      throw DataError.validation(reason: String(localized: "Unknown App Store product."))
     }
 
     var owned = store.entitlements[user.id] ?? []

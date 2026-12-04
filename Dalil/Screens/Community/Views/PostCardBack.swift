@@ -45,7 +45,7 @@ struct PostCardBack: View {
           .background(Color.accentBrand, in: Capsule())
         }
         .buttonStyle(PressableButtonStyle())
-        .accessibilityLabel("Visit \(post.placeName ?? "this place")")
+        .accessibilityLabel(post.placeName.map { Text("Visit \($0)") } ?? Text("Visit this place"))
       }
     }
     .padding(Spacing.lg)

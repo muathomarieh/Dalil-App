@@ -148,18 +148,18 @@ struct ProductDetailScreen: View {
     switch product.kind {
     case .experience:
       HStack(spacing: 12) {
-        infoTile(symbol: "mappin.circle.fill", title: "Meeting point", value: viewModel.placeName ?? product.city ?? "Shared after booking")
-        infoTile(symbol: "person.2.fill", title: "Hosted by", value: product.seller?.storeName ?? "Local host")
+        infoTile(symbol: "mappin.circle.fill", title: "Meeting point", value: viewModel.placeName ?? product.city ?? String(localized: "Shared after booking"))
+        infoTile(symbol: "person.2.fill", title: "Hosted by", value: product.seller?.storeName ?? String(localized: "Local host"))
       }
-      quantityRow(product, unit: "guests", title: "Guests")
+      quantityRow(product, unit: .guests, title: "Guests")
 
     case .physical:
       HStack(spacing: 12) {
         infoTile(symbol: product.isSoldOut ? "xmark.circle.fill" : "shippingbox.fill", title: "Stock", value: stockText(product))
-        infoTile(symbol: "truck.box.fill", title: "Delivery", value: "Across Jordan")
+        infoTile(symbol: "truck.box.fill", title: "Delivery", value: String(localized: "Across Jordan"))
       }
       if !product.isSoldOut {
-        quantityRow(product, unit: "items", title: "Quantity")
+        quantityRow(product, unit: .items, title: "Quantity")
       }
 
     case .digital:
@@ -174,7 +174,7 @@ struct ProductDetailScreen: View {
     }
   }
 
-  private func quantityRow(_ product: Product, unit: String, title: String) -> some View {
+  private func quantityRow(_ product: Product, unit: QuantityStepper.Unit, title: LocalizedStringKey) -> some View {
     HStack {
       VStack(alignment: .leading, spacing: 2) {
         Text(title).font(.headline)
@@ -190,7 +190,7 @@ struct ProductDetailScreen: View {
     }
   }
 
-  private func infoTile(symbol: String, title: String, value: String) -> some View {
+  private func infoTile(symbol: String, title: LocalizedStringKey, value: String) -> some View {
     VStack(alignment: .leading, spacing: 8) {
       Image(systemName: symbol)
         .font(.title3)
@@ -208,7 +208,7 @@ struct ProductDetailScreen: View {
     .accessibilityElement(children: .combine)
   }
 
-  private func digitalPoint(_ symbol: String, _ text: String) -> some View {
+  private func digitalPoint(_ symbol: String, _ text: LocalizedStringKey) -> some View {
     Label {
       Text(text).font(.subheadline)
     } icon: {
@@ -247,9 +247,9 @@ struct ProductDetailScreen: View {
 
   private func barCaption(_ product: Product) -> String? {
     switch product.kind {
-    case .experience: return "per person"
+    case .experience: return String(localized: "per person")
     case .physical: return viewModel.quantity > 1 ? "× \(viewModel.quantity)" : nil
-    case .digital: return viewModel.isOwned ? "In your library" : (product.isSubscription ? "Cancel anytime" : "One-time purchase")
+    case .digital: return viewModel.isOwned ? String(localized: "In your library") : (product.isSubscription ? String(localized: "Cancel anytime") : String(localized: "One-time purchase"))
     }
   }
 
@@ -269,9 +269,9 @@ struct ProductDetailScreen: View {
   // MARK: - Helpers
 
   private func stockText(_ product: Product) -> String {
-    guard let stock = product.stock else { return "Made to order" }
-    if stock == 0 { return "Sold out" }
-    return product.isLowStock ? "Only \(stock) left" : "In stock"
+    guard let stock = product.stock else { return String(localized: "Made to order") }
+    if stock == 0 { return String(localized: "Sold out") }
+    return product.isLowStock ? String(localized: "Only \(stock) left") : String(localized: "In stock")
   }
 }
 

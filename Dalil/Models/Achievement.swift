@@ -20,6 +20,15 @@ nonisolated struct Achievement: Identifiable, Hashable, Sendable {
     case rare
     case epic
     case legendary
+
+    var title: String {
+      switch self {
+      case .common: String(localized: "Common")
+      case .rare: String(localized: "Rare")
+      case .epic: String(localized: "Epic")
+      case .legendary: String(localized: "Legendary")
+      }
+    }
   }
 }
 

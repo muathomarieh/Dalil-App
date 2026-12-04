@@ -32,7 +32,7 @@ struct DigitalTicketCard: View {
       perforation
 
       VStack(alignment: .leading, spacing: 6) {
-        Eyebrow(text: product.category.title, color: Color.textSecondary)
+        Eyebrow(verbatim: product.category.title, color: Color.textSecondary)
         Text(product.title)
           .font(.headline)
           .foregroundStyle(.primary)
@@ -50,7 +50,7 @@ struct DigitalTicketCard: View {
               .foregroundStyle(Color.accentBrand)
           }
           Spacer()
-          Image(systemName: "chevron.right")
+          Image(systemName: "chevron.forward")
             .font(.caption.weight(.bold))
             .foregroundStyle(Color.textSecondary)
         }
@@ -70,7 +70,7 @@ struct DigitalTicketCard: View {
     )
     .shadow(color: .black.opacity(0.18), radius: 12, y: 6)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(product.title), \(product.category.title), \(isOwned ? "Owned" : priceText)")
+    .accessibilityLabel("\(product.title), \(product.category.title), \(isOwned ? String(localized: "Owned") : priceText)")
     .accessibilityAddTraits(.isButton)
   }
 
@@ -83,7 +83,7 @@ struct DigitalTicketCard: View {
 
   private var priceText: String {
     let base = price ?? product.price.formatted()
-    return product.isSubscription ? "\(base) / month" : base
+    return product.isSubscription ? String(localized: "\(base) / month") : base
   }
 }
 

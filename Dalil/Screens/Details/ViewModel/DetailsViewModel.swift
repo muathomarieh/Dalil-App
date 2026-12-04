@@ -51,7 +51,7 @@ final class DetailsViewModel {
       updateNarration(url: place.narrationURL)
     } catch is CancellationError {
     } catch DataError.notFound {
-      errorMessage = "This place is no longer available."
+      errorMessage = String(localized: "This place is no longer available.")
     } catch {
       errorMessage = error.localizedDescription
     }

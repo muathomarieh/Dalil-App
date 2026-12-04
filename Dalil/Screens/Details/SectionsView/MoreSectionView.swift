@@ -17,10 +17,11 @@ struct MoreSectionView: View {
   // MARK: - Private Properties
   private var schedule: [(day: String, hours: DaySchedule)] {
     let hours = place.openingHours
+    let days = Calendar.current.standaloneWeekdaySymbols // Sunday first
     return [
-      ("Monday", hours.monday), ("Tuesday", hours.tuesday), ("Wednesday", hours.wednesday),
-      ("Thursday", hours.thursday), ("Friday", hours.friday), ("Saturday", hours.saturday),
-      ("Sunday", hours.sunday)
+      (days[1], hours.monday), (days[2], hours.tuesday), (days[3], hours.wednesday),
+      (days[4], hours.thursday), (days[5], hours.friday), (days[6], hours.saturday),
+      (days[0], hours.sunday)
     ]
   }
 
@@ -104,7 +105,7 @@ struct MoreSectionView: View {
   }
 
   /// Same size for both map buttons, so they line up side by side.
-  private func mapButtonLabel(_ title: String, systemImage: String) -> some View {
+  private func mapButtonLabel(_ title: LocalizedStringKey, systemImage: String) -> some View {
     Label(title, systemImage: systemImage)
       .font(.subheadline.weight(.semibold))
       .lineLimit(1)
@@ -114,8 +115,8 @@ struct MoreSectionView: View {
 
   // MARK: - Helpers
   private func hoursText(_ day: DaySchedule) -> String {
-    guard day.isOpen, let open = day.openTime, let close = day.closeTime else { return "Closed" }
-    return "\(open)–\(close)"
+    guard day.isOpen, let open = day.openTime, let close = day.closeTime else { return String(localized: "Closed") }
+    return DaySchedule.timeRange(open: open, close: close)
   }
 
   /// Opens Apple Maps on the place; with `directions`, straight into a route from the user's location.

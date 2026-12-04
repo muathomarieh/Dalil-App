@@ -45,14 +45,14 @@ struct WelcomeView: View {
             Button {
               userType = .Traveler
             } label: {
-              Label("Continue as Traveler", systemImage: "arrow.right")
+              Label("Continue as Traveler", systemImage: "arrow.forward")
                 .labelStyle(.titleTrailingIcon)
             }
 
             Button {
               userType = .Business
             } label: {
-              Label("Continue as Business", systemImage: "arrow.right")
+              Label("Continue as Business", systemImage: "arrow.forward")
                 .labelStyle(.titleTrailingIcon)
             }
           }
@@ -86,7 +86,7 @@ struct WelcomeView: View {
         Text("Dalil")
           .font(.title2.bold())
           .italic()
-          .tracking(2)
+          .latinTracking(2)
           .textCase(.uppercase)
           .foregroundStyle(.white)
 

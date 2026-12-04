@@ -12,7 +12,7 @@ struct SettingRow<Accessory: View>: View {
 
   // MARK: - Properties
   let icon: String
-  let title: String
+  let title: LocalizedStringKey
   var textColor: Color = .primary
   var accent: Color = .accentBrand
   var showsChevron: Bool = false
@@ -32,7 +32,7 @@ struct SettingRow<Accessory: View>: View {
       accessory()
 
       if showsChevron {
-        Image(systemName: "chevron.right")
+        Image(systemName: "chevron.forward")
           .font(.footnote.bold())
           .foregroundStyle(.tertiary)
           .accessibilityHidden(true)
@@ -46,7 +46,7 @@ struct SettingRow<Accessory: View>: View {
 }
 
 extension SettingRow where Accessory == EmptyView {
-  init(icon: String, title: String, textColor: Color = .primary, accent: Color = .accentBrand, showsChevron: Bool = false) {
+  init(icon: String, title: LocalizedStringKey, textColor: Color = .primary, accent: Color = .accentBrand, showsChevron: Bool = false) {
     self.init(icon: icon, title: title, textColor: textColor, accent: accent, showsChevron: showsChevron) { EmptyView() }
   }
 }

@@ -32,6 +32,17 @@ nonisolated enum PostCategory: String, CaseIterable, Hashable, Sendable {
   case culture
   case adventure
   case personal
+
+  var title: String {
+    switch self {
+    case .trending: String(localized: "Trending")
+    case .historical: String(localized: "Historical")
+    case .food: String(localized: "Food", comment: "Community category")
+    case .culture: String(localized: "Culture")
+    case .adventure: String(localized: "Adventure")
+    case .personal: String(localized: "Personal")
+    }
+  }
 }
 
 /// Everything needed to publish a new post. Images are uploaded first; `imageURLs` holds their public URLs.

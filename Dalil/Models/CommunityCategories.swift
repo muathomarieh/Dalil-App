@@ -23,6 +23,17 @@ enum CommunityCategories: String, Hashable, CaseIterable, Identifiable {
   
   var id: String { rawValue }
 
+  var title: String {
+    switch self {
+    case .Trending: String(localized: "Trending")
+    case .Historical: String(localized: "Historical")
+    case .food: String(localized: "Food", comment: "Community category")
+    case .culture: String(localized: "Culture")
+    case .adventure: String(localized: "Adventure")
+    case .personal: String(localized: "Personal")
+    }
+  }
+
   /// The API category this UI chip filters by.
   var postCategory: PostCategory {
     switch self {

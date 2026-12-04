@@ -11,7 +11,7 @@ struct ToggleRow: View {
 
   // MARK: - Properties
   let icon: String
-  let title: String
+  let title: LocalizedStringKey
   @Binding var isOn: Bool
 
   // MARK: - Body

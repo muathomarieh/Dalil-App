@@ -34,13 +34,13 @@ final class SellerService: SellerServiceProtocol {
     var issues: [SellerProfileField: String] = [:]
     let name = draft.storeName.trimmingCharacters(in: .whitespacesAndNewlines)
     if !SellerProfileDraft.storeNameLength.contains(name.count) {
-      issues[.storeName] = "Store names are \(SellerProfileDraft.storeNameLength.lowerBound)–\(SellerProfileDraft.storeNameLength.upperBound) characters."
+      issues[.storeName] = String(localized: "Store names are \(SellerProfileDraft.storeNameLength.lowerBound)–\(SellerProfileDraft.storeNameLength.upperBound) characters.")
     }
     if draft.bio.count > SellerProfileDraft.maxBioLength {
-      issues[.bio] = "Keep your story under \(SellerProfileDraft.maxBioLength) characters."
+      issues[.bio] = String(localized: "Keep your story under \(SellerProfileDraft.maxBioLength) characters.")
     }
     if draft.city.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-      issues[.city] = "Choose where you're based."
+      issues[.city] = String(localized: "Choose where you're based.")
     }
     return issues
   }
@@ -68,35 +68,35 @@ final class SellerService: SellerServiceProtocol {
       issues[.kind] = CommerceError.digitalNotAllowedForSellers.errorDescription
     }
     if draft.category.kind != draft.kind {
-      issues[.category] = "Pick a category for \(draft.kind.pluralTitle.lowercased())."
+      issues[.category] = String(localized: "Pick a category for \(draft.kind.pluralTitle.lowercased()).")
     }
     let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
     if !ProductDraft.titleLength.contains(title.count) {
-      issues[.title] = "Titles are \(ProductDraft.titleLength.lowerBound)–\(ProductDraft.titleLength.upperBound) characters."
+      issues[.title] = String(localized: "Titles are \(ProductDraft.titleLength.lowerBound)–\(ProductDraft.titleLength.upperBound) characters.")
     }
     let description = draft.description.trimmingCharacters(in: .whitespacesAndNewlines)
     if description.count < 20 {
-      issues[.description] = "Tell buyers a little more (at least 20 characters)."
+      issues[.description] = String(localized: "Tell buyers a little more (at least 20 characters).")
     } else if description.count > ProductDraft.maxDescriptionLength {
-      issues[.description] = "Descriptions can be at most \(ProductDraft.maxDescriptionLength) characters."
+      issues[.description] = String(localized: "Descriptions can be at most \(ProductDraft.maxDescriptionLength) characters.")
     }
     if draft.priceMinor <= 0 {
-      issues[.price] = "Enter a price above zero."
+      issues[.price] = String(localized: "Enter a price above zero.")
     }
     if !ProductDraft.allowedCurrencies.contains(draft.currency.uppercased()) {
-      issues[.price] = "Prices can be in \(ProductDraft.allowedCurrencies.joined(separator: ", "))."
+      issues[.price] = String(localized: "Prices can be in \(ProductDraft.allowedCurrencies.joined(separator: ", ")).")
     }
     if let stock = draft.stock {
       if draft.kind != .physical {
-        issues[.stock] = "Only physical items track stock."
+        issues[.stock] = String(localized: "Only physical items track stock.")
       } else if stock < 0 {
-        issues[.stock] = "Stock can't be negative."
+        issues[.stock] = String(localized: "Stock can't be negative.")
       }
     }
     if imageCount == 0 {
-      issues[.photos] = "Add at least one photo."
+      issues[.photos] = String(localized: "Add at least one photo.")
     } else if imageCount > ProductDraft.maxImages {
-      issues[.photos] = "You can add up to \(ProductDraft.maxImages) photos."
+      issues[.photos] = String(localized: "You can add up to \(ProductDraft.maxImages) photos.")
     }
     return issues
   }
@@ -130,7 +130,7 @@ final class SellerService: SellerServiceProtocol {
 
   func updateOrder(_ order: SellerOrder, to status: OrderStatus, trackingNumber: String?) async throws -> SellerOrder {
     guard order.allowedTransitions.contains(status) else {
-      throw CommerceError.invalid(reason: "This order can't be marked \(status.title.lowercased()).")
+      throw CommerceError.invalid(reason: String(localized: "This order can't be marked \(status.title.lowercased())."))
     }
     let tracking = trackingNumber?.trimmingCharacters(in: .whitespacesAndNewlines)
     return try await repository.updateOrder(

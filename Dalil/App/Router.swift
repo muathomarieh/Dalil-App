@@ -30,6 +30,7 @@ enum Route: Hashable {
   case arExperience(placeId: String)
   case settings
   case bugReport
+  case photoCredits
   case profile
   case  addPost
   /// The AI guide, focused on the place it was opened from.

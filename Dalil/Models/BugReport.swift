@@ -17,11 +17,11 @@ nonisolated enum BugReportCategory: String, CaseIterable, Hashable, Sendable {
 
   var title: String {
     switch self {
-    case .bug: "Something doesn't work"
-    case .crash: "The app crashed"
-    case .design: "Looks wrong"
-    case .content: "Wrong information"
-    case .other: "Something else"
+    case .bug: String(localized: "Something doesn't work")
+    case .crash: String(localized: "The app crashed")
+    case .design: String(localized: "Looks wrong")
+    case .content: String(localized: "Wrong information")
+    case .other: String(localized: "Something else")
     }
   }
 

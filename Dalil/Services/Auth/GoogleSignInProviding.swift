@@ -29,10 +29,10 @@ nonisolated enum GoogleSignInError: LocalizedError, Equatable, Sendable {
 
   var errorDescription: String? {
     switch self {
-    case .notConfigured: return "Google sign-in isn't set up for this build."
+    case .notConfigured: return String(localized: "Google sign-in isn't set up for this build.")
     case .cancelled: return nil
-    case .noPresenter: return "Couldn't open Google sign-in. Please try again."
-    case .missingToken: return "Google didn't return a sign-in token. Please try again."
+    case .noPresenter: return String(localized: "Couldn't open Google sign-in. Please try again.")
+    case .missingToken: return String(localized: "Google didn't return a sign-in token. Please try again.")
     }
   }
 }

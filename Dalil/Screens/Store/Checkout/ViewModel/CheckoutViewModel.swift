@@ -68,7 +68,7 @@ final class CheckoutViewModel {
   func placeOrder() async {
     showsValidation = true
     if requiresAddress && !orderService.addressIssues(address).isEmpty {
-      errorMessage = "Please check the highlighted fields."
+      errorMessage = String(localized: "Please check the highlighted fields.")
       return
     }
     isWorking = true

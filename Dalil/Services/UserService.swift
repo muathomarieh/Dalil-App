@@ -33,7 +33,7 @@ final class UserService: UserServiceProtocol {
   func updateProfile(displayName: String?, bio: String?) async throws -> UserModel {
     let displayName = displayName?.trimmingCharacters(in: .whitespacesAndNewlines)
     if displayName?.isEmpty == true {
-      throw DataError.validation(reason: "Display name can't be empty.")
+      throw DataError.validation(reason: String(localized: "Display name can't be empty."))
     }
     return try await repository.updateMe(UserProfileUpdate(displayName: displayName, bio: bio))
   }

@@ -51,7 +51,7 @@ struct ARExperienceScreen: View {
       }
 
       ARExperienceOverlay(
-        title: viewModel.experience?.title ?? "AR Experience",
+        title: viewModel.experience?.title ?? String(localized: "AR Experience"),
         subtitle: viewModel.experience?.subtitle ?? "",
         instruction: viewModel.errorMessage == nil ? viewModel.instructionText : nil,
         showsReset: viewModel.isARSupported && viewModel.placementState == .placed,

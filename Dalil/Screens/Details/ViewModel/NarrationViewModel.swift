@@ -35,7 +35,7 @@ final class NarrationViewModel {
   var isActive: Bool { state == .playing || state == .loading }
   /// 0…1, 0 while the length is unknown.
   var progress: Double { duration > 0 ? min(max(elapsed / duration, 0), 1) : 0 }
-  var errorMessage: String? { state == .failed ? "Couldn't play the narration." : nil }
+  var errorMessage: String? { state == .failed ? String(localized: "Couldn't play the narration.") : nil }
 
   // MARK: - Dependencies
   private let player: NarrationPlayerProtocol

@@ -44,7 +44,7 @@ struct TopSellerBubble: View {
     }
     .frame(width: diameter + 26)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(seller.storeName), \(seller.city)\(seller.isVerified ? ", verified" : "")")
+    .accessibilityLabel("\(seller.storeName), \(seller.city)\(seller.isVerified ? String(localized: ", verified") : "")")
     .accessibilityAddTraits(.isButton)
   }
 }

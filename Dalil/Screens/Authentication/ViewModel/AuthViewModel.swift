@@ -135,12 +135,12 @@ final class AuthViewModel {
   // TODO: - Enhance Validation
   private func validateEmail() -> Bool {
     if email.isEmpty {
-      errorMessage = "Email is required"
+      errorMessage = String(localized: "Email is required")
       return false
     }
 
     if password.isEmpty {
-      errorMessage = "Password is required"
+      errorMessage = String(localized: "Password is required")
       return false
     }
 
@@ -149,7 +149,7 @@ final class AuthViewModel {
 
   private func validateSignUp() -> Bool {
     if displayName.isEmpty {
-      errorMessage = "Display name is required"
+      errorMessage = String(localized: "Display name is required")
       return false
     }
 
@@ -158,7 +158,7 @@ final class AuthViewModel {
     }
 
     if password.count < 8 {
-      errorMessage = "Password must be at least 8 characters"
+      errorMessage = String(localized: "Password must be at least 8 characters")
       return false
     }
 

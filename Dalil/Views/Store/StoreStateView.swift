@@ -11,14 +11,14 @@ import SwiftUI
 struct StoreStateView: View {
 
   enum Kind {
-    case loading(String = "Loading…")
-    case empty(symbol: String, title: String, message: String)
+    case loading(LocalizedStringKey = "Loading…")
+    case empty(symbol: String, title: LocalizedStringKey, message: LocalizedStringKey)
     case error(message: String)
   }
 
   // MARK: - Properties
   let kind: Kind
-  var actionTitle: String? = nil
+  var actionTitle: LocalizedStringKey? = nil
   var action: (() -> Void)? = nil
 
   // MARK: - Body
@@ -35,12 +35,12 @@ struct StoreStateView: View {
 
       case .empty(let symbol, let title, let message):
         illustration(symbol)
-        texts(title: title, message: message)
+        texts(title: Text(title), message: Text(message))
         actionButton
 
       case .error(let message):
         illustration("wifi.exclamationmark")
-        texts(title: "Something went wrong", message: message)
+        texts(title: Text("Something went wrong"), message: Text(message))
         actionButton
       }
     }
@@ -68,12 +68,12 @@ struct StoreStateView: View {
     .accessibilityHidden(true)
   }
 
-  private func texts(title: String, message: String) -> some View {
+  private func texts(title: Text, message: Text) -> some View {
     VStack(spacing: 8) {
-      Text(title)
+      title
         .font(.storeDisplay(.title3))
         .multilineTextAlignment(.center)
-      Text(message)
+      message
         .font(.subheadline)
         .foregroundStyle(Color.textSecondary)
         .multilineTextAlignment(.center)

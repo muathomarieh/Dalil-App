@@ -82,6 +82,13 @@ enum AuthTab: String, CaseIterable, Identifiable {
   case login = "Login"
   case register = "Register"
   var id: String { rawValue }
+
+  var title: String {
+    switch self {
+    case .login: String(localized: "Login")
+    case .register: String(localized: "Register")
+    }
+  }
 }
 
 nonisolated enum UserType: String, CaseIterable, Identifiable, Hashable, Codable, Sendable {

@@ -12,7 +12,7 @@ struct FloatingButtonView: View {
 
   // MARK: - Properties
   let iconName: String
-  let accessibilityLabel: String
+  let accessibilityLabel: LocalizedStringKey
   let diameter: CGFloat
   let buttonColor: Color
   let fontColor: Color
@@ -21,7 +21,7 @@ struct FloatingButtonView: View {
   // MARK: - Init
   init(
     iconName: String = "plus",
-    accessibilityLabel: String,
+    accessibilityLabel: LocalizedStringKey,
     diameter: CGFloat = 64,
     buttonColor: Color = .accentBrand,
     fontColor: Color = .white,

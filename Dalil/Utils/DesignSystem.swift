@@ -83,7 +83,26 @@ extension View {
   func overlineStyle() -> some View {
     font(.overline)
       .textCase(.uppercase)
-      .tracking(1.2)
+      .latinTracking(1.2)
       .foregroundStyle(.secondary)
+  }
+}
+
+// MARK: - Letter Spacing
+
+extension View {
+  /// Letter spacing for Latin captions. Arabic is cursive, so spacing would break the joined letters:
+  /// in right-to-left layouts no tracking is applied.
+  func latinTracking(_ tracking: CGFloat) -> some View {
+    modifier(LatinTracking(tracking: tracking))
+  }
+}
+
+private struct LatinTracking: ViewModifier {
+  let tracking: CGFloat
+  @Environment(\.layoutDirection) private var layoutDirection
+
+  func body(content: Content) -> some View {
+    content.tracking(layoutDirection == .rightToLeft ? 0 : tracking)
   }
 }

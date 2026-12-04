@@ -14,6 +14,15 @@ struct DetailsScreen: View {
     case reviews = "Reviews"
     case arView = "AR View"
     case more = "More"
+
+    var title: LocalizedStringKey {
+      switch self {
+      case .about: "About"
+      case .reviews: "Reviews"
+      case .arView: "AR View"
+      case .more: "More"
+      }
+    }
   }
 
   // MARK: - Private Properties

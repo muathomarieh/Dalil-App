@@ -71,7 +71,7 @@ final class CartService: CartServiceProtocol {
     let current = cart.quantity(of: product.id)
     let target = current + quantity
     if target > product.maxOrderQuantity {
-      throw CommerceError.invalid(reason: product.stock.map { "Only \($0) available." } ?? "You can add up to \(Product.unlimitedQuantityCap).")
+      throw CommerceError.invalid(reason: product.stock.map { String(localized: "Only \($0) available.") } ?? String(localized: "You can add up to \(Product.unlimitedQuantityCap)."))
     }
     try await setQuantity(target, for: product)
   }

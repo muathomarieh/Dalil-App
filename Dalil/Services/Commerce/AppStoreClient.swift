@@ -120,15 +120,14 @@ final class StoreKitClient: AppStoreClientProtocol {
   }
 
   private static func period(of period: StoreKit.Product.SubscriptionPeriod) -> String {
-    let unit: String
+    let count = period.value
     switch period.unit {
-    case .day: unit = "day"
-    case .week: unit = "week"
-    case .month: unit = "month"
-    case .year: unit = "year"
-    @unknown default: unit = "period"
+    case .day: return count == 1 ? String(localized: "day") : String(localized: "\(count) days")
+    case .week: return count == 1 ? String(localized: "week") : String(localized: "\(count) weeks")
+    case .month: return count == 1 ? String(localized: "month") : String(localized: "\(count) months")
+    case .year: return count == 1 ? String(localized: "year") : String(localized: "\(count) years")
+    @unknown default: return String(localized: "period")
     }
-    return period.value == 1 ? unit : "\(period.value) \(unit)s"
   }
 }
 

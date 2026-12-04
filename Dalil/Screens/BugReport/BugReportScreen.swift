@@ -81,7 +81,7 @@ struct BugReportScreen: View {
           HStack {
             Text("Sent with Dalil \(viewModel.device.appVersion) · \(viewModel.device.osVersion) · \(viewModel.device.deviceModel)")
             Spacer(minLength: Spacing.xs)
-            Text("\(viewModel.remainingCharacters)")
+            Text(viewModel.remainingCharacters, format: .number)
               .monospacedDigit()
               .foregroundStyle(viewModel.remainingCharacters < 0 ? .red : .secondary)
               .accessibilityLabel("\(viewModel.remainingCharacters) characters left")

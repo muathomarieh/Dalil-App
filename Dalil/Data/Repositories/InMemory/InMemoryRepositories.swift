@@ -359,7 +359,7 @@ final class InMemoryUploadRepository: UploadRepositoryProtocol {
 
   func upload(_ image: ImageUpload, kind: UploadKind) async throws -> String {
     guard image.data.count <= ImageUpload.maxBytes else {
-      throw DataError.validation(reason: "Images must be 10 MB or smaller.")
+      throw DataError.validation(reason: String(localized: "Images must be 10 MB or smaller."))
     }
     let fileURL = FileManager.default.temporaryDirectory
       .appending(path: "uploads/\(kind.rawValue)/\(UUID().uuidString).img")

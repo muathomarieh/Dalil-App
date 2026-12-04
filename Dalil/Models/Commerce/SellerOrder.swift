@@ -27,7 +27,7 @@ nonisolated struct SellerOrder: Identifiable, Hashable, Sendable {
   var updatedAt: Date
 
   var subtotal: Money { Money(minorUnits: subtotalMinor, currency: currency) }
-  var buyerName: String { buyer?.displayName ?? "Deleted user" }
+  var buyerName: String { buyer?.displayName ?? String(localized: "Deleted user") }
   /// "Refund pending" / "Refunded", or `nil` when no refund is involved.
   var refundLabel: String? { refundStatus == .none ? nil : refundStatus.title }
   var number: String { Order.number(for: orderId) }

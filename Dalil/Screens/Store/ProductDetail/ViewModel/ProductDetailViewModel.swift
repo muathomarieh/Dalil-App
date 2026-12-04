@@ -40,10 +40,10 @@ final class ProductDetailViewModel {
   var priceText: String {
     guard let product else { return "" }
     if product.isDigital, let storeInfo {
-      return storeInfo.subscriptionPeriod.map { "\(storeInfo.displayPrice) / \($0)" } ?? storeInfo.displayPrice
+      return storeInfo.subscriptionPeriod.map { String(localized: "\(storeInfo.displayPrice) / \($0)") } ?? storeInfo.displayPrice
     }
     let base = product.price.formatted()
-    return product.isSubscription ? "\(base) / month" : base
+    return product.isSubscription ? String(localized: "\(base) / month") : base
   }
 
   var quantityRange: ClosedRange<Int> {
@@ -120,7 +120,7 @@ final class ProductDetailViewModel {
       case .purchased:
         purchaseCount += 1
       case .pending:
-        message = "Your purchase is awaiting approval. We'll unlock it as soon as it's confirmed."
+        message = String(localized: "Your purchase is awaiting approval. We'll unlock it as soon as it's confirmed.")
       case .cancelled:
         break
       }

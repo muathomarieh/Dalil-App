@@ -61,7 +61,7 @@ struct QuickAccessView: View {
         }
         .buttonStyle(.plain)
         .disabled(!isGoogleAvailable)
-        .accessibilityHint(isGoogleAvailable ? "" : "Not available in this build")
+        .accessibilityHint(isGoogleAvailable ? Text(verbatim: "") : Text("Not available in this build"))
 
         if !isGoogleAvailable {
           Text("Google sign-in isn't set up for this build.")
@@ -82,7 +82,7 @@ struct QuickAccessView: View {
       guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
             let tokenData = credential.identityToken,
             let identityToken = String(data: tokenData, encoding: .utf8) else {
-        appleSignInFailed("Apple didn't return a sign-in token. Please try again.")
+        appleSignInFailed(String(localized: "Apple didn't return a sign-in token. Please try again."))
         return
       }
       let name = credential.fullName

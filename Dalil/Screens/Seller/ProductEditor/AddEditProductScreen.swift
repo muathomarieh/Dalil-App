@@ -39,7 +39,7 @@ struct AddEditProductScreen: View {
         VStack(alignment: .leading, spacing: 8) {
           Text("WHAT ARE YOU LISTING?")
             .font(.caption.weight(.semibold))
-            .tracking(0.6)
+            .latinTracking(0.6)
             .foregroundStyle(Color.textSecondary)
           Picker("Kind", selection: $viewModel.kind) {
             ForEach(ProductKind.sellerKinds) { kind in

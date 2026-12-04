@@ -30,27 +30,27 @@ struct SellerProductRow: View {
           Text(product.price.formatted())
             .font(.caption.weight(.bold).monospacedDigit())
             .foregroundStyle(Color.accentBrand)
-          Text("·").foregroundStyle(Color.textSecondary)
+          Text(verbatim: "·").foregroundStyle(Color.textSecondary)
           Text(stockText)
             .font(.caption)
             .foregroundStyle(product.isSoldOut ? .red : Color.textSecondary)
         }
       }
       Spacer(minLength: 8)
-      Image(systemName: "chevron.right")
+      Image(systemName: "chevron.forward")
         .font(.caption.weight(.bold))
         .foregroundStyle(Color.textSecondary)
     }
     .padding(12)
     .storeCard(cornerRadius: 18)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(product.title), \(product.price.formatted()), \(stockText)\(product.isActive ? "" : ", hidden")")
+    .accessibilityLabel("\(product.title), \(product.price.formatted()), \(stockText)\(product.isActive ? "" : String(localized: ", hidden"))")
     .accessibilityAddTraits(.isButton)
   }
 
   private var stockText: String {
-    guard let stock = product.stock else { return product.kind == .experience ? "Open availability" : "Unlimited" }
-    if stock == 0 { return "Sold out" }
-    return product.kind == .experience ? "\(stock) spots" : "\(stock) in stock"
+    guard let stock = product.stock else { return product.kind == .experience ? String(localized: "Open availability") : String(localized: "Unlimited") }
+    if stock == 0 { return String(localized: "Sold out") }
+    return product.kind == .experience ? String(localized: "\(stock) spots") : String(localized: "\(stock) in stock")
   }
 }

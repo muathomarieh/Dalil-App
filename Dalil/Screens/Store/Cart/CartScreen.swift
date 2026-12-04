@@ -80,7 +80,7 @@ struct CartScreen: View {
 
       Section {
         summaryRow("Subtotal", value: viewModel.cart.subtotal.formatted(), isEmphasized: true)
-        summaryRow("Delivery", value: viewModel.cart.containsPhysicalItems ? "Calculated at checkout" : "No delivery needed")
+        summaryRow("Delivery", value: viewModel.cart.containsPhysicalItems ? String(localized: "Calculated at checkout") : String(localized: "No delivery needed"))
       }
       .listRowBackground(Color.mediumSlate)
     }
@@ -132,7 +132,7 @@ struct CartScreen: View {
     .accessibilityAddTraits(.isHeader)
   }
 
-  private func summaryRow(_ title: String, value: String, isEmphasized: Bool = false) -> some View {
+  private func summaryRow(_ title: LocalizedStringKey, value: String, isEmphasized: Bool = false) -> some View {
     HStack {
       Text(title)
         .font(isEmphasized ? .headline : .subheadline)

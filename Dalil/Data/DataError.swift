@@ -22,21 +22,21 @@ nonisolated enum DataError: LocalizedError, Equatable, Sendable {
   var errorDescription: String? {
     switch self {
     case .notFound:
-      return "We couldn't find what you were looking for."
+      return String(localized: "We couldn't find what you were looking for.")
     case .unauthorized:
-      return "Your session has expired. Please sign in again."
+      return String(localized: "Your session has expired. Please sign in again.")
     case .forbidden:
-      return "You don't have permission to do that."
+      return String(localized: "You don't have permission to do that.")
     case .conflict:
-      return "That already exists."
+      return String(localized: "That already exists.")
     case .validation(let reason):
       return reason
     case .network:
-      return "You appear to be offline. Check your connection and try again."
+      return String(localized: "You appear to be offline. Check your connection and try again.")
     case .server:
-      return "Something went wrong on our side. Please try again later."
+      return String(localized: "Something went wrong on our side. Please try again later.")
     case .decoding:
-      return "We received an unexpected response. Please update the app or try again."
+      return String(localized: "We received an unexpected response. Please update the app or try again.")
     }
   }
 }
