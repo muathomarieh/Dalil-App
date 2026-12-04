@@ -14,6 +14,7 @@ struct BottomSheetCard: View {
   @Binding var selectedTab: DetailsScreen.Section
   var animation: Namespace.ID
   var narration: NarrationViewModel? = nil
+  var reviews: ReviewsViewModel? = nil
   var onStartAR: () -> Void = {}
   var onStartChallenge: () -> Void = {}
 
@@ -31,6 +32,10 @@ struct BottomSheetCard: View {
         switch selectedTab {
         case .about:
           AboutSectionView(place: place, narration: narration, onStartChallenge: onStartChallenge)
+        case .reviews:
+          if let reviews {
+            ReviewsSectionView(place: place, viewModel: reviews)
+          }
         case .arView:
           ARSectionView(onStart: onStartAR)
         case .more:
