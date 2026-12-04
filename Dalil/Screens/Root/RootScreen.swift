@@ -69,6 +69,8 @@ struct RootScreen: View {
             SettingsScreen()
           case .bugReport:
             BugReportScreen(viewModel: container.makeBugReportViewModel())
+          case .photoCredits:
+            PhotoCreditsScreen()
           case .detail(let placeId):
             DetailsScreen(viewModel: container.makeDetailsViewModel(placeId: placeId))
           case .arExperience(let placeId):
