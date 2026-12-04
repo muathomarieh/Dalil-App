@@ -74,20 +74,20 @@ struct OrderTimelineView: View {
 
   private func title(for step: OrderStatus) -> String {
     switch step {
-    case .pendingPayment: return "Order placed"
-    case .delivered where !isDeliverable: return "Completed"
+    case .pendingPayment: return String(localized: "Order placed")
+    case .delivered where !isDeliverable: return String(localized: "Completed")
     default: return step.title
     }
   }
 
   private var caption: String {
     switch status {
-    case .pendingPayment: return "Waiting for payment to go through."
-    case .paid: return isDeliverable ? "The maker is preparing your order." : "Your hosts have your booking."
-    case .shipped: return "On its way to you."
-    case .delivered: return isDeliverable ? "Delivered. Enjoy!" : "Hope you loved it!"
-    case .cancelled: return "This order was cancelled. Any payment is returned."
-    case .refunded: return "Refunded to your original payment method."
+    case .pendingPayment: return String(localized: "Waiting for payment to go through.")
+    case .paid: return isDeliverable ? String(localized: "The maker is preparing your order.") : String(localized: "Your hosts have your booking.")
+    case .shipped: return String(localized: "On its way to you.")
+    case .delivered: return isDeliverable ? String(localized: "Delivered. Enjoy!") : String(localized: "Hope you loved it!")
+    case .cancelled: return String(localized: "This order was cancelled. Any payment is returned.")
+    case .refunded: return String(localized: "Refunded to your original payment method.")
     }
   }
 }

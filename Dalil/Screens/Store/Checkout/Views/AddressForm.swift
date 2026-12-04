@@ -33,7 +33,7 @@ struct AddressForm: View {
       }
 
       HStack(spacing: 8) {
-        Text("🇯🇴").accessibilityHidden(true)
+        Text(verbatim: "🇯🇴").accessibilityHidden(true)
         Text("Delivering within Jordan")
           .font(.subheadline)
           .foregroundStyle(Color.textSecondary)

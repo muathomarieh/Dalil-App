@@ -116,7 +116,7 @@ final class PhotoChallengeViewModel {
     if let photo {
       addPost.addImages([photo])
     }
-    addPost.text = "Photo Challenge complete at \(place.name)! #PhotoChallenge"
+    addPost.text = String(localized: "Photo Challenge complete at \(place.name)! #PhotoChallenge")
   }
 
   // MARK: - Helpers

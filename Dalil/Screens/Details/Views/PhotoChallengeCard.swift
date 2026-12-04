@@ -25,7 +25,7 @@ struct PhotoChallengeCard: View {
           .padding(.trailing, 72)
           .fixedSize(horizontal: false, vertical: true)
 
-        Label("Start Challenge", systemImage: "arrow.right")
+        Label("Start Challenge", systemImage: "arrow.forward")
           .labelStyle(.titleTrailingIcon)
           .font(.subheadline.weight(.semibold))
           .foregroundStyle(Color.accentBrand)

@@ -39,10 +39,10 @@ struct NarrationControl: View {
       }
       .buttonStyle(PressableButtonStyle())
       .accessibilityLabel(viewModel.isActive ? "Pause narration" : "Listen to the description")
-      .accessibilityHint(viewModel.isActive ? "" : "Plays a spoken version of this description")
+      .accessibilityHint(viewModel.isActive ? Text(verbatim: "") : Text("Plays a spoken version of this description"))
 
       VStack(alignment: .leading, spacing: Spacing.xxs) {
-        Text(viewModel.errorMessage ?? "Listen")
+        Text(viewModel.errorMessage ?? String(localized: "Listen"))
           .font(.subheadline.weight(.semibold))
           .foregroundStyle(viewModel.state == .failed ? Color.secondary : Color.primary)
 
@@ -62,14 +62,13 @@ struct NarrationControl: View {
 
   // MARK: - Helpers
   private var accessibilityProgress: String {
-    guard viewModel.duration > 0 else { return "Not started" }
-    return "\(Self.clock(viewModel.elapsed)) of \(Self.clock(viewModel.duration))"
+    guard viewModel.duration > 0 else { return String(localized: "Not started") }
+    return String(localized: "\(Self.clock(viewModel.elapsed)) of \(Self.clock(viewModel.duration))")
   }
 
   /// 75 → "1:15".
   private static func clock(_ seconds: TimeInterval) -> String {
-    let total = Int(seconds.rounded())
-    return String(format: "%d:%02d", total / 60, total % 60)
+    Duration.seconds(Int(seconds.rounded())).formatted(.time(pattern: .minuteSecond))
   }
 }
 

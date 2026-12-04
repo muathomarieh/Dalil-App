@@ -49,8 +49,8 @@ nonisolated enum LandmarkRecognitionError: LocalizedError, Equatable {
 
   var errorDescription: String? {
     switch self {
-    case .modelUnavailable: "Photo recognition isn't available right now."
-    case .unreadableImage: "That photo couldn't be read. Try another one."
+    case .modelUnavailable: String(localized: "Photo recognition isn't available right now.")
+    case .unreadableImage: String(localized: "That photo couldn't be read. Try another one.")
     }
   }
 }

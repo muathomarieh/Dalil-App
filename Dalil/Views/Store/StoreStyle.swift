@@ -21,13 +21,25 @@ extension Font {
 
 /// Small uppercase label above titles ("DALIL EXCLUSIVES").
 struct Eyebrow: View {
-  let text: String
-  var color: Color = .accentBrand
+  private let text: Text
+  private let color: Color
+
+  init(text: LocalizedStringKey, color: Color = .accentBrand) {
+    self.text = Text(text)
+    self.color = color
+  }
+
+  /// For text that is already localized (or is user / backend content).
+  init(verbatim: String, color: Color = .accentBrand) {
+    self.text = Text(verbatim: verbatim)
+    self.color = color
+  }
 
   var body: some View {
-    Text(text.uppercased())
+    text
+      .textCase(.uppercase)
       .font(.caption2.weight(.bold))
-      .tracking(1.4)
+      .latinTracking(1.4)
       .foregroundStyle(color)
   }
 }
@@ -36,9 +48,9 @@ struct Eyebrow: View {
 
 /// Eyebrow + serif title with an optional trailing action.
 struct StoreSectionTitle: View {
-  let eyebrow: String?
-  let title: String
-  var actionTitle: String? = nil
+  let eyebrow: LocalizedStringKey?
+  let title: LocalizedStringKey
+  var actionTitle: LocalizedStringKey? = nil
   var action: (() -> Void)? = nil
 
   var body: some View {

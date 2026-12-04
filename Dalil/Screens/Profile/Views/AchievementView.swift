@@ -31,7 +31,7 @@ struct AchievementView: View {
     }
     .frame(maxWidth: .infinity)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(achievement.title), \(achievement.rarity.rawValue)")
+    .accessibilityLabel("\(achievement.title), \(achievement.rarity.title)")
     .accessibilityHint(achievement.description)
   }
 

@@ -73,7 +73,7 @@ struct SellerOrdersScreen: View {
           Button {
             withAnimation(.snappy) { viewModel.statusFilter = status }
           } label: {
-            Text(status.map { $0 == .paid ? "To fulfil" : $0.title } ?? "All")
+            Text(status.map { $0 == .paid ? String(localized: "To fulfil") : $0.title } ?? String(localized: "All"))
               .font(.subheadline.weight(.semibold))
               .foregroundStyle(isSelected ? .white : .primary)
               .padding(.horizontal, 14).padding(.vertical, 9)

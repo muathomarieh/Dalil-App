@@ -75,7 +75,7 @@ final class PurchaseService: PurchaseServiceProtocol {
 
   func purchase(_ product: Product, accountId: String?) async throws -> PurchaseOutcome {
     guard product.isDigital, let appStoreProductId = product.appStoreProductId else {
-      throw CommerceError.invalid(reason: "Only Dalil digital items are bought through the App Store.")
+      throw CommerceError.invalid(reason: String(localized: "Only Dalil digital items are bought through the App Store."))
     }
     let token = accountId.flatMap(UUID.init(uuidString:))
     switch try await appStore.purchase(appStoreProductId: appStoreProductId, appAccountToken: token) {
@@ -102,9 +102,9 @@ final class PurchaseService: PurchaseServiceProtocol {
     do {
       granted = try await entitlements.submitAppleTransaction(signedTransaction: transaction.jwsRepresentation)
     } catch DataError.conflict {
-      throw CommerceError.invalid(reason: "This purchase is linked to a different Dalil account.")
+      throw CommerceError.invalid(reason: String(localized: "This purchase is linked to a different Dalil account."))
     } catch DataError.forbidden {
-      throw CommerceError.invalid(reason: "This purchase was made while signed in to another Dalil account.")
+      throw CommerceError.invalid(reason: String(localized: "This purchase was made while signed in to another Dalil account."))
     }
     apply(granted)
     await transaction.finish()

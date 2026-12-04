@@ -16,10 +16,10 @@ enum StoreFilter: String, CaseIterable, Identifiable {
 
   var title: String {
     switch self {
-    case .all: return "All"
-    case .experiences: return "Experiences"
-    case .souvenirs: return "Souvenirs"
-    case .digital: return "Digital"
+    case .all: return String(localized: "All")
+    case .experiences: return String(localized: "Experiences")
+    case .souvenirs: return String(localized: "Souvenirs")
+    case .digital: return String(localized: "Digital")
     }
   }
 
@@ -169,7 +169,7 @@ final class StoreViewModel {
     defer { isRestoring = false }
     do {
       try await purchaseService.restorePurchases()
-      message = "Your purchases are up to date."
+      message = String(localized: "Your purchases are up to date.")
     } catch {
       message = error.localizedDescription
     }

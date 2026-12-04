@@ -93,18 +93,18 @@ struct ProductCard: View {
 
   private var priceString: String {
     if let displayPrice { return displayPrice }
-    return product.kind == .experience ? "from \(product.price.formatted())" : product.price.formatted()
+    return product.kind == .experience ? String(localized: "from \(product.price.formatted())") : product.price.formatted()
   }
 
   private var subtitle: String {
-    if product.isDigital { return "By Dalil" }
+    if product.isDigital { return String(localized: "By Dalil") }
     return [showsSeller ? product.seller?.storeName : nil, product.city].compactMap { $0 }.joined(separator: " · ")
   }
 
   private var accessibilityText: String {
     var parts = [product.title, subtitle, priceString]
-    if isOwned { parts.append("Owned") }
-    if product.isSoldOut { parts.append("Sold out") }
+    if isOwned { parts.append(String(localized: "Owned")) }
+    if product.isSoldOut { parts.append(String(localized: "Sold out")) }
     return parts.joined(separator: ", ")
   }
 }

@@ -19,7 +19,7 @@ struct AIChatScreenHeader: View {
   var body: some View {
     HStack(spacing: Spacing.sm) {
       Button(action: onBack) {
-        Image(systemName: "chevron.left")
+        Image(systemName: "chevron.backward")
           .font(.title3.weight(.semibold))
           .frame(width: Layout.minTapTarget, height: Layout.minTapTarget)
       }

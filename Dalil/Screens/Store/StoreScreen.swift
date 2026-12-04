@@ -276,8 +276,8 @@ struct StoreScreen: View {
 
   private var resultsTitle: String {
     let search = viewModel.searchText.trimmingCharacters(in: .whitespaces)
-    if !search.isEmpty { return "Results for “\(search)”" }
-    return viewModel.filter == .all ? "All items" : viewModel.filter.title
+    if !search.isEmpty { return String(localized: "Results for “\(search)”") }
+    return viewModel.filter == .all ? String(localized: "All items") : viewModel.filter.title
   }
 
   // MARK: - Actions

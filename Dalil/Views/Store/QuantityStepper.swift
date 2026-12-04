@@ -13,9 +13,11 @@ struct QuantityStepper: View {
   // MARK: - Properties
   let value: Int
   var range: ClosedRange<Int> = 1...10
-  /// e.g. "guests" for experiences.
-  var unit: String = "items"
+  /// What is being counted: guests for experiences, items otherwise.
+  var unit: Unit = .items
   let onChange: (Int) -> Void
+
+  enum Unit { case items, guests }
 
   // MARK: - Body
   var body: some View {
@@ -23,7 +25,7 @@ struct QuantityStepper: View {
       stepButton(systemName: value <= range.lowerBound && range.lowerBound == 0 ? "trash" : "minus", delta: -1)
         .disabled(value <= range.lowerBound)
 
-      Text("\(value)")
+      Text(value, format: .number)
         .font(.body.weight(.semibold).monospacedDigit())
         .frame(minWidth: 32)
         .contentTransition(.numericText(value: Double(value)))
@@ -37,7 +39,7 @@ struct QuantityStepper: View {
     .sensoryFeedback(.selection, trigger: value)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("Quantity")
-    .accessibilityValue("\(value) \(unit)")
+    .accessibilityValue(unit == .guests ? Text("\(value) guests") : Text("\(value) items"))
     .accessibilityAdjustableAction { direction in
       switch direction {
       case .increment where value < range.upperBound: onChange(value + 1)

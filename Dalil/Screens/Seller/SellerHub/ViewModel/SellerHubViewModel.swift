@@ -23,7 +23,7 @@ final class SellerHubViewModel {
   enum ListingFilter: String, CaseIterable, Identifiable {
     case active, inactive
     var id: String { rawValue }
-    var title: String { self == .active ? "Active" : "Hidden" }
+    var title: String { self == .active ? String(localized: "Active") : String(localized: "Hidden") }
   }
 
   // MARK: - Properties
@@ -78,7 +78,7 @@ final class SellerHubViewModel {
     } catch is CancellationError {
       return
     } catch DataError.forbidden {
-      state = .failed("The seller hub is for Business accounts. Register as a Business to sell on Dalil.")
+      state = .failed(String(localized: "The seller hub is for Business accounts. Register as a Business to sell on Dalil."))
     } catch {
       if profile == nil { state = .failed(error.localizedDescription) } else { message = error.localizedDescription }
     }

@@ -120,8 +120,10 @@ struct ChatBubble: View {
         .background {
           if isFromCurrentUser {
             ChatBubbleShape(isFromCurrentUser: true).fill(LinearGradient.coral)
+              .flipsForRightToLeftLayoutDirection(true)
           } else {
             ChatBubbleShape(isFromCurrentUser: false).fill(Color(.secondarySystemBackground))
+              .flipsForRightToLeftLayoutDirection(true)
           }
         }
         .accessibilityLabel(accessibilityText)

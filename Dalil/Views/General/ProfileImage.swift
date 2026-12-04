@@ -83,7 +83,7 @@ struct ProfileImage: View {
       .frame(width: diameter, height: diameter)
     }
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(level.map { "Profile photo, level \($0)" } ?? "Profile photo")
+    .accessibilityLabel(level.map { String(localized: "Profile photo, level \($0)") } ?? String(localized: "Profile photo"))
   }
   
   private var placeholderView: some View {

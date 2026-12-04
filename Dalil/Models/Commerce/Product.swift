@@ -17,17 +17,17 @@ nonisolated enum ProductKind: String, CaseIterable, Identifiable, Hashable, Send
 
   var title: String {
     switch self {
-    case .physical: return "Souvenir"
-    case .experience: return "Experience"
-    case .digital: return "Digital"
+    case .physical: return String(localized: "Souvenir")
+    case .experience: return String(localized: "Experience")
+    case .digital: return String(localized: "Digital")
     }
   }
 
   var pluralTitle: String {
     switch self {
-    case .physical: return "Souvenirs"
-    case .experience: return "Experiences"
-    case .digital: return "Digital"
+    case .physical: return String(localized: "Souvenirs")
+    case .experience: return String(localized: "Experiences")
+    case .digital: return String(localized: "Digital")
     }
   }
 
@@ -50,16 +50,16 @@ nonisolated enum ProductCategory: String, CaseIterable, Identifiable, Hashable, 
 
   var title: String {
     switch self {
-    case .souvenirs: return "Souvenirs"
-    case .crafts: return "Crafts"
-    case .food: return "Food"
-    case .apparel: return "Apparel"
-    case .tours: return "Tours"
-    case .workshops: return "Workshops"
-    case .arTours: return "AR Tours"
-    case .guides: return "Guides"
-    case .cosmetics: return "Cosmetics"
-    case .subscription: return "Membership"
+    case .souvenirs: return String(localized: "Souvenirs")
+    case .crafts: return String(localized: "Crafts")
+    case .food: return String(localized: "Food")
+    case .apparel: return String(localized: "Apparel")
+    case .tours: return String(localized: "Tours")
+    case .workshops: return String(localized: "Workshops")
+    case .arTours: return String(localized: "AR Tours")
+    case .guides: return String(localized: "Guides")
+    case .cosmetics: return String(localized: "Cosmetics")
+    case .subscription: return String(localized: "Membership")
     }
   }
 
@@ -149,10 +149,10 @@ nonisolated enum ProductSort: String, CaseIterable, Identifiable, Hashable, Send
 
   var title: String {
     switch self {
-    case .newest: return "Newest"
-    case .priceAsc: return "Price: Low to High"
-    case .priceDesc: return "Price: High to Low"
-    case .rating: return "Top Rated"
+    case .newest: return String(localized: "Newest")
+    case .priceAsc: return String(localized: "Price: Low to High")
+    case .priceDesc: return String(localized: "Price: High to Low")
+    case .rating: return String(localized: "Top Rated")
     }
   }
 }

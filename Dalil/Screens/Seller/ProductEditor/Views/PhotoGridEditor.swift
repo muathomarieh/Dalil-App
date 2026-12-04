@@ -31,7 +31,7 @@ struct PhotoGridEditor: View {
       HStack {
         Text("PHOTOS")
           .font(.caption.weight(.semibold))
-          .tracking(0.6)
+          .latinTracking(0.6)
           .foregroundStyle(Color.textSecondary)
         Spacer()
         Text("\(existingImageURLs.count + newPhotos.count)/\(ProductDraft.maxImages)")

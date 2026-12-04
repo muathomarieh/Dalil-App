@@ -147,13 +147,13 @@ nonisolated enum AuthError: LocalizedError, Equatable, Sendable {
   var errorDescription: String? {
     switch self {
     case .invalidCredentials:
-      return "Invalid email or password"
+      return String(localized: "Invalid email or password")
     case .emailAlreadyInUse:
-      return "Email is already in use"
+      return String(localized: "Email is already in use")
     case .weakPassword:
-      return "Password must be at least 8 characters"
+      return String(localized: "Password must be at least 8 characters")
     case .emailConfirmationRequired:
-      return "Account created. Open the link we emailed you to confirm it, then sign in."
+      return String(localized: "Account created. Open the link we emailed you to confirm it, then sign in.")
     }
   }
 }

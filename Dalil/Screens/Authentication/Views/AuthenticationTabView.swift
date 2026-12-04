@@ -25,7 +25,7 @@ struct AuthenticationTabView: View {
           }
         } label: {
           VStack(spacing: 8) {
-            Text(tab.rawValue)
+            Text(tab.title)
               .font(.title3.weight(.semibold))
               .foregroundStyle(selectedTab == tab ? Color.primary : Color.secondary)
             

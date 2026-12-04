@@ -27,8 +27,6 @@ struct CircleButton: ButtonStyle {
 }
 
 #Preview {
-  Button("") {
-    
-  }
+  Button {} label: { Image(systemName: "xmark") }
   .buttonStyle(CircleButton())
 }

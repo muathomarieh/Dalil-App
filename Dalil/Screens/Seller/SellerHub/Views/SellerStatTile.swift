@@ -13,7 +13,7 @@ struct SellerStatTile: View {
   // MARK: - Properties
   let symbol: String
   let value: String
-  let title: String
+  let title: LocalizedStringKey
   var isHighlighted = false
 
   // MARK: - Body
@@ -42,7 +42,7 @@ struct SellerStatTile: View {
     }
     .modifier(TileSurface(isHighlighted: isHighlighted))
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(title): \(value)")
+    .accessibilityLabel(Text("\(Text(title)): \(value)"))
   }
 }
 

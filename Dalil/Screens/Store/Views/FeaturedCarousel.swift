@@ -92,7 +92,7 @@ private struct FeaturedCard: View {
       .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
       .shadow(color: .black.opacity(0.25), radius: 18, y: 10)
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel("\(product.title), \(subtitle), \(isOwned ? "Owned" : priceText)")
+      .accessibilityLabel("\(product.title), \(subtitle), \(isOwned ? String(localized: "Owned") : priceText)")
       .accessibilityAddTraits(.isButton)
   }
 
@@ -129,12 +129,12 @@ private struct FeaturedCard: View {
   }
 
   private var subtitle: String {
-    product.isDigital ? "By Dalil · \(product.category.title)" : [product.seller?.storeName, product.city].compactMap { $0 }.joined(separator: " · ")
+    product.isDigital ? String(localized: "By Dalil · \(product.category.title)") : [product.seller?.storeName, product.city].compactMap { $0 }.joined(separator: " · ")
   }
 
   private var priceText: String {
     if let price { return price }
-    return product.kind == .experience ? "from \(product.price.formatted())" : product.price.formatted()
+    return product.kind == .experience ? String(localized: "from \(product.price.formatted())") : product.price.formatted()
   }
 }
 

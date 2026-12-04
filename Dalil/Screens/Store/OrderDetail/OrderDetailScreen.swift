@@ -31,7 +31,7 @@ struct OrderDetailScreen: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(Color.appBackground.ignoresSafeArea())
-    .navigationTitle(viewModel.order?.number ?? "Order")
+    .navigationTitle(viewModel.order?.number ?? String(localized: "Order"))
     .navigationBarTitleDisplayMode(.inline)
     .task { await viewModel.load() }
   }
@@ -78,11 +78,11 @@ struct OrderDetailScreen: View {
         card(title: "Payment") {
           VStack(spacing: 10) {
             row("Subtotal", order.subtotal.formatted())
-            row("Delivery", order.shipping.isZero ? "None" : order.shipping.formatted())
+            row("Delivery", order.shipping.isZero ? String(localized: "None") : order.shipping.formatted())
             Divider()
             row("Total", order.total.formatted(), emphasized: true)
             if order.refundPendingMinor > 0 {
-              row(RefundStatus.required.title, order.refundPending.formatted())
+              row("Refund pending", order.refundPending.formatted())
             }
           }
         }
@@ -92,7 +92,7 @@ struct OrderDetailScreen: View {
     .refreshable { await viewModel.load() }
   }
 
-  private func card<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
+  private func card<Content: View>(title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
     VStack(alignment: .leading, spacing: 12) {
       Eyebrow(text: title)
       content()
@@ -101,7 +101,7 @@ struct OrderDetailScreen: View {
     .storeCard(cornerRadius: 22)
   }
 
-  private func row(_ title: String, _ value: String, emphasized: Bool = false) -> some View {
+  private func row(_ title: LocalizedStringKey, _ value: String, emphasized: Bool = false) -> some View {
     HStack {
       Text(title).font(emphasized ? .headline : .subheadline)
       Spacer()

@@ -60,7 +60,7 @@ struct OrderConfirmationView: View {
 
         VStack(spacing: 12) {
           row("Items", "\(order.itemCount)")
-          row("Delivery", order.shipping.isZero ? "None" : order.shipping.formatted())
+          row("Delivery", order.shipping.isZero ? String(localized: "None") : order.shipping.formatted())
           Divider()
           row("Total paid", order.total.formatted(), emphasized: true)
         }
@@ -84,11 +84,11 @@ struct OrderConfirmationView: View {
 
   private var message: String {
     order.shippingAddress == nil
-      ? "Your hosts have been notified. You'll find your booking under My orders."
-      : "The makers are packing your pieces. We'll let you know when they ship."
+      ? String(localized: "Your hosts have been notified. You'll find your booking under My orders.")
+      : String(localized: "The makers are packing your pieces. We'll let you know when they ship.")
   }
 
-  private func row(_ title: String, _ value: String, emphasized: Bool = false) -> some View {
+  private func row(_ title: LocalizedStringKey, _ value: String, emphasized: Bool = false) -> some View {
     HStack {
       Text(title).font(emphasized ? .headline : .subheadline)
       Spacer()

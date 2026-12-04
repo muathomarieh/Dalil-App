@@ -38,7 +38,7 @@ struct CartLineRow: View {
           QuantityStepper(
             value: item.quantity,
             range: 0...item.product.maxOrderQuantity,
-            unit: item.product.kind == .experience ? "guests" : "items",
+            unit: item.product.kind == .experience ? .guests : .items,
             onChange: onQuantityChange
           )
           if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 4) }
@@ -55,8 +55,13 @@ struct CartLineRow: View {
   private var detail: String {
     let unit = item.product.price.formatted()
     switch item.product.kind {
-    case .experience: return "\(unit) per person\(item.product.city.map { " · \($0)" } ?? "")"
-    default: return item.product.isLowStock ? "\(unit) each · only \(item.product.stock ?? 0) left" : "\(unit) each"
+    case .experience:
+      let perPerson = String(localized: "\(unit) per person")
+      return item.product.city.map { "\(perPerson) · \($0)" } ?? perPerson
+    default:
+      return item.product.isLowStock
+        ? String(localized: "\(unit) each · only \(item.product.stock ?? 0) left")
+        : String(localized: "\(unit) each")
     }
   }
 }

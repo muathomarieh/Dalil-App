@@ -61,7 +61,7 @@ struct AuthenticationScreen: View {
               if authViewModel.isLoading {
                 ProgressView().tint(.white)
               } else {
-                Label(authViewModel.selectedTab == .login ? "Sign In" : "Create Account", systemImage: "arrow.right")
+                Label(authViewModel.selectedTab == .login ? "Sign In" : "Create Account", systemImage: "arrow.forward")
                   .labelStyle(.titleTrailingIcon)
               }
             }
@@ -99,7 +99,7 @@ struct AuthenticationScreen: View {
       Button {
         dismiss()
       } label: {
-        Image(systemName: "chevron.left")
+        Image(systemName: "chevron.backward")
           .font(.headline)
           .foregroundStyle(Color.textPrimary)
           .frame(width: Layout.minTapTarget, height: Layout.minTapTarget)
@@ -112,7 +112,7 @@ struct AuthenticationScreen: View {
   }
 
   // MARK: - Helpers
-  private func field<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+  private func field<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
       Text(title)
         .overlineStyle()

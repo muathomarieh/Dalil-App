@@ -66,7 +66,7 @@ final class PostService: PostServiceProtocol {
 
   func updatePost(id: String, _ update: PostUpdate) async throws -> Post {
     if let text = update.text, text.count > PostDraft.maxTextLength {
-      throw DataError.validation(reason: "Posts can be at most \(PostDraft.maxTextLength) characters.")
+      throw DataError.validation(reason: String(localized: "Posts can be at most \(PostDraft.maxTextLength) characters."))
     }
     return try await repository.update(id: id, update)
   }
@@ -84,13 +84,13 @@ final class PostService: PostServiceProtocol {
   /// Mirrors the server rules (docs/API.md §4) so the user gets feedback before any upload starts.
   private func validate(_ draft: PostDraft, imageCount: Int) throws {
     if draft.text.isEmpty && imageCount == 0 {
-      throw DataError.validation(reason: "Add some text or a photo.")
+      throw DataError.validation(reason: String(localized: "Add some text or a photo."))
     }
     if draft.text.count > PostDraft.maxTextLength {
-      throw DataError.validation(reason: "Posts can be at most \(PostDraft.maxTextLength) characters.")
+      throw DataError.validation(reason: String(localized: "Posts can be at most \(PostDraft.maxTextLength) characters."))
     }
     if imageCount > PostDraft.maxImages {
-      throw DataError.validation(reason: "You can attach up to \(PostDraft.maxImages) photos.")
+      throw DataError.validation(reason: String(localized: "You can attach up to \(PostDraft.maxImages) photos."))
     }
   }
 }
@@ -151,10 +151,10 @@ final class ReviewService: ReviewServiceProtocol {
     var draft = draft
     draft.text = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard ReviewDraft.ratingRange.contains(draft.rating) else {
-      throw DataError.validation(reason: "Pick a rating from 1 to 5 stars.")
+      throw DataError.validation(reason: String(localized: "Pick a rating from 1 to 5 stars."))
     }
     guard draft.text.count <= ReviewDraft.maxTextLength else {
-      throw DataError.validation(reason: "Reviews can be at most \(ReviewDraft.maxTextLength) characters.")
+      throw DataError.validation(reason: String(localized: "Reviews can be at most \(ReviewDraft.maxTextLength) characters."))
     }
     if let existing {
       return try await repository.update(id: existing.id, draft)
@@ -162,7 +162,7 @@ final class ReviewService: ReviewServiceProtocol {
     do {
       return try await repository.create(placeId: placeId, draft)
     } catch DataError.conflict {
-      throw DataError.validation(reason: "You already reviewed this place. Pull to refresh and edit your review.")
+      throw DataError.validation(reason: String(localized: "You already reviewed this place. Pull to refresh and edit your review."))
     }
   }
 
@@ -185,10 +185,10 @@ final class BugReportService: BugReportServiceProtocol {
     draft.title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
     draft.description = draft.description.trimmingCharacters(in: .whitespacesAndNewlines)
     guard BugReportDraft.titleLength.contains(draft.title.count) else {
-      throw DataError.validation(reason: "Give the problem a short title (at least \(BugReportDraft.titleLength.lowerBound) characters).")
+      throw DataError.validation(reason: String(localized: "Give the problem a short title (at least \(BugReportDraft.titleLength.lowerBound) characters)."))
     }
     guard BugReportDraft.descriptionLength.contains(draft.description.count) else {
-      throw DataError.validation(reason: "Describe what happened in at least \(BugReportDraft.descriptionLength.lowerBound) characters.")
+      throw DataError.validation(reason: String(localized: "Describe what happened in at least \(BugReportDraft.descriptionLength.lowerBound) characters."))
     }
     try await repository.submit(draft)
   }

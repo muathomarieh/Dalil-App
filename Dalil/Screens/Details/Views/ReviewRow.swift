@@ -25,7 +25,7 @@ struct ReviewRow: View {
           .accessibilityHidden(true)
 
         VStack(alignment: .leading, spacing: 2) {
-          Text(isMine ? "You" : review.author.displayName)
+          Text(isMine ? String(localized: "You") : review.author.displayName)
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.primary)
             .lineLimit(1)

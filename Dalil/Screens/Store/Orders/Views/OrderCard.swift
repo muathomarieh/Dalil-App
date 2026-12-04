@@ -46,7 +46,7 @@ struct OrderCard: View {
         }
         Spacer()
         VStack(alignment: .trailing, spacing: 2) {
-          Text("\(order.itemCount) item\(order.itemCount == 1 ? "" : "s")")
+          Text("\(order.itemCount) items")
             .font(.caption)
             .foregroundStyle(Color.textSecondary)
           Text(order.total.formatted())

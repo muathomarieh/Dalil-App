@@ -10,7 +10,7 @@ import SwiftUI
 struct SectionHeader: View {
 
   // MARK: - Properties
-  let title: String
+  let title: LocalizedStringKey
 
   // MARK: - Body
   var body: some View {

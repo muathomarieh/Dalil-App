@@ -15,7 +15,7 @@ struct TitleAndRatingRow: View {
   // MARK: - Body
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
-      Text("\(place.name) - \(place.subtitle)")
+      Text(verbatim: "\(place.name) - \(place.subtitle)")
         .font(.screenTitle)
         .foregroundStyle(.primary)
         .accessibilityAddTraits(.isHeader)

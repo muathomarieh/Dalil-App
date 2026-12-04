@@ -35,12 +35,12 @@ nonisolated enum OrderStatus: String, CaseIterable, Identifiable, Hashable, Send
 
   var title: String {
     switch self {
-    case .pendingPayment: return "Awaiting payment"
-    case .paid: return "Confirmed"
-    case .shipped: return "Shipped"
-    case .delivered: return "Delivered"
-    case .cancelled: return "Cancelled"
-    case .refunded: return "Refunded"
+    case .pendingPayment: return String(localized: "Awaiting payment")
+    case .paid: return String(localized: "Confirmed")
+    case .shipped: return String(localized: "Shipped")
+    case .delivered: return String(localized: "Delivered")
+    case .cancelled: return String(localized: "Cancelled")
+    case .refunded: return String(localized: "Refunded")
     }
   }
 
@@ -69,8 +69,8 @@ nonisolated enum RefundStatus: String, CaseIterable, Hashable, Sendable {
   var title: String {
     switch self {
     case .none: return ""
-    case .required: return "Refund pending"
-    case .refunded: return "Refunded"
+    case .required: return String(localized: "Refund pending")
+    case .refunded: return String(localized: "Refunded")
     }
   }
 }

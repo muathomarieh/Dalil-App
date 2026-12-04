@@ -26,15 +26,15 @@ final class ARExperienceViewModel {
 
   var instructionText: String {
     guard isARSupported else {
-      return "AR isn't supported on this device. Drag to rotate, pinch to zoom."
+      return String(localized: "AR isn't supported on this device. Drag to rotate, pinch to zoom.")
     }
     switch placementState {
     case .searchingSurface:
-      return "Move your phone slowly to find a flat surface"
+      return String(localized: "Move your phone slowly to find a flat surface")
     case .readyToPlace:
-      return "Tap on the surface to place the monument"
+      return String(localized: "Tap on the surface to place the monument")
     case .placed:
-      return "Pinch to resize, twist to rotate, drag to move"
+      return String(localized: "Pinch to resize, twist to rotate, drag to move")
     }
   }
 
@@ -66,7 +66,7 @@ final class ARExperienceViewModel {
       self.experience = experience
       model = try await modelLoader.loadModel(for: experience)
     } catch DataError.notFound {
-      errorMessage = "There's no AR experience for this place yet."
+      errorMessage = String(localized: "There's no AR experience for this place yet.")
     } catch {
       errorMessage = error.localizedDescription
     }
@@ -81,6 +81,6 @@ final class ARExperienceViewModel {
   }
 
   func sessionFailed() {
-    errorMessage = "The camera couldn't start. Make sure Dalil has camera access in Settings."
+    errorMessage = String(localized: "The camera couldn't start. Make sure Dalil has camera access in Settings.")
   }
 }

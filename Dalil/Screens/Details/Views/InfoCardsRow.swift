@@ -15,9 +15,9 @@ struct InfoCardsRow: View {
   // MARK: - Private Properties
   private var infoCards: [InfoCardModel] {
     [
-      InfoCardModel(id: "cost", icon: "ticket.fill", title: "Cost", description: place.priceText),
-      InfoCardModel(id: "access", icon: "figure.roll", title: "Access", description: place.accessibility ? "Yes" : "Limited"),
-      InfoCardModel(id: "open", icon: "clock.fill", title: "Today", description: place.todaysHours)
+      InfoCardModel(id: "cost", icon: "ticket.fill", title: String(localized: "Cost"), description: place.priceText),
+      InfoCardModel(id: "access", icon: "figure.roll", title: String(localized: "Access"), description: place.accessibility ? String(localized: "Yes") : String(localized: "Limited")),
+      InfoCardModel(id: "open", icon: "clock.fill", title: String(localized: "Today"), description: place.todaysHours)
     ]
   }
 

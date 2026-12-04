@@ -71,7 +71,7 @@ struct CategoriesView: View {
     CategoryChips(
       items: CommunityCategories.allCases,
       selection: $selectedCategory,
-      title: { $0.rawValue.capitalized },
+      title: { $0.title },
       icon: \.icon
     )
   }

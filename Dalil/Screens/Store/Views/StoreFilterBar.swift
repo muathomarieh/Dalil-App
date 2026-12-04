@@ -52,7 +52,7 @@ struct StoreFilterBar: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Sort and filter")
-        .accessibilityValue(refinementCount == 0 ? "" : "\(refinementCount) active")
+        .accessibilityValue(refinementCount == 0 ? Text(verbatim: "") : Text("\(refinementCount) active"))
       }
       .padding(.horizontal, Spacing.screen)
 

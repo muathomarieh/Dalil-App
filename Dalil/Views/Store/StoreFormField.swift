@@ -11,8 +11,8 @@ import SwiftUI
 struct StoreFormField: View {
 
   // MARK: - Properties
-  let label: String
-  let placeholder: String
+  let label: LocalizedStringKey
+  let placeholder: LocalizedStringKey
   @Binding var text: String
   var error: String? = nil
   var axis: Axis = .horizontal
@@ -24,9 +24,10 @@ struct StoreFormField: View {
   // MARK: - Body
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
-      Text(label.uppercased())
+      Text(label)
+        .textCase(.uppercase)
         .font(.caption.weight(.semibold))
-        .tracking(0.6)
+        .latinTracking(0.6)
         .foregroundStyle(Color.textSecondary)
 
       HStack(spacing: 8) {
@@ -66,7 +67,7 @@ struct StoreFormField: View {
 struct StoreFormPicker<Value: Hashable>: View {
 
   // MARK: - Properties
-  let label: String
+  let label: LocalizedStringKey
   @Binding var selection: Value
   let options: [Value]
   let title: (Value) -> String
@@ -75,9 +76,10 @@ struct StoreFormPicker<Value: Hashable>: View {
   // MARK: - Body
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
-      Text(label.uppercased())
+      Text(label)
+        .textCase(.uppercase)
         .font(.caption.weight(.semibold))
-        .tracking(0.6)
+        .latinTracking(0.6)
         .foregroundStyle(Color.textSecondary)
 
       Menu {

@@ -30,9 +30,9 @@ struct BadgeView: View {
     // MARK: - Private Properties
     private var displayText: String {
         if count > maxDisplayCount {
-            return "\(maxDisplayCount)+"
+            return "\(maxDisplayCount.formatted())+"
         } else {
-            return "\(count)"
+            return count.formatted()
         }
     }
     

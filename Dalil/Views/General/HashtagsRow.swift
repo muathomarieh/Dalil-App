@@ -19,7 +19,7 @@ struct HashtagsRow: View {
       ScrollView(.horizontal) {
         HStack(spacing: Spacing.xs) {
           ForEach(hashtags, id: \.self) { tag in
-            Text("#\(tag)")
+            Text(verbatim: "#\(tag)")
               .font(.caption)
               .padding(.horizontal, Spacing.xs)
               .padding(.vertical, Spacing.xxs)

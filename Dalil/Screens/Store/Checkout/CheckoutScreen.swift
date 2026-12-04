@@ -43,7 +43,7 @@ struct CheckoutScreen: View {
     }
     .animation(.snappy, value: viewModel.phase)
     .background(Color.appBackground.ignoresSafeArea())
-    .navigationTitle(isConfirmed ? "" : "Checkout")
+    .navigationTitle(isConfirmed ? Text(verbatim: "") : Text("Checkout"))
     .navigationBarTitleDisplayMode(.inline)
     .navigationBarBackButtonHidden(isConfirmed || isAwaitingPayment)
     .task { await viewModel.refreshCart() }
@@ -111,9 +111,9 @@ struct CheckoutScreen: View {
     .accessibilityLabel(isAwaitingPayment ? "Step 2 of 2, payment" : "Step 1 of 2, details")
   }
 
-  private func stepDot(_ number: Int, _ title: String, active: Bool) -> some View {
+  private func stepDot(_ number: Int, _ title: LocalizedStringKey, active: Bool) -> some View {
     HStack(spacing: 6) {
-      Text("\(number)")
+      Text(number, format: .number)
         .font(.caption.weight(.bold))
         .foregroundStyle(active ? .white : Color.textSecondary)
         .frame(width: 24, height: 24)
@@ -128,11 +128,11 @@ struct CheckoutScreen: View {
   private var totals: some View {
     if case .payment(let result) = viewModel.phase {
       totalRow("Subtotal", result.order.subtotal.formatted())
-      totalRow("Delivery", result.order.shipping.isZero ? "Free" : result.order.shipping.formatted())
+      totalRow("Delivery", result.order.shipping.isZero ? String(localized: "Free") : result.order.shipping.formatted())
       totalRow("Total", result.order.total.formatted(), emphasized: true)
     } else {
       totalRow("Subtotal", viewModel.cart.subtotal.formatted())
-      totalRow("Delivery", viewModel.requiresAddress ? "Calculated next" : "None")
+      totalRow("Delivery", viewModel.requiresAddress ? String(localized: "Calculated next") : String(localized: "None"))
     }
   }
 
@@ -199,14 +199,14 @@ struct CheckoutScreen: View {
     return false
   }
 
-  private func section<Content: View>(eyebrow: String, title: String, @ViewBuilder content: () -> Content) -> some View {
+  private func section<Content: View>(eyebrow: LocalizedStringKey, title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
     VStack(alignment: .leading, spacing: 14) {
       StoreSectionTitle(eyebrow: eyebrow, title: title)
       content()
     }
   }
 
-  private func totalRow(_ title: String, _ value: String, emphasized: Bool = false) -> some View {
+  private func totalRow(_ title: LocalizedStringKey, _ value: String, emphasized: Bool = false) -> some View {
     HStack {
       Text(title).font(emphasized ? .headline : .subheadline)
       Spacer()

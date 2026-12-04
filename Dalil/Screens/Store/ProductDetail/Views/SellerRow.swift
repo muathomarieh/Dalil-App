@@ -37,14 +37,14 @@ struct SellerRow: View {
       Text("Visit shop")
         .font(.subheadline.weight(.semibold))
         .foregroundStyle(Color.accentBrand)
-      Image(systemName: "chevron.right")
+      Image(systemName: "chevron.forward")
         .font(.caption.weight(.bold))
         .foregroundStyle(Color.accentBrand)
     }
     .padding(16)
     .storeCard(cornerRadius: 20)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("Sold by \(seller.storeName)\(seller.isVerified ? ", verified" : ""). Visit shop")
+    .accessibilityLabel("Sold by \(seller.storeName)\(seller.isVerified ? String(localized: ", verified") : ""). Visit shop")
     .accessibilityAddTraits(.isButton)
   }
 }

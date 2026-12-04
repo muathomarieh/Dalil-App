@@ -27,7 +27,7 @@ struct CityCard: View {
 
       Spacer(minLength: Spacing.sm)
 
-      Image(systemName: "chevron.right")
+      Image(systemName: "chevron.forward")
         .font(.headline)
         .foregroundStyle(.white)
         .frame(width: Layout.minTapTarget, height: Layout.minTapTarget)

@@ -43,7 +43,7 @@ struct SectionLabel: View {
   // MARK: - Body
   var body: some View {
     VStack(spacing: Spacing.xs) {
-      Text(tab.rawValue)
+      Text(tab.title)
         .font(.subheadline.weight(.semibold))
         .foregroundStyle(isSelected ? Color.accentBrand : Color.secondary)
         .frame(minHeight: 30)

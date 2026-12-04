@@ -69,7 +69,7 @@ struct ReviewsSectionView: View {
           .font(.system(size: 40, weight: .bold, design: .rounded))
           .foregroundStyle(.primary)
         RatingStars(rating: place.rating)
-        Text(place.reviewCount == 1 ? "1 review" : "\(place.reviewCount) reviews")
+        Text("\(place.reviewCount) reviews")
           .font(.caption)
           .foregroundStyle(.secondary)
       }

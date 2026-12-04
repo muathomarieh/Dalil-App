@@ -75,7 +75,7 @@ final class AddPostViewModel {
   func addImages(_ uploads: [ImageUpload]) {
     let accepted = uploads.filter { $0.data.count <= ImageUpload.maxBytes }
     if accepted.count < uploads.count {
-      errorMessage = "Some photos are larger than 10 MB and were skipped."
+      errorMessage = String(localized: "Some photos are larger than 10 MB and were skipped.")
     }
     images.append(contentsOf: accepted.prefix(remainingImageSlots))
   }

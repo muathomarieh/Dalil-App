@@ -10,7 +10,7 @@ import SwiftUI
 struct AnimatedBottomBarAdvanced<LeadingAction: View, TrailingAction: View, MainAction: View>: View {
   
   // MARK: - Properties
-  var hint: String
+  var hint: LocalizedStringKey
   @Binding var text: String
   @FocusState.Binding var isFocused: Bool
   @ViewBuilder var leadingAction: () -> LeadingAction

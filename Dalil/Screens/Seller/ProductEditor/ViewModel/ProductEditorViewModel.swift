@@ -53,8 +53,8 @@ final class ProductEditorViewModel {
   var issues: [ProductField: String] {
     guard showsValidation else { return [:] }
     var issues = sellerService.productIssues(draft, imageCount: photoCount)
-    if Money(parsing: priceText) == nil { issues[.price] = "Enter a price like 12.500" }
-    if tracksStock && Int(stockText) == nil { issues[.stock] = "Enter how many you have." }
+    if Money(parsing: priceText) == nil { issues[.price] = String(localized: "Enter a price like 12.500") }
+    if tracksStock && Int(stockText) == nil { issues[.stock] = String(localized: "Enter how many you have.") }
     return issues
   }
 
@@ -110,7 +110,7 @@ final class ProductEditorViewModel {
   func save() async {
     showsValidation = true
     guard issues.isEmpty else {
-      message = "Please fix the highlighted fields."
+      message = String(localized: "Please fix the highlighted fields.")
       return
     }
     isSaving = true

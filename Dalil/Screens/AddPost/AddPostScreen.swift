@@ -153,21 +153,21 @@ struct AddPostScreen: View {
   // MARK: - Author Header
   private var authorHeader: some View {
     VStack(alignment: .leading, spacing: 6) {
-      Text(appVM.user?.displayName ?? "Traveler")
+      Text(appVM.user?.displayName ?? String(localized: "Traveler"))
         .font(.subheadline.bold())
 
       /// Category selector, like Facebook's "Public" chip
       Menu {
         Picker("Category", selection: $viewModel.category) {
           ForEach(CommunityCategories.allCases) { category in
-            Label(category.rawValue.capitalized, systemImage: category.icon)
+            Label(category.title, systemImage: category.icon)
               .tag(category)
           }
         }
       } label: {
         HStack(spacing: Spacing.xxs) {
           Image(systemName: viewModel.category.icon)
-          Text(viewModel.category.rawValue.capitalized)
+          Text(viewModel.category.title)
           Image(systemName: "chevron.down")
             .font(.caption2.bold())
         }
@@ -178,7 +178,7 @@ struct AddPostScreen: View {
         .overlay(Capsule().stroke(Color.accentBrand.opacity(0.6), lineWidth: 1))
       }
       .accessibilityLabel("Category")
-      .accessibilityValue(viewModel.category.rawValue.capitalized)
+      .accessibilityValue(viewModel.category.title)
     }
   }
 
@@ -316,7 +316,7 @@ struct AddPostScreen: View {
         .rotationEffect(.degrees(-90))
 
       if remaining <= 20 {
-        Text("\(remaining)")
+        Text(remaining, format: .number)
           .font(.caption2.weight(.semibold))
           .minimumScaleFactor(0.6)
           .foregroundStyle(ringColor)
@@ -327,7 +327,7 @@ struct AddPostScreen: View {
     .animation(.easeInOut(duration: 0.15), value: viewModel.text.count)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("Characters remaining")
-    .accessibilityValue("\(remaining)")
+    .accessibilityValue(Text(remaining, format: .number))
   }
 
   // MARK: - Actions

@@ -101,7 +101,7 @@ struct CommunityScreen: View {
         ContentUnavailableView(
           "No Stories Yet",
           systemImage: "text.bubble",
-          description: Text("Be the first to share a moment from \(viewModel.selectedCategory.rawValue.lowercased()) Jordan.")
+          description: Text("Be the first to share a \(viewModel.selectedCategory.title) moment from Jordan.")
         )
       } else {
         ContentUnavailableView.search(text: viewModel.activeQuery)

@@ -98,7 +98,7 @@ struct StoreFilterSheet: View {
     kind.map(ProductCategory.categories(for:)) ?? ProductCategory.allCases
   }
 
-  private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+  private func section<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
     VStack(alignment: .leading, spacing: 12) {
       Eyebrow(text: title)
       content()

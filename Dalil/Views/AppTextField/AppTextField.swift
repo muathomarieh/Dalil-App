@@ -11,7 +11,7 @@ struct AppTextField: View {
 
   // MARK: - Properties
   let type: TextFieldType
-  let placeholder: String
+  let placeholder: LocalizedStringKey
   var lineLimit: Int = 1
   @Binding var text: String
 
