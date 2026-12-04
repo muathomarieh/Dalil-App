@@ -33,8 +33,8 @@ nonisolated enum SampleData {
         ),
         category: .historical,
         images: ["petra5", "gate_for_petra", "petra6"],
-        rating: 4.8,
-        reviewCount: 12_000,
+        rating: 4.5,
+        reviewCount: 2,
         keyFacts: language.pick(
           ["Capital of the Nabataeans, annexed by Rome in 106 CE", "UNESCO World Heritage Site since 1985", "Named one of the New 7 Wonders of the World in 2007", "Al-Khazneh's facade is about 37 m high and 24 m wide", "Reached through the Siq, a gorge about 1.2 km long"],
           arabic: ["عاصمة الأنباط، ضمّتها روما سنة 106 للميلاد", "موقع تراث عالمي لدى اليونسكو منذ عام 1985", "اختيرت إحدى عجائب الدنيا السبع الجديدة عام 2007", "يبلغ ارتفاع واجهة الخزنة نحو 37 مترًا وعرضها نحو 24 مترًا", "يُدخل إليها عبر السيق، وهو شقّ صخري طوله نحو 1.2 كم"]
@@ -89,8 +89,8 @@ nonisolated enum SampleData {
         ),
         category: .historical,
         images: [],
-        rating: 0,
-        reviewCount: 0,
+        rating: 4,
+        reviewCount: 1,
         keyFacts: language.pick(
           ["Inscription dated November 710 CE (92 AH)", "About 60 rooms on two floors around a courtyard", "Roughly 35 m square with rounded corner buttresses", "About 60 km east of Amman"],
           arabic: ["نقش مؤرَّخ بتشرين الثاني 710 للميلاد (92 للهجرة)", "نحو 60 غرفة في طابقين حول فناء أوسط", "مربّع طول ضلعه نحو 35 مترًا، بدعامات ركنية مستديرة", "يبعد نحو 60 كم شرق عمّان"]
@@ -137,10 +137,21 @@ nonisolated enum SampleData {
   }
 
   // MARK: - Achievements
+  /// Ids are the catalog slugs, so the in-memory grants match the triggers of
+  /// `supabase/migrations/20261204000100_more_achievements.sql`.
   static let achievements: [Achievement] = [
     Achievement(id: "first-steps", title: "First Steps", description: "Visit your first place", imageURL: "", rarity: .common, xpReward: 50),
     Achievement(id: "rose-city", title: "Rose City", description: "Explore Petra", imageURL: "", rarity: .rare, xpReward: 150),
-    Achievement(id: "desert-castles", title: "Desert Castles", description: "Visit Qusayr Amra and Qasr Kharana", imageURL: "", rarity: .common, xpReward: 100)
+    Achievement(id: "desert-castles", title: "Desert Castles", description: "Visit Qusayr Amra and Qasr Kharana", imageURL: "", rarity: .common, xpReward: 100),
+    Achievement(id: "photo-challenge-petra", title: "Petra Photo Challenge", description: "Complete the Photo Challenge at Petra.", imageURL: "", rarity: .common, xpReward: 50),
+    Achievement(id: "photo-challenge-qusayr-amra", title: "Qusayr Amra Photo Challenge", description: "Complete the Photo Challenge at Qusayr Amra.", imageURL: "", rarity: .common, xpReward: 50),
+    Achievement(id: "photo-challenge-qasr-kharana", title: "Qasr Kharana Photo Challenge", description: "Complete the Photo Challenge at Qasr Kharana.", imageURL: "", rarity: .common, xpReward: 50),
+    Achievement(id: "photo-challenge-all", title: "Through the Lens", description: "Complete the Photo Challenge at Petra, Qusayr Amra and Qasr Kharana.", imageURL: "", rarity: .rare, xpReward: 150),
+    Achievement(id: "first-review", title: "First Review", description: "Rate and review a place.", imageURL: "", rarity: .common, xpReward: 50),
+    Achievement(id: "review-all-places", title: "Seasoned Critic", description: "Review Petra, Qusayr Amra and Qasr Kharana.", imageURL: "", rarity: .rare, xpReward: 150),
+    Achievement(id: "first-ar", title: "AR Explorer", description: "Open an AR experience.", imageURL: "", rarity: .common, xpReward: 50),
+    Achievement(id: "first-question", title: "Curious Mind", description: "Ask the Dalil guide your first question.", imageURL: "", rarity: .common, xpReward: 50),
+    Achievement(id: "level-5", title: "Seasoned Explorer", description: "Reach level 5.", imageURL: "", rarity: .epic, xpReward: 100)
   ]
 
   // MARK: - Users
@@ -160,6 +171,38 @@ nonisolated enum SampleData {
   /// Password for `traveler` in the in-memory auth service — the same demo credentials as the
   /// local Supabase seed (`supabase/seeds/01_core.sql`), so one login works against both.
   static let travelerPassword = "DalilDemo123!"
+
+  /// Other travelers whose reviews fill the in-memory places.
+  static let reviewers: [UserModel] = [
+    UserModel(
+      id: "sample-reviewer-lina", email: "lina@dalil.dev", userType: .Traveler, displayName: "Lina Haddad", bio: "",
+      avatarURL: nil, stats: UserStats(level: 4, currentXP: 450, nextLevelXP: 500, currentTitle: "Explorer", stampsCollected: 0, placesVisited: 3),
+      settings: .defaults, createdAt: Date(), updatedAt: Date()
+    ),
+    UserModel(
+      id: "sample-reviewer-omar", email: "omar@dalil.dev", userType: .Traveler, displayName: "Omar Khalil", bio: "",
+      avatarURL: nil, stats: .newUser, settings: .defaults, createdAt: Date(), updatedAt: Date()
+    )
+  ]
+
+  // MARK: - Reviews
+  /// Petra (5 + 4) / 2 = 4.5 and Qasr Kharana 4 / 1: the ratings on `places` above. The traveler has none.
+  static let reviews: [Review] = [
+    Review(
+      id: "review-petra-lina", placeId: "petra", author: reviewers[0].summary, rating: 5,
+      text: "Go early and walk the Siq slowly. The Treasury appearing at the end of it is worth the whole trip.",
+      createdAt: Date(timeIntervalSinceNow: -2 * 86_400), updatedAt: Date(timeIntervalSinceNow: -2 * 86_400)
+    ),
+    Review(
+      id: "review-petra-omar", placeId: "petra", author: reviewers[1].summary, rating: 4,
+      text: "Stunning, but bring good shoes and lots of water for the Monastery climb.",
+      createdAt: Date(timeIntervalSinceNow: -5 * 86_400), updatedAt: Date(timeIntervalSinceNow: -5 * 86_400)
+    ),
+    Review(
+      id: "review-kharana-lina", placeId: "qasr-kharana", author: reviewers[0].summary, rating: 4,
+      text: "", createdAt: Date(timeIntervalSinceNow: -9 * 86_400), updatedAt: Date(timeIntervalSinceNow: -9 * 86_400)
+    )
+  ]
 
   // MARK: - Posts
   static let posts: [Post] = [
@@ -199,13 +242,17 @@ nonisolated enum SampleData {
 
   // MARK: - Store
 
-  /// A store seeded with places, AR experiences, achievements and posts.
+  /// A store seeded with places, AR experiences, achievements, reviews and posts.
   /// - Parameter signedIn: also inserts `traveler` and signs them in (previews of profile screens).
   @MainActor
   static func makeStore(signedIn: Bool) -> InMemoryStore {
     let store = InMemoryStore(places: places, arExperiences: arExperiences, achievements: achievements)
     store.users[traveler.id] = traveler
+    for reviewer in reviewers {
+      store.users[reviewer.id] = reviewer
+    }
     store.posts = posts
+    store.reviews = reviews
     store.earnedAchievementIds[traveler.id] = ["first-steps", "rose-city"]
     store.likes["post-treasury"] = [traveler.id]
     if signedIn {

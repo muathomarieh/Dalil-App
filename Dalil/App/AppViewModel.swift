@@ -133,6 +133,15 @@ final class AppViewModel {
     }
   }
 
+  /// Reloads XP, level and achievements after something that may have paid XP (Photo Challenge, review).
+  func refreshProgress() async {
+    guard user != nil else { return }
+    if let fresh = try? await userService.getCurrentUser() {
+      user = fresh
+    }
+    await loadAchievements()
+  }
+
   // MARK: - Update Profile
   func updateProfile() async {
     guard user != nil else { return }

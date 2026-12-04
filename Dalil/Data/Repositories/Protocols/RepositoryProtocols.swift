@@ -71,6 +71,25 @@ protocol AchievementRepositoryProtocol: Sendable {
   func mine() async throws -> [Achievement]
 }
 
+// MARK: - Photo Challenge Repository Protocol
+protocol PhotoChallengeRepositoryProtocol: Sendable {
+  /// Records a confirmed Photo Challenge for the signed-in user. Idempotent per place: the first call
+  /// pays XP, later ones report `alreadyCompleted`.
+  func complete(placeId: String) async throws -> PhotoChallengeReward
+}
+
+// MARK: - Review Repository Protocol
+protocol ReviewRepositoryProtocol: Sendable {
+  /// Newest first.
+  func list(placeId: String, cursor: String?, limit: Int) async throws -> Page<Review>
+  /// The signed-in user's review of the place, if any.
+  func mine(placeId: String) async throws -> Review?
+  func create(placeId: String, _ draft: ReviewDraft) async throws -> Review
+  /// Author only; anyone else gets `DataError.notFound`.
+  func update(id: String, _ draft: ReviewDraft) async throws -> Review
+  func delete(id: String) async throws
+}
+
 // MARK: - Bug Report Repository Protocol
 protocol BugReportRepositoryProtocol: Sendable {
   /// Sends a report as the signed-in user.
