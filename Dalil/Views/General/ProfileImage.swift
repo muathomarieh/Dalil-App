@@ -13,6 +13,8 @@ struct ProfileImage: View {
   let imageUrl: String?
   var level: Int? = nil
   var diameter: CGFloat = 120
+  /// A just-picked photo, shown instead of `imageUrl` (e.g. while it uploads).
+  var localImage: UIImage? = nil
   
   // MARK: - Private Properties
   private var ringWidth: CGFloat { max(1, diameter * 0.003) }
@@ -40,7 +42,12 @@ struct ProfileImage: View {
                 )
               )
             
-            if let imageUrl = imageUrl, let url = URL(string: imageUrl) {
+            if let localImage {
+              Image(uiImage: localImage)
+                .resizable()
+                .scaledToFill()
+                .clipShape(Circle())
+            } else if let imageUrl = imageUrl, let url = URL(string: imageUrl) {
               AsyncImage(url: url) { image in
                 image
                   .resizable()

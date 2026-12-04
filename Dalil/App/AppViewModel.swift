@@ -36,6 +36,10 @@ final class AppViewModel {
   var editDisplayName = ""
   var editBio = ""
 
+  // MARK: - Avatar
+  private(set) var isUploadingAvatar = false
+  var avatarErrorMessage: String?
+
   // MARK: - Update settings
   var isDarkModeEnabled: Bool = false {
     didSet {
@@ -163,15 +167,24 @@ final class AppViewModel {
   }
 
   // MARK: - Upload Avatar
+
+  /// Uploads a new profile photo, then shows the server's copy of the profile. One upload at a time.
   func updateAvatar(_ image: ImageUpload) async {
-    isLoading = true
-    errorMessage = nil
+    guard user != nil, !isUploadingAvatar else { return }
+    isUploadingAvatar = true
+    avatarErrorMessage = nil
     do {
       user = try await userService.updateAvatar(image)
+    } catch is CancellationError {
     } catch {
-      errorMessage = error.localizedDescription
+      avatarErrorMessage = error.localizedDescription
     }
-    isLoading = false
+    isUploadingAvatar = false
+  }
+
+  /// The picked photo could not be read or encoded, so nothing was uploaded.
+  func avatarPhotoUnreadable() {
+    avatarErrorMessage = "We couldn't read that photo. Please try another one."
   }
 
   // MARK: - Helpers

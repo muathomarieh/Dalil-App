@@ -25,12 +25,13 @@ struct AIChatScreenHeader: View {
       }
       .accessibilityLabel("Back")
 
-      Image(.cute3DRobotJo)
-        .resizable()
-        .scaledToFit()
+      // The oryx mascot (`dalil.riv`) as the assistant's avatar: rendered larger, framed on its head.
+      OryxMascotView(emotion: .idle, isTalking: false, waveCount: 0)
+        .frame(width: 90, height: 90)
+        .offset(y: 13)
         .frame(width: 44, height: 44)
         .background(Circle().fill(Color.subtleFill))
-        .accessibilityHidden(true)
+        .clipShape(Circle())
 
       VStack(alignment: .leading, spacing: 2) {
         Text("Dalil Assistant")

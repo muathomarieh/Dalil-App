@@ -14,6 +14,8 @@ struct CameraPicker: UIViewControllerRepresentable {
   // MARK: - Properties
   static var isAvailable: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
 
+  /// Shows the system's square crop after the shot (profile photos).
+  var allowsEditing = false
   let onCapture: (UIImage) -> Void
   @Environment(\.dismiss) private var dismiss
 
@@ -21,6 +23,7 @@ struct CameraPicker: UIViewControllerRepresentable {
   func makeUIViewController(context: Context) -> UIImagePickerController {
     let picker = UIImagePickerController()
     picker.sourceType = .camera
+    picker.allowsEditing = allowsEditing
     picker.delegate = context.coordinator
     return picker
   }
@@ -41,7 +44,7 @@ struct CameraPicker: UIViewControllerRepresentable {
 
     func imagePickerController(_ picker: UIImagePickerController,
                                didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
-      if let image = info[.originalImage] as? UIImage {
+      if let image = (info[.editedImage] ?? info[.originalImage]) as? UIImage {
         parent.onCapture(image)
       }
       parent.dismiss()
