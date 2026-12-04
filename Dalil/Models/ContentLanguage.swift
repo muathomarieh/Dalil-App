@@ -13,10 +13,11 @@ nonisolated enum ContentLanguage: String, CaseIterable, Hashable, Sendable {
   case english = "en"
   case arabic = "ar"
 
-  /// The app's language: the first preferred language of this app (the per-app language setting,
-  /// otherwise the device language). Anything that isn't Arabic reads English content.
+  /// The app's language: the localization the app's UI is running in (`Bundle.main.preferredLocalizations`,
+  /// which follows the per-app language setting, otherwise the device language). Anything that isn't
+  /// Arabic reads English content, so place texts always match the UI language.
   static var current: ContentLanguage {
-    ContentLanguage(identifier: Locale.preferredLanguages.first)
+    ContentLanguage(identifier: Bundle.main.preferredLocalizations.first)
   }
 
   /// `"ar"`, `"ar-JO"`, `"ar_SA"` → `.arabic`; everything else (or `nil`) → `.english`.

@@ -77,7 +77,7 @@ final class AIChatViewModel {
   init(chatService: AIChatServiceProtocol,
        placeId: String? = nil,
        placeName: String? = nil,
-       language: String? = Locale.current.language.languageCode?.identifier,
+       language: String? = ContentLanguage.current.rawValue,
        moodTiming: MoodTiming = MoodTiming()) {
     self.chatService = chatService
     self.placeId = placeId
@@ -157,7 +157,7 @@ final class AIChatViewModel {
         if messages.first(where: { $0.id == id })?.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == true {
           // Nothing came back: say so instead of leaving an empty bubble.
           update(id) {
-            $0.text = "I couldn't think of an answer. Try asking another way."
+            $0.text = String(localized: "I couldn't think of an answer. Try asking another way.")
             $0.isError = true
           }
           emotion = .sad
@@ -234,14 +234,14 @@ final class AIChatViewModel {
   static func friendlyMessage(for error: Error) -> String {
     switch error as? DataError {
     case .network:
-      return "I can't reach the internet right now. Check your connection and try again."
+      return String(localized: "I can't reach the internet right now. Check your connection and try again.")
     case .validation(let reason):
       // e.g. the daily limit: "You've reached today's limit of 30 questions. Come back tomorrow!"
       return reason
     case .unauthorized:
-      return "Please sign in again to chat with me."
+      return String(localized: "Please sign in again to chat with me.")
     default:
-      return "Sorry, I couldn't answer that right now. Please try again in a moment."
+      return String(localized: "Sorry, I couldn't answer that right now. Please try again in a moment.")
     }
   }
 }
