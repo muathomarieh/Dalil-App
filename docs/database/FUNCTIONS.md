@@ -87,8 +87,52 @@ Snapshotting `xp_awarded` means a later change to `xp_reward`, or a revoke, alwa
 credited. `level` and `next_level_xp` are generated columns, so they follow automatically.
 
 Note: `private` is not exposed over HTTP, so `grant_achievement` is callable from SQL (SQL editor,
-`psql`, a future public wrapper) but not from supabase-js. Today nothing in the app awards achievements at
-runtime; the seed does it with plain inserts.
+`psql`, a future public wrapper) but not from supabase-js.
+
+### Automatic grants (20261204000100–000300)
+
+`private.grant_achievement_by_slug(p_user_id uuid, p_slug text) returns boolean` (definer, service_role
+only): looks the slug up and calls `grant_achievement`; false when already earned or the slug is not in the
+catalog. Every automatic grant goes through it, so XP always flows `user_achievements` → `award_xp`.
+
+| Achievement (slug, XP) | Granted by |
+|---|---|
+| `photo-challenge-petra` / `-qusayr-amra` / `-qasr-kharana` (common, 50) | `photo_challenge_completions_grant_achievements` (after insert). This **is** the Photo Challenge reward |
+| `photo-challenge-all` (rare, 150) | same trigger, when the user has completed all three places |
+| `first-review` (common, 50) | `place_reviews_grant_achievements` (after insert) |
+| `review-all-places` (rare, 150) | same trigger, when the user has reviewed all three places |
+| `first-question` (common, 50) | `ai_messages_grant_first_question` (after insert on `ai_messages` when `role = 'user'`, i.e. `ai_chat_start`); backfilled for existing chats |
+| `level-5` (epic, 100) | `profiles_grant_level_achievements` (after update of `current_xp` when `level` goes from < 5 to ≥ 5; the grant's own XP update cannot re-fire it); backfilled |
+| `first-ar` (common, 50) | **nothing yet**: opening an AR experience never reaches the server (the `.usdz` is a public Storage file). Grant with `select private.grant_achievement_by_slug('<user>', 'first-ar')` or add a hook (an RPC the AR screen calls, with the same client-asserted trust as the Photo Challenge) |
+
+"All three places" means the slugs `petra`, `qusayr-amra`, `qasr-kharana` (hard-coded in the triggers).
+Grants are never revoked when the review / completion is deleted. The old attraction achievements
+(`petra`, `desert-castles`, `jerash`, …) still have no automatic grant.
+
+## Photo Challenge and reviews
+
+### complete_photo_challenge(p_place_id uuid) returns jsonb
+
+Definer, `authenticated` only. Inserts `(auth.uid(), p_place_id)` into `photo_challenge_completions`
+`on conflict do nothing`; the insert trigger grants the achievements. Returns
+`{ alreadyCompleted, xpAwarded, completedAt, achievements: [{ id, slug, title, description, imageUrl, rarity, xpReward }] }`:
+`xpAwarded` is the challenge's own XP (50, or 0 on a repeat); `achievements` lists the *other* achievements
+this call unlocked (`photo-challenge-all`, `level-5`), found by diffing the user's `user_achievements`
+before and after. Errors: `PT401 unauthorized` (no session), `PT404 not_found` (unknown place).
+
+Trust trade-off: recognition runs on the device (Core ML), so the server cannot verify the photo and the
+client asserts success. The RPC therefore does the minimum: own user only, existing place only, once per
+place. A modified client can at most claim the three challenges (3 × 50 + 150 XP per account).
+
+### Derived place ratings
+
+- `private.places_derive_rating()` — before insert / update of `rating`, `review_count` on `places`:
+  `rating = round(avg(place_reviews.rating), 2)` (0 without reviews), `review_count = count(*)`.
+- `private.place_reviews_sync_place()` — after insert / update of `rating`, `place_id` / delete on
+  `place_reviews`: `update places set rating = rating` for the affected place(s), which fires the trigger
+  above. Recounting (instead of +1/−1) stays exact under concurrency: writers serialise on the `places` row
+  and each recount runs with a fresh snapshot. Side effect: `places.updated_at` moves on every review change.
+- `private.normalize_place_review()` — trims `text`.
 
 ## Posts (private)
 

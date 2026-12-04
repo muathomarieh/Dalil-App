@@ -241,6 +241,33 @@ create policy user_achievements_delete_admin on public.user_achievements for del
 - You see only your own earned achievements; an admin sees all.
 - Only an admin grants or revokes (the XP triggers then adjust `current_xp`). A user cannot self-grant.
 
+### photo_challenge_completions
+
+```sql
+create policy photo_challenge_completions_select_own on public.photo_challenge_completions for select to authenticated
+  using (user_id = (select auth.uid()) or (select private.is_admin()));
+```
+
+- Select only (no client insert / update / delete grants). Rows come from `public.complete_photo_challenge()`
+  (security definer, always for `auth.uid()`).
+
+### place_reviews
+
+```sql
+create policy place_reviews_select_authenticated on public.place_reviews for select to authenticated using (true);
+create policy place_reviews_insert_own on public.place_reviews for insert to authenticated
+  with check (user_id = (select auth.uid()));
+create policy place_reviews_update_own on public.place_reviews for update to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create policy place_reviews_delete_own_or_admin on public.place_reviews for delete to authenticated
+  using (user_id = (select auth.uid()) or (select private.is_admin()));
+```
+
+- Signed-in users read every review (also through the `security_invoker` view `place_reviews_feed`); anon
+  has no grant.
+- Column grants: insert `(place_id, rating, text)` (`user_id` defaults to `auth.uid()`), update
+  `(rating, text)`. `places.rating` / `review_count` change only through the triggers.
+
 ### posts
 
 ```sql
@@ -425,6 +452,8 @@ create policy ai_usage_select_own on public.ai_usage for select to authenticated
 | `ai_conversations` | — | R D | — | same | same | all |
 | `ai_messages`, `ai_usage` | — | R | — | same | same | all |
 | `knowledge_chunks` | — | — | — | — | — | all |
+| `photo_challenge_completions` | — | R (via `complete_photo_challenge`) | — | same | R all | all |
+| `place_reviews`, `place_reviews_feed` | — | R C U D | R | same | R, D any | all |
 | private tables | — | — | — | — | — | — (no grants; definer functions only) |
 
 Writes that look missing are deliberate: orders, payments, stock, XP, likes counts and entitlements are
