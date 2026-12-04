@@ -63,7 +63,7 @@ struct MapperTests {
     #expect(place.openingHours.monday == DaySchedule(isOpen: true, openTime: "09:00", closeTime: "17:00"))
     #expect(place.openingHours.friday == DaySchedule(isOpen: false, openTime: nil, closeTime: nil))
     #expect(place.location == GeoLocation(latitude: 30.3285, longitude: 35.4444, address: "Wadi Musa", city: "Petra"))
-    #expect(place.images == ["petra5", "https://proj.supabase.co/storage/v1/object/public/place-images/place/petra.jpg"])
+    #expect(place.images == ["petra-monastery-above", "https://proj.supabase.co/storage/v1/object/public/place-images/place/petra.jpg"])
   }
 
   @Test(arguments: [
@@ -108,7 +108,7 @@ struct MapperTests {
     #expect(row.placeId == "p1")
   }
 
-  @Test(arguments: ["petra5", "DeadSea", "https://cdn.example.com/x.jpg", "file:///tmp/x.png"])
+  @Test(arguments: ["petra-monastery-above", "dalil-compass-mark", "https://cdn.example.com/x.jpg", "file:///tmp/x.png"])
   func nonPathValuesPassThrough(value: String) {
     #expect(media.displayURL(for: value, in: .placeImages) == value)
     #expect(media.storedValue(for: value, in: .placeImages) == value)

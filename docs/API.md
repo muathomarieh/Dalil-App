@@ -105,7 +105,7 @@ ARModelSource = { type: "bundled", fileName: String } | { type: "remote", url: S
 ```
 
 Places are admin-managed (seed / migrations) in v1. `q` is a prefix full-text match (`pet` → Petra) over name > subtitle > description in both languages, plus a whole-phrase infix match (needed for Arabic, e.g. `بتراء`); Arabic diacritics are ignored, as are non-alphanumerics.
-**Images** (`Place.images`, seeded `Product.imageURLs`, seller `logoURL`/`coverURL`) are either absolute URLs or **iOS asset-catalog names** (`petra5`, `gate_for_petra`, …): a value that is not an absolute URL is a bundled asset. User-provided images are always upload URLs (§6).
+**Images** (`Place.images`, seeded `Product.imageURLs`, seller `logoURL`/`coverURL`) are either absolute URLs or **iOS asset-catalog names** (`petra-monastery-above`, `petra-monastery-cave-frame`, …): a value that is not an absolute URL is a bundled asset. User-provided images are always upload URLs (§6).
 
 ---
 

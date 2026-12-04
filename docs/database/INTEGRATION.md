@@ -90,7 +90,7 @@ directly and make the intent obvious.
   them with `PostgresTimestamp` (and normalise `+00:00` to `Z`).
 - **Media**: rows store Storage paths. `StorageMedia` turns `<uid>/x.jpg` into
   `<SUPABASE_URL>/storage/v1/object/public/<bucket>/<path>` when reading, and the app's own public URLs back
-  into paths when writing. Asset-catalog names (`petra5`) and absolute URLs pass through unchanged.
+  into paths when writing. Asset-catalog names (`petra-monastery-above`) and absolute URLs pass through unchanged.
 
 ## Auth flow
 

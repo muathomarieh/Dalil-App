@@ -35,7 +35,7 @@ nonisolated enum ContractFixtures {
   "items": [
    {
     "sellerId": "67466ebe-62e7-4589-9a5c-1b66c3b6836a",
-    "imageURL": "petra6",
+    "imageURL": "petra-treasury-camels",
     "unitPriceMinor": 18000,
     "title": "Bedouin Coffee Set",
     "quantity": 1,
@@ -71,7 +71,7 @@ nonisolated enum ContractFixtures {
    "sellerId": "67466ebe-62e7-4589-9a5c-1b66c3b6836a",
    "productId": "2cb24a3a-821d-453c-b8fc-ba016dc1d440",
    "title": "Bedouin Coffee Set",
-   "imageURL": "petra6",
+   "imageURL": "petra-treasury-camels",
    "quantity": 1
   }
  ],
@@ -129,7 +129,7 @@ nonisolated enum ContractFixtures {
      "quantity": 1,
      "sellerId": "db43f9ba-d2de-414a-9006-611fe001458a",
      "unitPriceMinor": 35000,
-     "imageURL": "petra6"
+     "imageURL": "petra-treasury-camels"
     }
    ],
    "id": "7dd02541-372d-49b2-b4de-2f20f88c0827",

@@ -54,7 +54,7 @@ struct PlaceImage: View {
 // MARK: - Previews
 #Preview {
   VStack {
-    PlaceImage(source: "petra5").frame(height: 160)
+    PlaceImage(source: "petra-monastery-above").frame(height: 160)
     PlaceImage(source: nil).frame(height: 160)
   }
   .padding()

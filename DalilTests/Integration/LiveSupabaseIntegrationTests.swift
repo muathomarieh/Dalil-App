@@ -37,7 +37,7 @@ struct LiveSupabaseIntegrationTests {
     #expect(places.items.count >= 3)
     let search = try await container.placeService.getPlaces(category: nil, query: "petr", cursor: nil)
     let petra = try #require(search.items.first { $0.name == "Petra" })
-    #expect(try await container.placeService.getPlace(id: petra.id).images == ["petra5", "gate_for_petra", "petra6"])
+    #expect(try await container.placeService.getPlace(id: petra.id).images == ["petra-monastery-above", "petra-monastery-cave-frame", "petra-treasury-camels"])
     for image in places.items.flatMap(\.images) {
       #expect(UIImage(named: image) != nil, "seeded place image '\(image)' is a bundled asset")
     }

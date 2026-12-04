@@ -130,7 +130,7 @@ Every function sets `search_path = ''` and uses fully-qualified names.
 - Hosted projects do not read `config.toml`. Enable email confirmations and set the JWT expiry and refresh-token rotation in the dashboard.
 - Make a user admin by hand: `update public.profiles set role = 'admin' where id = '<uuid>';`
 - Never run `seeds/01_core.sql` in production as is: it creates demo users. Achievements come from migration `20261120002000`. Places and AR experiences are content: production needs its own content load (for example the places / AR sections of the seed, or an admin import), followed by section 1 of `seeds/02_store.sql` to link the Petra AR tour.
-- Image names: the Siq place is gone, but the `siq` / `Siq` imagesets stay because the sign-in header and the Store still use them.
+- Image names: bundled assets are kebab-case names of what they show (`petra-treasury-camels`, `petra-monastery-above`, `petra-monastery-cave-frame`, `dalil-compass-mark`, …). Migration `20261204000900_rename_bundled_images.sql` rewrites the old names (`petra5`, `petra6`, `gate_for_petra`, `Siq`, `DeadSea`) in live rows. Place photos live in the `place-images` bucket as `<slug>/<name>.jpg` (sources and licences: `art/place-images/CREDITS.md`).
 - Content facts (hours, fees, dates) and their sources: `content/SOURCES.md`. Petra's `opening_hours` holds the winter schedule; switch it on 2 March (see `docs/database/MANUAL_STEPS.md` §10a).
 
 ## Gaps closed (2026-11-20)

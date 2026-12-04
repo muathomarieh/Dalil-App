@@ -280,6 +280,16 @@ locally: `brew install pgvector`).
 
 Depends on: 000100 (`private.set_updated_at`), 000200 (`profiles`), 000300 (`places`).
 
+### 20261204000900_rename_bundled_images.sql
+
+Data only. The iOS asset catalog renamed its photos to what they show, so stored names are rewritten in
+`places.images`, `products.image_urls` and `seller_profiles.logo_url` / `cover_url`: `petra5` →
+`petra-monastery-above`, `petra6` → `petra-treasury-camels`, `gate_for_petra` →
+`petra-monastery-cave-frame`, `siq` / `Siq` → `dalil-compass-mark`, `DeadSea` → `art:sea:water.waves`
+(seller logo: `art:sea:drop.fill`). `order_items.image_url` snapshots are left alone. Idempotent.
+
+Depends on: 000300 (`places`), 001010 (`seller_profiles`), 001020 (`products`), 002000 (the rows it renames).
+
 ## Content loads (not migrations)
 
 `supabase/content/*.sql` are one-off, idempotent content scripts for the **live** project, run by

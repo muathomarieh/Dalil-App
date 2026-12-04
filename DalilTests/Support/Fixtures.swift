@@ -36,7 +36,7 @@ enum Fixtures {
   static let daySchedule = #"{ "isOpen": true, "openTime": "09:00", "closeTime": "17:00" }"#
 
   static func place(id: String = "0f0e2c4e-6a71-4a55-8f0e-4d1a3e9b6c21", category: String = "historical",
-                    createdAt: String = "2026-11-03T10:15:00.654321+00:00", images: [String] = ["petra5", "place/petra.jpg"]) -> String {
+                    createdAt: String = "2026-11-03T10:15:00.654321+00:00", images: [String] = ["petra-monastery-above", "place/petra.jpg"]) -> String {
     let imageList = images.map { "\"\($0)\"" }.joined(separator: ", ")
     return """
     {

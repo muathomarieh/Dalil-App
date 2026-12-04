@@ -12,7 +12,7 @@ struct Header: View {
 
   // MARK: - Body
   var body: some View {
-    Image(.siq)
+    Image(.dalilCompassMark)
       .resizable()
       .frame(width: 90, height: 90)
       .clipShape(RoundedRectangle(cornerRadius: Radius.lg))

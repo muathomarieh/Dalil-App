@@ -8,7 +8,7 @@
 import Foundation
 
 /// Seed content for the in-memory Store: Jordanian makers, local experiences and Dalil's digital items.
-/// Images are asset names (`petra5`, `DeadSea`…) or `art:<palette>:<symbol>` placeholders drawn by `StoreImage`.
+/// Images are asset names (`petra-monastery-above`, `petra-treasury-camels`…) or `art:<palette>:<symbol>` placeholders drawn by `StoreImage`.
 nonisolated enum CommerceSampleData {
 
   // MARK: - Users
@@ -33,7 +33,7 @@ nonisolated enum CommerceSampleData {
   static let silverHouse = SellerProfile(
     id: "seller-silver-house", userId: businessUser.id, storeName: "Nabataean Silver House",
     bio: "Hand-hammered silver inspired by the carvings of Petra, made in our Wadi Musa workshop since 1987.",
-    logoURL: "art:silver:seal.fill", coverURL: "petra6", city: "Petra",
+    logoURL: "art:silver:seal.fill", coverURL: "petra-treasury-camels", city: "Petra",
     rating: 4.9, reviewCount: 212, isVerified: true, productCount: 0, createdAt: Date(timeIntervalSinceNow: -380 * day)
   )
   static let mosaicStudio = SellerProfile(
@@ -57,7 +57,7 @@ nonisolated enum CommerceSampleData {
   static let siqGuides = SellerProfile(
     id: "seller-siq-trails", userId: "user-siq-trails", storeName: "Siq Trails Guides",
     bio: "Licensed Petra guides born in the Bdoul community. Back trails, sunrise starts, real stories.",
-    logoURL: "art:rose:figure.hiking", coverURL: "Siq", city: "Petra",
+    logoURL: "art:rose:figure.hiking", coverURL: "dalil-compass-mark", city: "Petra",
     rating: 4.8, reviewCount: 289, isVerified: true, productCount: 0, createdAt: Date(timeIntervalSinceNow: -420 * day)
   )
   static let ammanTaste = SellerProfile(
@@ -89,13 +89,13 @@ nonisolated enum CommerceSampleData {
             120_000, ["art:night:moon.stars.fill", "art:dune:sun.horizon.fill"], rumCamp, stock: nil, city: "Wadi Rum", rating: 4.8, reviews: 233, age: 34),
     product("exp-petra-monastery", .experience, .tours, "Little Petra & Monastery Back Trail",
             "Skip the crowds on the Siq. Start at Siq al-Barid, climb the ancient back trail, and reach Ad-Deir before the tour buses. Six hours with a Bdoul guide, lunch in a Bedouin cave.",
-            48_000, ["petra5", "gate_for_petra", "petra6"], siqGuides, stock: nil, placeId: "petra", city: "Petra", rating: 4.9, reviews: 301, age: 12),
+            48_000, ["petra-monastery-above", "petra-monastery-cave-frame", "petra-treasury-camels"], siqGuides, stock: nil, placeId: "petra", city: "Petra", rating: 4.9, reviews: 301, age: 12),
     product("exp-petra-night", .experience, .tours, "Petra by Night, Guided",
             "Walk the candle-lit Siq to the Treasury with a local storyteller, then listen to Bedouin music under the stars. Runs on the official Petra by Night evenings.",
-            32_000, ["Siq", "gate_for_petra"], siqGuides, stock: nil, placeId: "petra", city: "Petra", rating: 4.7, reviews: 188, age: 40),
+            32_000, ["dalil-compass-mark", "petra-monastery-cave-frame"], siqGuides, stock: nil, placeId: "petra", city: "Petra", rating: 4.7, reviews: 188, age: 40),
     product("exp-silver-workshop", .experience, .workshops, "Silversmithing Workshop in Wadi Musa",
             "Spend an afternoon at the bench. Learn to saw, file and stamp Nabataean motifs, and leave with a pendant you made yourself. All tools provided; no experience needed.",
-            35_000, ["petra6", "art:silver:hammer.fill"], silverHouse, stock: nil, placeId: "petra", city: "Petra", rating: 4.9, reviews: 77, age: 8),
+            35_000, ["petra-treasury-camels", "art:silver:hammer.fill"], silverHouse, stock: nil, placeId: "petra", city: "Petra", rating: 4.9, reviews: 77, age: 8),
     product("exp-mosaic-class", .experience, .workshops, "Mosaic-Making Masterclass",
             "Cut stone tesserae the traditional way and set a 20×20 cm panel of your own design. Includes mint tea and a visit to St. George's Church to see the Madaba Map.",
             30_000, ["art:mosaic:square.grid.3x3.fill"], mosaicStudio, stock: nil, city: "Madaba", rating: 4.8, reviews: 64, age: 26),
@@ -112,10 +112,10 @@ nonisolated enum CommerceSampleData {
     // Souvenirs & crafts
     product("phys-sun-pendant", .physical, .crafts, "Nabataean Sun Pendant",
             "Sterling silver pendant hand-stamped with the sun disc carved above Petra's tombs. 2.5 cm, on an 18\" chain. Each piece is slightly different.",
-            38_500, ["petra6", "art:silver:sun.max.fill"], silverHouse, stock: 7, city: "Petra", rating: 4.9, reviews: 86, age: 3),
+            38_500, ["petra-treasury-camels", "art:silver:sun.max.fill"], silverHouse, stock: 7, city: "Petra", rating: 4.9, reviews: 86, age: 3),
     product("phys-treasury-cuff", .physical, .crafts, "Hand-hammered Treasury Cuff",
             "A wide sterling cuff with the columns of Al-Khazneh chased in relief. Adjustable; fits most wrists.",
-            64_000, ["art:silver:seal.fill", "petra6"], silverHouse, stock: 3, city: "Petra", rating: 5.0, reviews: 21, age: 18),
+            64_000, ["art:silver:seal.fill", "petra-treasury-camels"], silverHouse, stock: 3, city: "Petra", rating: 5.0, reviews: 21, age: 18),
     product("phys-filigree-earrings", .physical, .crafts, "Rose City Filigree Earrings",
             "Delicate silver filigree drops with a rose-sandstone bead. Hypoallergenic hooks.",
             24_750, ["art:silver:sparkle", "art:rose:sparkle"], silverHouse, stock: 12, city: "Petra", rating: 4.8, reviews: 44, age: 6),

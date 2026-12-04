@@ -27,7 +27,7 @@ nonisolated enum StorageBucket: String, Sendable, CaseIterable {
 /// Converts between what the database stores and what the app shows.
 ///
 /// The database stores Storage object **paths** (`<uid>/<file>.jpg`); models carry display strings:
-/// absolute URLs, or bundled asset-catalog names (`petra5`) that `PlaceImage` / `StoreImage` resolve.
+/// absolute URLs, or bundled asset-catalog names (`petra-monastery-above`) that `PlaceImage` / `StoreImage` resolve.
 /// - Reading: a path becomes the bucket's public URL; URLs and asset names pass through.
 /// - Writing: one of our public URLs becomes its path again; anything else passes through.
 nonisolated struct StorageMedia: Sendable, Equatable {
@@ -80,7 +80,7 @@ nonisolated struct StorageMedia: Sendable, Equatable {
   }
 
   /// A Storage path has a folder (`<uid>/x.jpg`) or an image extension and no URL scheme.
-  /// Bundled asset names (`petra5`, `DeadSea`) have neither.
+  /// Bundled asset names (`petra-monastery-above`, `dalil-compass-mark`) have neither.
   static func isStoragePath(_ value: String) -> Bool {
     guard !value.isEmpty, URL(string: value)?.scheme == nil else { return false }
     if value.contains("/") { return true }

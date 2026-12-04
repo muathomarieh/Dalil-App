@@ -32,5 +32,5 @@ struct ImageBackGroundView: View {
 
 // MARK: - Previews
 #Preview {
-  ImageBackGroundView(image: .petra6)
+  ImageBackGroundView(image: .petraTreasuryCamels)
 }

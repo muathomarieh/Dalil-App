@@ -18,8 +18,9 @@ struct CitiesExplorerHeader: View {
         // The image reaches under the status bar; the header's layout stays 180pt below it.
         Color.black
           .overlay {
-            Image(.gateForPetra)
+            Image(.petraMonasteryCaveFrame)
               .resizable()
+              .scaledToFill()
               .accessibilityHidden(true)
           }
           .overlay {

@@ -32,7 +32,7 @@ nonisolated enum SampleData {
           city: language.pick("Petra", arabic: "البتراء")
         ),
         category: .historical,
-        images: ["petra5", "gate_for_petra", "petra6"],
+        images: ["petra-monastery-above", "petra-monastery-cave-frame", "petra-treasury-camels"],
         rating: 4.8,
         reviewCount: 12_000,
         keyFacts: language.pick(
