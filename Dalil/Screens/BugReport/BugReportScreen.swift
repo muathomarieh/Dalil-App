@@ -144,10 +144,13 @@ struct BugReportScreen: View {
         .foregroundStyle(Color.accentBrand)
     } description: {
       Text("We read every report and use it to make Dalil better.")
-    } actions: {
+    }
+    // Full-width primary button at the bottom, like the form's "Send Report".
+    .safeAreaInset(edge: .bottom) {
       Button("Done") { appViewModel.router.pop() }
         .buttonStyle(RoundedGradientButtonStyle())
-        .frame(maxWidth: 220)
+        .padding(.horizontal, Spacing.screen)
+        .padding(.bottom, Spacing.lg)
     }
   }
 }
