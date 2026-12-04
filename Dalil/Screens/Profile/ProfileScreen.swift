@@ -7,15 +7,22 @@
 
 import SwiftUI
 
+/// The signed-in user's profile: the Profile tab, or pushed (e.g. from Community's avatar).
 struct ProfileScreen: View {
+
+  // MARK: - Properties
+  /// Pushed onto the navigation stack: shows the navigation bar with the standard back button
+  /// (and swipe-back) instead of the tab's own top bar.
+  let isPushed: Bool
 
   // MARK: - Private Properties
   @Environment(AppViewModel.self) private var appViewModel
   @State private var viewModel: ProfileViewModel
 
   // MARK: - Init
-  init(viewModel: ProfileViewModel) {
+  init(viewModel: ProfileViewModel, isPushed: Bool = false) {
     _viewModel = State(initialValue: viewModel)
+    self.isPushed = isPushed
   }
 
   // MARK: - Body
@@ -28,9 +35,19 @@ struct ProfileScreen: View {
       }
     }
     .safeAreaInset(edge: .top) {
-      topBar
+      if !isPushed {
+        topBar
+      }
     }
-    .toolbar(.hidden, for: .navigationBar)
+    .toolbar(isPushed ? .visible : .hidden, for: .navigationBar)
+    .toolbar {
+      ToolbarItemGroup(placement: .topBarTrailing) {
+        if isPushed {
+          navigationBarButtons
+        }
+      }
+    }
+    .navigationBarTitleDisplayMode(.inline)
     .task(id: appViewModel.user?.id) {
       await viewModel.load()
     }
@@ -121,6 +138,23 @@ struct ProfileScreen: View {
     .padding(.top, Spacing.xs)
   }
 
+  /// The same actions as `topBar`, in the navigation bar when the screen is pushed.
+  @ViewBuilder
+  private var navigationBarButtons: some View {
+    if appViewModel.isEditingProfile {
+      Button("Cancel editing", systemImage: "xmark", action: appViewModel.cancelEditing)
+      Button("Save profile", systemImage: "checkmark") {
+        Task { await appViewModel.updateProfile() }
+      }
+      .disabled(appViewModel.isLoading)
+    } else {
+      Button("Edit profile", systemImage: "pencil", action: appViewModel.startEditing)
+      Button("Settings", systemImage: "gearshape.fill") {
+        appViewModel.router.push(.settings)
+      }
+    }
+  }
+
   private func barButton(_ systemImage: String, label: String, action: @escaping () -> Void) -> some View {
     Button(action: action) {
       Image(systemName: systemImage)
@@ -133,6 +167,13 @@ struct ProfileScreen: View {
 }
 
 // MARK: - Preview
+#Preview("Pushed") {
+  NavigationStack {
+    ProfileScreen(viewModel: PreviewContainer.make().makeProfileViewModel(), isPushed: true)
+  }
+  .previewEnvironment()
+}
+
 #Preview("Dark Mode") {
   ProfileScreen(viewModel: PreviewContainer.make().makeProfileViewModel())
     .preferredColorScheme(.dark)

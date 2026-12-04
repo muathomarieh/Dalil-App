@@ -74,7 +74,7 @@ struct RootScreen: View {
           case .arExperience(let placeId):
             ARExperienceScreen(viewModel: container.makeARExperienceViewModel(placeId: placeId))
           case .profile:
-            ProfileScreen(viewModel: container.makeProfileViewModel())
+            ProfileScreen(viewModel: container.makeProfileViewModel(), isPushed: true)
           case .addPost:
             AddPostScreen(viewModel: container.makeAddPostViewModel())
           case .aiChat(let placeId, let placeName):
