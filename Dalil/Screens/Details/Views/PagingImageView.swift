@@ -56,7 +56,7 @@ struct PagingImageView: View {
 // MARK: - Previews
 #Preview {
   VStack {
-    PagingImageView(images: ["petra5", "gate_for_petra", "petra6"])
+    PagingImageView(images: ["petra-monastery-above", "petra-monastery-cave-frame", "petra-treasury-camels"])
       .frame(height: 300)
     Spacer()
   }

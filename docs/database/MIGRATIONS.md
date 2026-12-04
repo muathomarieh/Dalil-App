@@ -280,6 +280,16 @@ locally: `brew install pgvector`).
 
 Depends on: 000100 (`private.set_updated_at`), 000200 (`profiles`), 000300 (`places`).
 
+### 20261204000900_rename_bundled_images.sql
+
+Data only. The iOS asset catalog renamed its photos to what they show, so stored names are rewritten in
+`places.images`, `products.image_urls` and `seller_profiles.logo_url` / `cover_url`: `petra5` →
+`petra-monastery-above`, `petra6` → `petra-treasury-camels`, `gate_for_petra` →
+`petra-monastery-cave-frame`, `siq` / `Siq` → `dalil-compass-mark`, `DeadSea` → `art:sea:water.waves`
+(seller logo: `art:sea:drop.fill`). `order_items.image_url` snapshots are left alone. Idempotent.
+
+Depends on: 000300 (`places`), 001010 (`seller_profiles`), 001020 (`products`), 002000 (the rows it renames).
+
 ## Content loads (not migrations)
 
 `supabase/content/*.sql` are one-off, idempotent content scripts for the **live** project, run by
@@ -288,6 +298,7 @@ hand in the SQL editor as postgres after the migrations they need.
 | File | Contents |
 |---|---|
 | `20261202_focus_three_places.sql` | Deletes places `siq` and `dead-sea` (posts / products keep their rows with `place_id` null; AR rows cascade), upserts Petra, Qusayr Amra and Qasr Kharana with English + Arabic text and their AR experiences, sets `narration_url_*` only for MP3s present in `place-audio`, and aborts unless exactly those three places remain. Re-run after uploading narration audio. Facts: `content/SOURCES.md`. |
+| `20261204_place_images.sql` | Sets `images` of the three places to `place-images` bucket paths (`<slug>/<name>.jpg`, first = hero; files and licences in `art/place-images/`). Aborts unless every object exists in `storage.objects` and the three places exist. Run after uploading the photos. |
 
 ## Seeds (not migrations)
 

@@ -52,5 +52,5 @@ struct ProductGallery: View {
 
 // MARK: - Previews
 #Preview {
-  ProductGallery(images: ["petra5", "gate_for_petra", "art:dune:sun.horizon.fill"])
+  ProductGallery(images: ["petra-monastery-above", "petra-monastery-cave-frame", "art:dune:sun.horizon.fill"])
 }

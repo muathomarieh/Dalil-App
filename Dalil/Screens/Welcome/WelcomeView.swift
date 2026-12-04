@@ -16,7 +16,7 @@ struct WelcomeView: View {
   // MARK: - Body
   var body: some View {
     ZStack {
-      ImageBackGroundView(image: .gateForPetra)
+      ImageBackGroundView(image: .petraMonasteryCaveFrame)
       LinearGradient.gradientOverlay.ignoresSafeArea()
 
       ScrollView {

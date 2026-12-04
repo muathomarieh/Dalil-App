@@ -32,14 +32,15 @@ struct LiveSupabaseIntegrationTests {
     #expect(traveler.userType == .Traveler)
     #expect(traveler.stats.nextLevelXP == (traveler.stats.level + 1) * 100, "threshold comes from SQL")
 
-    // Places: search RPC, detail, bundled asset images, AR experience
+    // Places: search RPC, detail, place-images bucket URLs, AR experience
     let places = try await container.placeService.getPlaces(category: nil, query: nil, cursor: nil)
     #expect(places.items.count >= 3)
     let search = try await container.placeService.getPlaces(category: nil, query: "petr", cursor: nil)
     let petra = try #require(search.items.first { $0.name == "Petra" })
-    #expect(try await container.placeService.getPlace(id: petra.id).images == ["petra5", "gate_for_petra", "petra6"])
+    let petraImages = try await container.placeService.getPlace(id: petra.id).images
+    #expect(petraImages.map { $0.components(separatedBy: "/place-images/").last } == ["petra/petra-monastery.jpg", "petra/petra-royal-tombs.jpg", "petra/petra-siq.jpg"])
     for image in places.items.flatMap(\.images) {
-      #expect(UIImage(named: image) != nil, "seeded place image '\(image)' is a bundled asset")
+      #expect(image.contains("/storage/v1/object/public/place-images/"), "seeded place image '\(image)' is a place-images URL")
     }
     _ = try await container.arExperienceService.getExperience(placeId: petra.id)
 

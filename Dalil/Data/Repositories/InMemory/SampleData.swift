@@ -12,7 +12,8 @@ nonisolated enum SampleData {
 
   // MARK: - Places
   /// The three places of `supabase/seeds/01_core.sql`, with texts in the app's language like the
-  /// Supabase mapper. No narration URLs: nothing is uploaded to `place-audio` yet.
+  /// Supabase mapper. No narration URLs: nothing is uploaded to `place-audio` yet. Images are bundled
+  /// assets (Supabase uses `place-images` paths, `art/place-images/`), so offline mode shows photos.
   static let places: [Place] = makePlaces(language: .current)
 
   static func makePlaces(language: ContentLanguage) -> [Place] {
@@ -32,7 +33,7 @@ nonisolated enum SampleData {
           city: language.pick("Petra", arabic: "البتراء")
         ),
         category: .historical,
-        images: ["petra5", "gate_for_petra", "petra6"],
+        images: ["petra-monastery-above", "petra-monastery-cave-frame", "petra-treasury-camels"],
         rating: 4.8,
         reviewCount: 12_000,
         keyFacts: language.pick(
@@ -60,7 +61,7 @@ nonisolated enum SampleData {
           city: language.pick("Al-Azraq", arabic: "الأزرق")
         ),
         category: .historical,
-        images: [],
+        images: ["qusayr-amra-exterior", "qusayr-amra-dome-zodiac"],
         rating: 0,
         reviewCount: 0,
         keyFacts: language.pick(
@@ -88,7 +89,7 @@ nonisolated enum SampleData {
           city: language.pick("Amman Governorate", arabic: "محافظة العاصمة")
         ),
         category: .historical,
-        images: [],
+        images: ["qasr-kharana-exterior", "qasr-kharana-courtyard"],
         rating: 0,
         reviewCount: 0,
         keyFacts: language.pick(

@@ -54,7 +54,7 @@ repository implementations, the auth service and the composition root changed.
   them (`PostgresTimestamp`). RPC / function JSON (camelCase) reuses the API DTOs (`CommerceDTOs.swift`).
 - **Media**: rows store Storage paths. `StorageMedia` turns `<uid>/x.jpg` into
   `<SUPABASE_URL>/storage/v1/object/public/<bucket>/<path>` when reading, and our public URLs back into paths when
-  writing. Asset-catalog names (`petra5`) and absolute URLs pass through. Product / seller / order-line images use
+  writing. Asset-catalog names (`petra-monastery-above`) and absolute URLs pass through. Product / seller / order-line images use
   bucket `product-images`.
 - **Cursors**: the last row's sort-key values as base64url JSON (`KeysetCursor`, `CreatedAtCursor`, `PostsCursor`,
   `ProductsCursor`). Repositories fetch one probe row more than the page (`KeysetPage`), so `nextCursor` is `nil`

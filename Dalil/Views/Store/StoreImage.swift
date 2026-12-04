@@ -8,7 +8,7 @@
 import SwiftUI
 
 /// Fills its frame with a product / seller image from any source the store uses:
-/// `https://…` (server), `file://…` (in-memory uploads), an asset name (`petra5`) or `art:<palette>:<symbol>`.
+/// `https://…` (server), `file://…` (in-memory uploads), an asset name (`petra-monastery-above`) or `art:<palette>:<symbol>`.
 /// Callers set the frame and clip shape.
 struct StoreImage: View {
 
@@ -85,7 +85,7 @@ enum StoreImageSource {
 // MARK: - Previews
 #Preview {
   HStack {
-    StoreImage(source: "petra5").frame(width: 110, height: 140).clipShape(RoundedRectangle(cornerRadius: 16))
+    StoreImage(source: "petra-monastery-above").frame(width: 110, height: 140).clipShape(RoundedRectangle(cornerRadius: 16))
     StoreImage(source: "art:aurora:arkit").frame(width: 110, height: 140).clipShape(RoundedRectangle(cornerRadius: 16))
     StoreImage(source: nil).frame(width: 110, height: 140).clipShape(RoundedRectangle(cornerRadius: 16))
   }
