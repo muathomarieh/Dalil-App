@@ -103,7 +103,7 @@ catalog. Every automatic grant goes through it, so XP always flows `user_achieve
 | `review-all-places` (rare, 150) | same trigger, when the user has reviewed all three places |
 | `first-question` (common, 50) | `ai_messages_grant_first_question` (after insert on `ai_messages` when `role = 'user'`, i.e. `ai_chat_start`); backfilled for existing chats |
 | `level-5` (epic, 100) | `profiles_grant_level_achievements` (after update of `current_xp` when `level` goes from < 5 to ≥ 5; the grant's own XP update cannot re-fire it); backfilled |
-| `first-ar` (common, 50) | **nothing yet**: opening an AR experience never reaches the server (the `.usdz` is a public Storage file). Grant with `select private.grant_achievement_by_slug('<user>', 'first-ar')` or add a hook (an RPC the AR screen calls, with the same client-asserted trust as the Photo Challenge) |
+| `first-ar` (common, 50) | `public.record_ar_view(p_experience_id)` (20261204001100), called by the app when an AR experience's model has loaded; client-asserted like the Photo Challenge, once per user |
 
 "All three places" means the slugs `petra`, `qusayr-amra`, `qasr-kharana` (hard-coded in the triggers).
 Grants are never revoked when the review / completion is deleted. The old attraction achievements
