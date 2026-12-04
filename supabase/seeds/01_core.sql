@@ -28,6 +28,8 @@ begin;
 -- Same rows as supabase/content/20261202_focus_three_places.sql (the live content load): keep the
 -- two in sync. opening_hours holds the current season (Petra: winter 06:30-17:00); the seasonal
 -- hours are spelled out in the description. Sources: content/SOURCES.md.
+-- rating / review_count are derived from place_reviews since 20261204000300 (the trigger
+-- places_derive_rating overwrites the values below with the real aggregate).
 insert into public.places (id, slug, name, name_ar, subtitle, subtitle_ar, description, description_ar,
                            latitude, longitude, address, address_ar, city, city_ar, category, images,
                            rating, review_count, key_facts, key_facts_ar, opening_hours, pricing, accessibility)
@@ -167,6 +169,15 @@ select 'b0000000-0000-4000-8000-000000000001'::uuid, 'a0000000-0000-4000-8000-00
        array['Petra', 'Jordan'], 'historical', '7782cc42-6029-4891-99a4-ae9b14eebc34'::uuid,
        'Petra, Jordan', '{}'::text[]
 where exists (select 1 from public.profiles p where p.id = 'a0000000-0000-4000-8000-000000000001')
+on conflict (id) do nothing;
+
+-- Business demo user: 1 review of Petra (places.rating / review_count follow by trigger; the
+-- first-review achievement credits them 50 XP). The traveler has no review, so its XP stays 200.
+insert into public.place_reviews (id, place_id, user_id, rating, text)
+select 'b1000000-0000-4000-8000-000000000001'::uuid, '7782cc42-6029-4891-99a4-ae9b14eebc34'::uuid,
+       'a0000000-0000-4000-8000-000000000002'::uuid, 5,
+       'Go early and walk the Siq slowly. The Treasury appearing at the end of it is worth the whole trip.'
+where exists (select 1 from public.profiles p where p.id = 'a0000000-0000-4000-8000-000000000002')
 on conflict (id) do nothing;
 
 commit;
