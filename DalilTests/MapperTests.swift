@@ -64,7 +64,7 @@ struct MapperTests {
     #expect(place.openingHours.monday == DaySchedule(isOpen: true, openTime: "09:00", closeTime: "17:00"))
     #expect(place.openingHours.friday == DaySchedule(isOpen: false, openTime: nil, closeTime: nil))
     #expect(place.location == GeoLocation(latitude: 30.3285, longitude: 35.4444, address: "Wadi Musa", city: "Petra"))
-    #expect(place.images == ["petra-monastery-above", "https://proj.supabase.co/storage/v1/object/public/place-images/petra/petra-monastery.jpg"])
+    #expect(place.images == ["petra-monastery-above", "https://proj.supabase.co/storage/v1/object/public/place-images/petra-monastery.jpg"])
   }
 
   @Test(arguments: [
@@ -116,10 +116,10 @@ struct MapperTests {
   }
 
   @Test func placeImagePathsBecomeBucketURLs() {
-    let path = "qasr-kharana/qasr-kharana-exterior.jpg"
+    let path = "qasr-kharana-exterior.jpg"
     #expect(StorageMedia.isStoragePath(path))
     let url = media.displayURL(for: path, in: .placeImages)
-    #expect(url == "https://proj.supabase.co/storage/v1/object/public/place-images/qasr-kharana/qasr-kharana-exterior.jpg")
+    #expect(url == "https://proj.supabase.co/storage/v1/object/public/place-images/qasr-kharana-exterior.jpg")
     #expect(media.storedValue(for: url, in: .placeImages) == path)
   }
 

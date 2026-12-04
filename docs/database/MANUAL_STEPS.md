@@ -235,11 +235,11 @@ project runs Postgres 17, which migration 2 needs (`ALTER COLUMN … SET EXPRESS
       (`petra5`, `petra6`, `gate_for_petra`, `Siq`, `DeadSea`) in places / products / seller profiles.
       Run it before (or with) shipping the build that renamed the assets.
 - [ ] Upload the nine JPEGs in `art/place-images/` as an admin (dashboard → Storage → `place-images`),
-      keeping the folder layout, so the object names are exactly:
-      `petra/petra-monastery.jpg`, `petra/petra-royal-tombs.jpg`, `petra/petra-siq.jpg`,
-      `qusayr-amra/qusayr-amra-exterior.jpg`, `qusayr-amra/qusayr-amra-dome-zodiac.jpg`,
-      `qusayr-amra/qusayr-amra-desert-view.jpg`, `qasr-kharana/qasr-kharana-exterior.jpg`,
-      `qasr-kharana/qasr-kharana-courtyard.jpg`, `qasr-kharana/qasr-kharana-facade.jpg` (`image/jpeg`).
+      at the top level of the bucket (no folders), so the object names are exactly:
+      `petra-monastery.jpg`, `petra-royal-tombs.jpg`, `petra-siq.jpg`,
+      `qusayr-amra-exterior.jpg`, `qusayr-amra-dome-zodiac.jpg`,
+      `qusayr-amra-desert-view.jpg`, `qasr-kharana-exterior.jpg`,
+      `qasr-kharana-courtyard.jpg`, `qasr-kharana-facade.jpg` (`image/jpeg`).
 - [ ] Run `supabase/content/20261204_place_images.sql`. It aborts and names the missing files if any
       upload is missing. Check: `select slug, images[1] from public.places;`
 - [ ] Credit the photographers in the app before release (`art/place-images/CREDITS.md`).

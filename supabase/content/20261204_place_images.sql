@@ -13,11 +13,11 @@ begin;
 
 create temporary table _place_images (slug text primary key, images text[] not null) on commit drop;
 insert into _place_images (slug, images) values
-  ('petra',        array['petra/petra-monastery.jpg', 'petra/petra-royal-tombs.jpg', 'petra/petra-siq.jpg']),
-  ('qusayr-amra',  array['qusayr-amra/qusayr-amra-exterior.jpg', 'qusayr-amra/qusayr-amra-dome-zodiac.jpg',
-                         'qusayr-amra/qusayr-amra-desert-view.jpg']),
-  ('qasr-kharana', array['qasr-kharana/qasr-kharana-exterior.jpg', 'qasr-kharana/qasr-kharana-courtyard.jpg',
-                         'qasr-kharana/qasr-kharana-facade.jpg']);
+  ('petra',        array['petra-monastery.jpg', 'petra-royal-tombs.jpg', 'petra-siq.jpg']),
+  ('qusayr-amra',  array['qusayr-amra-exterior.jpg', 'qusayr-amra-dome-zodiac.jpg',
+                         'qusayr-amra-desert-view.jpg']),
+  ('qasr-kharana', array['qasr-kharana-exterior.jpg', 'qasr-kharana-courtyard.jpg',
+                         'qasr-kharana-facade.jpg']);
 
 do $$
 declare

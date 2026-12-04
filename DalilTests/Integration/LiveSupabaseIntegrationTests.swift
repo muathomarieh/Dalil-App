@@ -38,7 +38,7 @@ struct LiveSupabaseIntegrationTests {
     let search = try await container.placeService.getPlaces(category: nil, query: "petr", cursor: nil)
     let petra = try #require(search.items.first { $0.name == "Petra" })
     let petraImages = try await container.placeService.getPlace(id: petra.id).images
-    #expect(petraImages.map { $0.components(separatedBy: "/place-images/").last } == ["petra/petra-monastery.jpg", "petra/petra-royal-tombs.jpg", "petra/petra-siq.jpg"])
+    #expect(petraImages.map { $0.components(separatedBy: "/place-images/").last } == ["petra-monastery.jpg", "petra-royal-tombs.jpg", "petra-siq.jpg"])
     for image in places.items.flatMap(\.images) {
       #expect(image.contains("/storage/v1/object/public/place-images/"), "seeded place image '\(image)' is a place-images URL")
     }

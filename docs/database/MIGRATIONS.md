@@ -321,6 +321,15 @@ Data only. The iOS asset catalog renamed its photos to what they show, so stored
 
 Depends on: 000300 (`places`), 001010 (`seller_profiles`), 001020 (`products`), 002000 (the rows it renames).
 
+### 20261204001000_remove_old_place_achievements.sql
+
+Data only. Deletes the visit achievements for sites the app no longer covers (`jerash`, `wadi-rum`, `aqaba`,
+`amman-citadel`, `mount-nebo`, `madaba`, `dana-biosphere-reserve`, `ajloun-castle`, `umm-qais`,
+`kerak-castle`); `petra` and `desert-castles` stay. Cascades to `user_achievements` (XP debited by the
+trigger; none had been earned live). Idempotent.
+
+Depends on: 002000 (the rows it deletes).
+
 ## Content loads (not migrations)
 
 `supabase/content/*.sql` are one-off, idempotent content scripts for the **live** project, run by

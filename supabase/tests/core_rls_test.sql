@@ -75,7 +75,7 @@ set local role anon;
 select pg_temp.check((select count(*) = 3 from public.places), 'anon reads places');
 select pg_temp.check((select count(*) = 3 from public.ar_experiences), 'anon reads AR experiences');
 -- 12 from 20261120002000 (dead-sea swapped for desert-castles) + 9 from 20261204000100.
-select pg_temp.check((select count(*) = 21 from public.achievements), 'anon reads achievements');
+select pg_temp.check((select count(*) = 11 from public.achievements), 'anon reads achievements');
 select pg_temp.check((select count(*) >= 1 from public.posts_feed), 'anon reads posts_feed');
 select pg_temp.check((select bool_and(not liked_by_me) from public.posts_feed), 'anon likedByMe is false');
 select pg_temp.check((select count(*) >= 1 from public.list_posts()), 'anon list_posts');
@@ -138,7 +138,7 @@ select pg_temp.expect_error($$update public.profiles set stamps_collected = 50 w
   '42501', 'cannot change own stats');
 select pg_temp.expect_error($$select role from public.profiles$$, '42501', 'role column is not readable');
 select pg_temp.expect_error($$insert into public.user_achievements (user_id, achievement_id)
-                              select 'a0000000-0000-4000-8000-000000000001', id from public.achievements where slug = 'jerash'$$,
+                              select 'a0000000-0000-4000-8000-000000000001', id from public.achievements where slug = 'first-ar'$$,
   '42501', 'cannot self-grant achievements');
 select pg_temp.expect_error($$select private.grant_achievement('a0000000-0000-4000-8000-000000000001', gen_random_uuid())$$,
   '42501', 'cannot call grant_achievement');
@@ -314,9 +314,9 @@ reset role;
 
 -- XP via grant (server-side path) and revoke
 select pg_temp.check(private.grant_achievement('c0000000-0000-4000-8000-00000000000d',
-                       (select id from public.achievements where slug = 'jerash')), 'grant_achievement inserts');
+                       (select id from public.achievements where slug = 'level-5')), 'grant_achievement inserts');
 select pg_temp.check(not private.grant_achievement('c0000000-0000-4000-8000-00000000000d',
-                       (select id from public.achievements where slug = 'jerash')), 'grant_achievement idempotent');
+                       (select id from public.achievements where slug = 'level-5')), 'grant_achievement idempotent');
 select pg_temp.check((select current_xp = 100 and level = 1 and next_level_xp = 200 from public.profiles
                       where id = 'c0000000-0000-4000-8000-00000000000d'), 'XP credited once');
 
