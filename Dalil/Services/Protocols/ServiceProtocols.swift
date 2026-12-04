@@ -69,6 +69,21 @@ protocol AchievementServiceProtocol: Sendable {
   func getMyAchievements() async throws -> [Achievement]
 }
 
+// MARK: - Photo Challenge Service Protocol
+protocol PhotoChallengeServiceProtocol: Sendable {
+  /// Claims the XP for a photo the on-device model matched to this place (once per place).
+  func complete(placeId: String) async throws -> PhotoChallengeReward
+}
+
+// MARK: - Review Service Protocol
+protocol ReviewServiceProtocol: Sendable {
+  func getReviews(placeId: String, cursor: String?) async throws -> Page<Review>
+  func getMyReview(placeId: String) async throws -> Review?
+  /// Trims and validates the draft, then creates the review, or updates `existing` when given.
+  func saveReview(placeId: String, _ draft: ReviewDraft, existing: Review?) async throws -> Review
+  func deleteReview(id: String) async throws
+}
+
 // MARK: - Bug Report Service Protocol
 protocol BugReportServiceProtocol: Sendable {
   /// Trims and validates the draft, then sends it.

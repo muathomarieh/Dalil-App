@@ -13,6 +13,7 @@ struct PhotoChallengeScreen: View {
 
   // MARK: - Private Properties
   @Environment(AppContainer.self) private var container
+  @Environment(AppViewModel.self) private var appViewModel
   @Environment(\.dismiss) private var dismiss
   @State private var viewModel: PhotoChallengeViewModel
   @State private var preview: UIImage?
@@ -34,6 +35,7 @@ struct PhotoChallengeScreen: View {
           header
           photoFrame
           resultCard
+            .animation(.spring(response: 0.4, dampingFraction: 0.8), value: viewModel.reward)
           actions
         }
         .padding(.horizontal, Spacing.screen)
@@ -48,6 +50,18 @@ struct PhotoChallengeScreen: View {
         }
       }
     }
+    #if DEBUG
+    .task {
+      if let name = StoreDemoLaunch.photoChallengeAsset, let image = UIImage(named: name) {
+        await submit(await ImageEncoder.jpegUpload(from: image))
+      }
+    }
+    #endif
+    .onChange(of: viewModel.didEarnXP) { _, earned in
+      // New XP (and maybe achievements): refresh the level shown on the profile.
+      if earned { Task { await appViewModel.refreshProgress() } }
+    }
+    .sensoryFeedback(.success, trigger: viewModel.didEarnXP) { _, earned in earned }
     .onChange(of: pickerItem) { _, item in
       guard let item else { return }
       Task { await loadPicked(item) }
@@ -72,7 +86,7 @@ struct PhotoChallengeScreen: View {
         .font(.screenTitle)
         .accessibilityAddTraits(.isHeader)
       if viewModel.isRecognitionAvailable {
-        Text("Take a photo of \(viewModel.place.name), or pick one from your library. Dalil checks it right on your phone.")
+        Text("Take a photo of \(viewModel.place.name), or pick one from your library. Dalil checks it right on your phone, and the first match earns you \(PhotoChallengeReward.xpReward) XP.")
           .font(.subheadline)
           .foregroundStyle(.secondary)
       } else {
@@ -124,11 +138,14 @@ struct PhotoChallengeScreen: View {
     case .ready, .recognizing:
       EmptyView()
     case .matched(let confidence):
-      ResultCard(
-        icon: "checkmark.seal.fill", tint: .green,
-        title: Text("This is \(viewModel.place.name)!"),
-        message: Text("Challenge complete. Confidence \(confidence, format: .percent.precision(.fractionLength(0))).")
-      )
+      VStack(spacing: Spacing.sm) {
+        ResultCard(
+          icon: "checkmark.seal.fill", tint: .green,
+          title: Text("This is \(viewModel.place.name)!"),
+          message: Text("Confidence \(confidence, format: .percent.precision(.fractionLength(0))).")
+        )
+        rewardCard
+      }
     case .mismatch:
       ResultCard(
         icon: "xmark.circle.fill", tint: .orange,
@@ -150,9 +167,49 @@ struct PhotoChallengeScreen: View {
     }
   }
 
+  // MARK: - Reward
+  @ViewBuilder
+  private var rewardCard: some View {
+    switch viewModel.reward {
+    case .none:
+      EmptyView()
+    case .claiming:
+      HStack(spacing: Spacing.sm) {
+        ProgressView()
+        Text("Saving your result…")
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+      }
+      .frame(maxWidth: .infinity)
+      .padding(Spacing.md)
+    case .claimed(let reward) where reward.alreadyCompleted:
+      ResultCard(
+        icon: "checkmark.circle.fill", tint: .secondary,
+        title: Text("Already completed"),
+        message: Text("You completed this challenge on \(reward.completedAt.formatted(date: .abbreviated, time: .omitted)). No extra XP this time.")
+      )
+    case .claimed(let reward):
+      XPRewardBanner(reward: reward)
+        .transition(.scale(scale: 0.6).combined(with: .opacity))
+    case .failed(let message):
+      VStack(alignment: .leading, spacing: Spacing.sm) {
+        ResultCard(
+          icon: "exclamationmark.triangle.fill", tint: .orange,
+          title: Text("Couldn't save your XP"),
+          message: Text(message)
+        )
+        Button("Try Again") {
+          Task { await viewModel.claimReward() }
+        }
+        .tint(Color.accentBrand)
+      }
+    }
+  }
+
   // MARK: - Actions
   private var actions: some View {
     VStack(spacing: Spacing.sm) {
+      // Optional: the challenge is about the XP; posting the photo is an extra.
       if viewModel.canShare {
         Button {
           let addPost = container.makeAddPostViewModel()
@@ -161,8 +218,10 @@ struct PhotoChallengeScreen: View {
           isSharePresented = true
         } label: {
           Label("Share to Community", systemImage: "square.and.arrow.up")
+            .frame(maxWidth: .infinity, minHeight: Layout.minTapTarget)
         }
-        .buttonStyle(RoundedGradientButtonStyle())
+        .buttonStyle(.bordered)
+        .tint(Color.accentBrand)
       }
 
       HStack(spacing: Spacing.sm) {
@@ -208,6 +267,55 @@ struct PhotoChallengeScreen: View {
   }
 }
 
+// MARK: - XP Reward Banner
+/// "+50 XP" with a small celebration, plus any achievements the completion unlocked.
+private struct XPRewardBanner: View {
+  let reward: PhotoChallengeReward
+
+  @State private var isCelebrating = false
+
+  var body: some View {
+    VStack(spacing: Spacing.sm) {
+      HStack(spacing: Spacing.sm) {
+        Image(systemName: "sparkles")
+          .symbolEffect(.bounce, value: isCelebrating)
+        Text("+\(reward.xpAwarded) XP")
+          .font(.system(.largeTitle, design: .rounded).weight(.heavy))
+          .contentTransition(.numericText(value: Double(isCelebrating ? reward.xpAwarded : 0)))
+        Image(systemName: "sparkles")
+          .symbolEffect(.bounce, value: isCelebrating)
+      }
+      .font(.title2)
+      .foregroundStyle(.white)
+      .scaleEffect(isCelebrating ? 1 : 0.7)
+
+      Text("Challenge complete!")
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(.white.opacity(0.9))
+
+      ForEach(reward.unlockedAchievements) { achievement in
+        Label {
+          Text("Achievement unlocked: \(achievement.title) · +\(achievement.xpReward) XP")
+        } icon: {
+          Image(systemName: "rosette")
+        }
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(.white)
+        .padding(.horizontal, Spacing.sm)
+        .padding(.vertical, Spacing.xxs)
+        .background(.white.opacity(0.18), in: Capsule())
+      }
+    }
+    .frame(maxWidth: .infinity)
+    .padding(Spacing.lg)
+    .background(LinearGradient.coral, in: RoundedRectangle(cornerRadius: Radius.md))
+    .accessibilityElement(children: .combine)
+    .onAppear {
+      withAnimation(.spring(response: 0.45, dampingFraction: 0.55)) { isCelebrating = true }
+    }
+  }
+}
+
 // MARK: - Result Card
 private struct ResultCard: View {
   let icon: String
@@ -240,10 +348,7 @@ private struct ResultCard: View {
 #Preview {
   Text("Details")
     .sheet(isPresented: .constant(true)) {
-      PhotoChallengeScreen(viewModel: PhotoChallengeViewModel(
-        place: SampleData.places[0],
-        recognitionService: PreviewLandmarkRecognitionService()
-      ))
+      PhotoChallengeScreen(viewModel: PreviewContainer.make().makePhotoChallengeViewModel(place: SampleData.places[0]))
     }
     .previewEnvironment()
 }

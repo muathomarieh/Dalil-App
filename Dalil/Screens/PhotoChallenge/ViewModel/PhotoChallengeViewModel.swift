@@ -24,9 +24,19 @@ final class PhotoChallengeViewModel {
     case failed(message: String)
   }
 
+  /// Claiming the XP once the photo matched (`rpc/complete_photo_challenge`).
+  enum RewardState: Equatable {
+    case none
+    case claiming
+    /// `reward.alreadyCompleted`: this place was done before, no XP this time.
+    case claimed(PhotoChallengeReward)
+    case failed(message: String)
+  }
+
   // MARK: - Properties
   let place: Place
   private(set) var phase: Phase = .ready
+  private(set) var reward: RewardState = .none
   /// The photo being judged, kept for sharing to the community.
   private(set) var photo: ImageUpload?
 
@@ -42,20 +52,29 @@ final class PhotoChallengeViewModel {
 
   var isRecognizing: Bool { phase == .recognizing }
 
+  /// XP was credited by this attempt (not a repeat of a completed place).
+  var didEarnXP: Bool {
+    if case .claimed(let reward) = reward { return !reward.alreadyCompleted }
+    return false
+  }
+
   // MARK: - Dependencies
   private let recognitionService: LandmarkRecognitionServiceProtocol
+  private let challengeService: PhotoChallengeServiceProtocol
 
   // MARK: - Init
-  init(place: Place, recognitionService: LandmarkRecognitionServiceProtocol) {
+  init(place: Place, recognitionService: LandmarkRecognitionServiceProtocol, challengeService: PhotoChallengeServiceProtocol) {
     self.place = place
     self.recognitionService = recognitionService
+    self.challengeService = challengeService
   }
 
   // MARK: - Actions
 
-  /// Judges a photo the user just took or picked.
+  /// Judges a photo the user just took or picked; a match claims the XP right away.
   func submit(_ photo: ImageUpload) async {
     self.photo = photo
+    reward = .none
     guard isRecognitionAvailable else { return }
     phase = .recognizing
     do {
@@ -66,12 +85,29 @@ final class PhotoChallengeViewModel {
     } catch {
       phase = .failed(message: error.localizedDescription)
     }
+    if case .matched = phase {
+      await claimReward()
+    }
+  }
+
+  /// Records the success on the server, which pays the XP once per place. Also the retry after a failure.
+  func claimReward() async {
+    guard case .matched = phase, reward != .claiming else { return }
+    reward = .claiming
+    do {
+      reward = .claimed(try await challengeService.complete(placeId: place.id))
+    } catch is CancellationError {
+      reward = .none
+    } catch {
+      reward = .failed(message: error.localizedDescription)
+    }
   }
 
   /// Clears the photo for another attempt.
   func reset() {
     photo = nil
     phase = .ready
+    reward = .none
   }
 
   /// Fills a new community post with the challenge photo, the place tag and a caption.

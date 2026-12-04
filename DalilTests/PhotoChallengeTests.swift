@@ -21,7 +21,7 @@ struct PhotoChallengeViewModelTests {
 
   @Test func confidentMatchCompletesTheChallenge() async {
     let service = FakeLandmarkRecognitionService(.success(.of("petra", 0.91)))
-    let viewModel = PhotoChallengeViewModel(place: petra, recognitionService: service)
+    let viewModel = PhotoChallengeViewModel(place: petra, recognitionService: service, challengeService: FakePhotoChallengeService())
     #expect(viewModel.isRecognitionAvailable)
     #expect(!viewModel.canShare)
 
@@ -34,7 +34,7 @@ struct PhotoChallengeViewModelTests {
 
   @Test func confidentOtherAnswerIsAMismatch() async {
     let service = FakeLandmarkRecognitionService(.success(.of(nil, 0.95)), .success(.of("qasr-kharana", 0.88)))
-    let viewModel = PhotoChallengeViewModel(place: petra, recognitionService: service)
+    let viewModel = PhotoChallengeViewModel(place: petra, recognitionService: service, challengeService: FakePhotoChallengeService())
 
     await viewModel.submit(photo)
     #expect(viewModel.phase == .mismatch)
@@ -46,7 +46,7 @@ struct PhotoChallengeViewModelTests {
 
   @Test func lowConfidenceIsUnsureEvenWhenTheTopAnswerIsRight() async {
     let service = FakeLandmarkRecognitionService(.success(.of("petra", 0.69)), .success(.of(nil, 0.4)))
-    let viewModel = PhotoChallengeViewModel(place: petra, recognitionService: service)
+    let viewModel = PhotoChallengeViewModel(place: petra, recognitionService: service, challengeService: FakePhotoChallengeService())
 
     await viewModel.submit(photo)
     #expect(viewModel.phase == .unsure)
@@ -63,7 +63,7 @@ struct PhotoChallengeViewModelTests {
 
   @Test func matchesBySlugWhenTheIdIsAUUID() async {
     let remote = petra.with(id: "0f0e2c4e-6a71-4a55-8f0e-4d1a3e9b6c21", slug: "petra")
-    let viewModel = PhotoChallengeViewModel(place: remote, recognitionService: FakeLandmarkRecognitionService(.success(.of("petra", 0.9))))
+    let viewModel = PhotoChallengeViewModel(place: remote, recognitionService: FakeLandmarkRecognitionService(.success(.of("petra", 0.9))), challengeService: FakePhotoChallengeService())
     #expect(viewModel.isRecognitionAvailable)
 
     await viewModel.submit(photo)
@@ -72,7 +72,7 @@ struct PhotoChallengeViewModelTests {
 
   @Test func errorsAreShownAndResetClearsThePhoto() async {
     let service = FakeLandmarkRecognitionService(.failure(LandmarkRecognitionError.modelUnavailable))
-    let viewModel = PhotoChallengeViewModel(place: petra, recognitionService: service)
+    let viewModel = PhotoChallengeViewModel(place: petra, recognitionService: service, challengeService: FakePhotoChallengeService())
 
     await viewModel.submit(photo)
     #expect(viewModel.phase == .failed(message: "Photo recognition isn't available right now."))
@@ -85,7 +85,7 @@ struct PhotoChallengeViewModelTests {
 
   @Test func unsupportedPlaceSkipsRecognitionButCanShare() async {
     let service = FakeLandmarkRecognitionService()
-    let viewModel = PhotoChallengeViewModel(place: petra.with(id: "wadi-rum", slug: "wadi-rum"), recognitionService: service)
+    let viewModel = PhotoChallengeViewModel(place: petra.with(id: "wadi-rum", slug: "wadi-rum"), recognitionService: service, challengeService: FakePhotoChallengeService())
     #expect(!viewModel.isRecognitionAvailable)
 
     await viewModel.submit(photo)
@@ -100,7 +100,7 @@ struct PhotoChallengeViewModelTests {
       postService: PostService(repository: InMemoryPostRepository(store: store), uploads: InMemoryUploadRepository()),
       placeService: PlaceService(repository: InMemoryPlaceRepository(store: store))
     )
-    let viewModel = PhotoChallengeViewModel(place: petra, recognitionService: FakeLandmarkRecognitionService(.success(.of("petra", 0.97))))
+    let viewModel = PhotoChallengeViewModel(place: petra, recognitionService: FakeLandmarkRecognitionService(.success(.of("petra", 0.97))), challengeService: FakePhotoChallengeService())
     await viewModel.submit(photo)
 
     viewModel.prepareShare(addPost)

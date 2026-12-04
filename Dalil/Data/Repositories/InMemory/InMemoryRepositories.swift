@@ -42,6 +42,10 @@ final class InMemoryUserRepository: UserRepositoryProtocol {
     for postId in store.likes.keys {
       store.likes[postId]?.remove(user.id)
     }
+    let reviewedPlaceIds = store.reviews.filter { $0.author.id == user.id }.map(\.placeId)
+    store.reviews.removeAll { $0.author.id == user.id }
+    reviewedPlaceIds.forEach(store.refreshRating(placeId:))
+    store.photoChallengeCompletions[user.id] = nil
     store.currentUserId = nil
   }
 
@@ -212,6 +216,110 @@ final class InMemoryAchievementRepository: AchievementRepositoryProtocol {
     let user = try store.requireCurrentUser()
     let earned = Set(store.earnedAchievementIds[user.id] ?? [])
     return store.achievements.filter { earned.contains($0.id) }
+  }
+}
+
+// MARK: - Photo Challenge Repository
+/// Mirrors `rpc/complete_photo_challenge`: the first success per place grants `photo-challenge-<slug>`
+/// (its XP is the reward), the third covered place also `photo-challenge-all`.
+final class InMemoryPhotoChallengeRepository: PhotoChallengeRepositoryProtocol {
+
+  private let store: InMemoryStore
+
+  init(store: InMemoryStore) {
+    self.store = store
+  }
+
+  func complete(placeId: String) async throws -> PhotoChallengeReward {
+    let user = try store.requireCurrentUser()
+    guard let place = store.places.first(where: { $0.id == placeId }) else { throw DataError.notFound }
+    if let completedAt = store.photoChallengeCompletions[user.id]?[placeId] {
+      return PhotoChallengeReward(alreadyCompleted: true, xpAwarded: 0, completedAt: completedAt, unlockedAchievements: [])
+    }
+
+    let now = Date()
+    store.photoChallengeCompletions[user.id, default: [:]][placeId] = now
+    let challengeId = "photo-challenge-\(place.slug ?? place.id)"
+    var granted = store.grantAchievement(challengeId, to: user.id)
+    let completedSlugs = store.slugs(of: (store.photoChallengeCompletions[user.id] ?? [:]).keys)
+    if completedSlugs.isSuperset(of: InMemoryStore.coveredPlaceSlugs) {
+      granted += store.grantAchievement("photo-challenge-all", to: user.id)
+    }
+    return PhotoChallengeReward(
+      alreadyCompleted: false,
+      xpAwarded: granted.first { $0.id == challengeId }?.xpReward ?? 0,
+      completedAt: now,
+      unlockedAchievements: granted.filter { $0.id != challengeId }
+    )
+  }
+}
+
+// MARK: - Review Repository
+/// Mirrors `place_reviews`: one per user and place, author-only edits, the place's rating derived,
+/// `first-review` / `review-all-places` granted on create.
+final class InMemoryReviewRepository: ReviewRepositoryProtocol {
+
+  private let store: InMemoryStore
+
+  init(store: InMemoryStore) {
+    self.store = store
+  }
+
+  func list(placeId: String, cursor: String?, limit: Int) async throws -> Page<Review> {
+    let reviews = store.reviews
+      .filter { $0.placeId == placeId }
+      .sorted { ($0.createdAt, $0.id) > ($1.createdAt, $1.id) }
+      .map(store.view(of:))
+    return InMemoryStore.paginate(reviews, cursor: cursor, limit: limit)
+  }
+
+  func mine(placeId: String) async throws -> Review? {
+    let user = try store.requireCurrentUser()
+    return store.reviews.first { $0.placeId == placeId && $0.author.id == user.id }.map(store.view(of:))
+  }
+
+  func create(placeId: String, _ draft: ReviewDraft) async throws -> Review {
+    let user = try store.requireCurrentUser()
+    guard store.places.contains(where: { $0.id == placeId }) else { throw DataError.notFound }
+    guard !store.reviews.contains(where: { $0.placeId == placeId && $0.author.id == user.id }) else { throw DataError.conflict }
+    let now = Date()
+    let review = Review(id: UUID().uuidString.lowercased(), placeId: placeId, author: user.summary,
+                        rating: draft.rating, text: draft.text, createdAt: now, updatedAt: now)
+    store.reviews.append(review)
+    store.refreshRating(placeId: placeId)
+
+    store.grantAchievement("first-review", to: user.id)
+    let reviewedSlugs = store.slugs(of: store.reviews.filter { $0.author.id == user.id }.map(\.placeId))
+    if reviewedSlugs.isSuperset(of: InMemoryStore.coveredPlaceSlugs) {
+      store.grantAchievement("review-all-places", to: user.id)
+    }
+    return store.view(of: review)
+  }
+
+  func update(id: String, _ draft: ReviewDraft) async throws -> Review {
+    let index = try ownedReviewIndex(id: id)
+    store.reviews[index].rating = draft.rating
+    store.reviews[index].text = draft.text
+    store.reviews[index].updatedAt = Date()
+    store.refreshRating(placeId: store.reviews[index].placeId)
+    return store.view(of: store.reviews[index])
+  }
+
+  func delete(id: String) async throws {
+    let index = try ownedReviewIndex(id: id)
+    let placeId = store.reviews[index].placeId
+    store.reviews.remove(at: index)
+    store.refreshRating(placeId: placeId)
+  }
+
+  // MARK: - Helpers
+  /// Like RLS: someone else's review is simply not found.
+  private func ownedReviewIndex(id: String) throws -> Int {
+    let user = try store.requireCurrentUser()
+    guard let index = store.reviews.firstIndex(where: { $0.id == id && $0.author.id == user.id }) else {
+      throw DataError.notFound
+    }
+    return index
   }
 }
 

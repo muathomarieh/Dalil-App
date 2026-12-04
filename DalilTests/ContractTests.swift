@@ -57,7 +57,7 @@ struct ContractTests {
     ProfileRowDTO.columns, UserSettingsRowDTO.columns, UserSummaryRowDTO.columns, PlaceRowDTO.columns,
     ARExperienceRowDTO.columns, AchievementRowDTO.columns, UserAchievementRowDTO.columns,
     ProductRowDTO.columns, ProductRowDTO.ownedColumns, SellerProfileRowDTO.columns, CartItemRowDTO.columns,
-    OrderRowDTO.columns, EntitlementRowDTO.columns
+    OrderRowDTO.columns, EntitlementRowDTO.columns, ReviewRowDTO.columns
   ])
   func selectedColumnsExistInTheSchema(columns: String) throws {
     let words = try Migrations.words()

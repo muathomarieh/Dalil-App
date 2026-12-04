@@ -9,10 +9,11 @@ so the database is unchanged afterwards and the tests can run again and again.
 | `core_rls_test.sql` | 122 (profiles, settings, places, Arabic search, narration URLs, achievements / XP, posts, likes, search, feeds, storage, account deletion, structural checks) | `core_rls_test: OK` |
 | `bug_reports_test.sql` | 14 (anon blocked, own insert trimmed, spoofed `user_id` / `status` refused, no update / delete, check constraints, 10-per-day limit, other users blind, admin sees all, removed with the account) | `bug_reports_test: OK` |
 | `ai_chat_test.sql` | 43 (client grants, `match_knowledge_chunks` order / filters / languages, `ai_chat_start` / `ai_chat_finish`, daily cap and Amman day, owner RLS, cascades; needs pgvector) | `ai_chat_test: OK` |
+| `gamification_test.sql` | 68 (Photo Challenge: anon / no session refused, +50 XP once per place, repeat = already completed, unknown place PT404, no direct writes, third place → `photo-challenge-all` + `level-5`; reviews: anon blind, author default, trim, unique, rating / length checks, no spoofed `user_id` or moved `place_id`, others cannot edit / delete, admins delete any, aggregates on insert / update / delete / account deletion, hand-written ratings overwritten, `first-review` / `review-all-places`; `first-question` via `ai_chat_start`; `first-ar` only by slug; cascades) | `gamification_test: OK` |
 | `store_rls_test.sql` | 112 (catalog constraints, anon, cart, sellers, checkout, state machine, payments, webhooks, expiry, entitlements, App Store notifications, account deletion) | `store_rls_test: all assertions passed` (plus one `NOTICE: ok …` per check) |
 
-Last verified on 2026-12-02 against Homebrew Postgres 18.4 (pgvector 0.8.7) with the shim, all migrations and
-both seeds: all five files pass.
+Last verified on 2026-12-04 against Homebrew Postgres 18 (pgvector) with the shim, all migrations and
+both seeds: all six files pass.
 
 ## How to run
 
@@ -30,6 +31,7 @@ psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/store_rls_test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/storage_test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/bug_reports_test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/ai_chat_test.sql   # needs pgvector (brew install pgvector)
+psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/gamification_test.sql   # also needs pgvector (ai_chat_start)
 zsh supabase/tests/checkout_concurrency_check.sh $DB
 ```
 

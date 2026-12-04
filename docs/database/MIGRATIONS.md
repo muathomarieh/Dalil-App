@@ -5,7 +5,7 @@ All files are in `supabase/migrations/`, applied in file-name order. Each one is
 so re-running a file on a database that already has it does not fail.
 
 Numbering: `20261120000100`–`000700` core (API §1–§6), `001000`–`001110` Store (§7), `002000`+ fixes that
-span both. 22 files in total.
+span both, `20261201…`+ later features. 32 files in total.
 
 ## In order
 
@@ -280,6 +280,37 @@ locally: `brew install pgvector`).
 
 Depends on: 000100 (`private.set_updated_at`), 000200 (`profiles`), 000300 (`places`).
 
+### 20261204000100_more_achievements.sql
+
+Nine achievements upserted by slug: `photo-challenge-petra` / `-qusayr-amra` / `-qasr-kharana` (50 XP),
+`photo-challenge-all` (150), `first-review` (50), `review-all-places` (150), `first-ar` (50),
+`first-question` (50), `level-5` (100); `image_url` stays `''` (the app draws a rarity-coloured rosette).
+`private.grant_achievement_by_slug`; triggers `ai_messages_grant_first_question` and
+`profiles_grant_level_achievements`; backfills both for existing users. `first-ar` has no automatic grant
+(no server-side event). Tests: `supabase/tests/gamification_test.sql`.
+
+Depends on: 000400 (`grant_achievement`, XP triggers), 20261202001000 (`ai_messages`).
+
+### 20261204000200_photo_challenge.sql
+
+`photo_challenge_completions` (PK user + place, owner read, no client writes), its after-insert trigger
+granting `photo-challenge-<slug>` (the 50 XP reward) and `photo-challenge-all`, and the definer RPC
+`public.complete_photo_challenge(p_place_id)` for `authenticated`. Recognition is client-asserted
+([FUNCTIONS.md](FUNCTIONS.md#photo-challenge-and-reviews)).
+
+Depends on: 20261204000100 (catalog, `grant_achievement_by_slug`), 000300 (`places`).
+
+### 20261204000300_place_reviews.sql
+
+`place_reviews` (1–5 stars, text ≤ 500, unique per user + place, author writes, signed-in read), view
+`place_reviews_feed`, triggers that make `places.rating` / `review_count` derived
+(`places_derive_rating`, `place_reviews_sync_place`) and grant `first-review` / `review-all-places`.
+The final `update places set rating = rating` replaces every hand-written rating with the real aggregate
+(on the live project Petra's 4.8 / 12000 becomes 0 / 0 until people review it). The seed adds one review of
+Petra by `business@dalil.dev`, so trending still has Petra first locally.
+
+Depends on: 20261204000100, 000300 (`places`, generated `popularity`), 000200 (`profiles`).
+
 ### 20261204000900_rename_bundled_images.sql
 
 Data only. The iOS asset catalog renamed its photos to what they show, so stored names are rewritten in
@@ -297,7 +328,7 @@ hand in the SQL editor as postgres after the migrations they need.
 
 | File | Contents |
 |---|---|
-| `20261202_focus_three_places.sql` | Deletes places `siq` and `dead-sea` (posts / products keep their rows with `place_id` null; AR rows cascade), upserts Petra, Qusayr Amra and Qasr Kharana with English + Arabic text and their AR experiences, sets `narration_url_*` only for MP3s present in `place-audio`, and aborts unless exactly those three places remain. Re-run after uploading narration audio. Facts: `content/SOURCES.md`. |
+| `20261202_focus_three_places.sql` | (Its `rating` / `review_count` values are ignored since `20261204000300`: the trigger derives them from reviews.) Deletes places `siq` and `dead-sea` (posts / products keep their rows with `place_id` null; AR rows cascade), upserts Petra, Qusayr Amra and Qasr Kharana with English + Arabic text and their AR experiences, sets `narration_url_*` only for MP3s present in `place-audio`, and aborts unless exactly those three places remain. Re-run after uploading narration audio. Facts: `content/SOURCES.md`. |
 | `20261204_place_images.sql` | Sets `images` of the three places to `place-images` bucket paths (`<slug>/<name>.jpg`, first = hero; files and licences in `art/place-images/`). Aborts unless every object exists in `storage.objects` and the three places exist. Run after uploading the photos. |
 
 ## Seeds (not migrations)
@@ -307,7 +338,7 @@ idempotent (upserts / `where not exists`).
 
 | File | Contents | Production? |
 |---|---|---|
-| `01_core.sql` | 3 places with Arabic text (petra, qusayr-amra, qasr-kharana; same rows as `content/20261202_focus_three_places.sql`), 3 AR experiences (the two castles load remote models from the hosted `ar-models` bucket), demo users `traveler@` / `business@dalil.dev` (password `DalilDemo123!` on real Supabase only), 2 achievements + 1 post for the traveler | **No** as a whole (demo users). The places / AR sections are a template for a content load |
+| `01_core.sql` | 3 places with Arabic text (petra, qusayr-amra, qasr-kharana; same rows as `content/20261202_focus_three_places.sql`), 3 AR experiences (the two castles load remote models from the hosted `ar-models` bucket), demo users `traveler@` / `business@dalil.dev` (password `DalilDemo123!` on real Supabase only), 2 achievements + 1 post for the traveler, 1 review of Petra by the business user | **No** as a whole (demo users). The places / AR sections are a template for a content load |
 | `02_store.sql` | Section 1: link `com.dalil.ar.petra.premium` to place `petra`. Section 2: provider → `mock`, 3 more Business users, 4 sellers, 16 listings | Section 1 only, after places exist |
 
 ## Forward-only workflow for changes

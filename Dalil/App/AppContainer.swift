@@ -22,6 +22,8 @@ final class AppContainer {
   let achievementService: AchievementServiceProtocol
   let bugReportService: BugReportServiceProtocol
   let aiChatService: AIChatServiceProtocol
+  let photoChallengeService: PhotoChallengeServiceProtocol
+  let reviewService: ReviewServiceProtocol
   let arExperienceService: ARExperienceServiceProtocol
   let arModelLoader: ARModelLoaderProtocol
   let arCapabilities: ARCapabilityProviding
@@ -44,6 +46,8 @@ final class AppContainer {
        achievementService: AchievementServiceProtocol,
        bugReportService: BugReportServiceProtocol,
        aiChatService: AIChatServiceProtocol,
+       photoChallengeService: PhotoChallengeServiceProtocol,
+       reviewService: ReviewServiceProtocol,
        arExperienceService: ARExperienceServiceProtocol,
        arModelLoader: ARModelLoaderProtocol,
        arCapabilities: ARCapabilityProviding,
@@ -59,6 +63,8 @@ final class AppContainer {
     self.achievementService = achievementService
     self.bugReportService = bugReportService
     self.aiChatService = aiChatService
+    self.photoChallengeService = photoChallengeService
+    self.reviewService = reviewService
     self.arExperienceService = arExperienceService
     self.arModelLoader = arModelLoader
     self.arCapabilities = arCapabilities
@@ -103,6 +109,8 @@ final class AppContainer {
       achievementService: AchievementService(repository: SupabaseAchievementRepository(client: client)),
       bugReportService: BugReportService(repository: SupabaseBugReportRepository(client: client)),
       aiChatService: AIChatService(repository: SupabaseAIChatRepository(client: client, projectURL: projectURL)),
+      photoChallengeService: PhotoChallengeService(repository: SupabasePhotoChallengeRepository(client: client)),
+      reviewService: ReviewService(repository: SupabaseReviewRepository(client: client, media: media)),
       arExperienceService: ARExperienceService(repository: SupabaseARExperienceRepository(client: client)),
       arModelLoader: ARModelLoader(),
       arCapabilities: ARKitCapabilityProvider(),
@@ -147,6 +155,8 @@ final class AppContainer {
       achievementService: AchievementService(repository: InMemoryAchievementRepository(store: store)),
       bugReportService: BugReportService(repository: InMemoryBugReportRepository(store: store)),
       aiChatService: AIChatService(repository: InMemoryAIChatRepository(store: store)),
+      photoChallengeService: PhotoChallengeService(repository: InMemoryPhotoChallengeRepository(store: store)),
+      reviewService: ReviewService(repository: InMemoryReviewRepository(store: store)),
       arExperienceService: ARExperienceService(repository: InMemoryARExperienceRepository(store: store)),
       arModelLoader: ARModelLoader(),
       arCapabilities: ARKitCapabilityProvider(),
@@ -189,7 +199,8 @@ final class AppContainer {
   }
 
   func makeDetailsViewModel(placeId: String) -> DetailsViewModel {
-    DetailsViewModel(placeId: placeId, placeService: placeService, makeNarrationPlayer: makeNarrationPlayer)
+    DetailsViewModel(placeId: placeId, placeService: placeService, reviewService: reviewService,
+                     makeNarrationPlayer: makeNarrationPlayer)
   }
 
   func makeCommunityViewModel() -> CommunityViewModel {
@@ -214,7 +225,7 @@ final class AppContainer {
   }
 
   func makePhotoChallengeViewModel(place: Place) -> PhotoChallengeViewModel {
-    PhotoChallengeViewModel(place: place, recognitionService: landmarkRecognition)
+    PhotoChallengeViewModel(place: place, recognitionService: landmarkRecognition, challengeService: photoChallengeService)
   }
 
   func makeARExperienceViewModel(placeId: String) -> ARExperienceViewModel {

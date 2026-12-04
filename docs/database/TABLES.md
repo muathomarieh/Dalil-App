@@ -25,7 +25,8 @@ Contents: [profiles](#publicprofiles) · [user_settings](#publicuser_settings) �
 [private.store_settings](#privatestore_settings) · [private.payment_events](#privatepayment_events) ·
 [private.app_store_transactions](#privateapp_store_transactions) ·
 [private.app_store_notifications](#privateapp_store_notifications) · [bug_reports](#publicbug_reports) ·
-[AI chat tables](#ai-chat-tables) · [Storage buckets](#storage-buckets)
+[AI chat tables](#ai-chat-tables) · [photo_challenge_completions](#publicphoto_challenge_completions) ·
+[place_reviews](#publicplace_reviews) · [place_reviews_feed (view)](#publicplace_reviews_feed-view) · [Storage buckets](#storage-buckets)
 
 ---
 
@@ -107,8 +108,8 @@ latitude / longitude are plain `double precision` with range checks.
 | `city` | text | no | | |
 | `category` | text | no | | `in ('historical','cultural','natural','religious','entertainment','food','shopping')` |
 | `images` | text[] | no | `'{}'` | absolute URLs, asset-catalog names or `place-images` paths |
-| `rating` | double precision | no | `0` | `between 0 and 5` |
-| `review_count` | integer | no | `0` | `>= 0` |
+| `rating` | double precision | no | `0` | `between 0 and 5`. **Derived** (since `20261204000300`): average of `place_reviews.rating`, 2 decimals, 0 without reviews |
+| `review_count` | integer | no | `0` | `>= 0`. **Derived**: number of `place_reviews` |
 | `key_facts` | text[] | no | `'{}'` | |
 | `key_facts_ar` | text[] | yes | | Arabic key facts; null = `key_facts` (whole list, not item by item) |
 | `opening_hours` | jsonb | no | | must be an object containing all 7 weekday keys |
@@ -134,7 +135,10 @@ Indexes:
 `places_lat_lng_idx (latitude, longitude)` was dropped in `20261120003020`: no query filters by
 coordinates. Add a geo index together with the first map / nearby query.
 
-Triggers: `places_set_updated_at`. RLS: everyone reads; admins write. → [policies](AUTH_AND_RLS.md#places-and-ar_experiences)
+Triggers: `places_set_updated_at`, `places_derive_rating` (before insert / update of `rating`, `review_count`:
+overwrites both with the real aggregate of `place_reviews`, so seeds, content loads and admins cannot set
+them by hand; the seeded Petra 4.8 / 12000 became the real aggregate). RLS: everyone reads; admins write.
+→ [policies](AUTH_AND_RLS.md#places-and-ar_experiences)
 
 ## public.ar_experiences
 
@@ -159,7 +163,10 @@ Triggers: `ar_experiences_set_updated_at`. RLS: everyone reads; admins write.
 
 ## public.achievements
 
-Achievement catalog (API §5). The 12 production rows are reference data in migration `20261120002000`.
+Achievement catalog (API §5). Reference data: the 12 attraction rows of migration `20261120002000`
+(`dead-sea` replaced by `desert-castles` in `20261202000100`) plus 9 rows from `20261204000100`
+(photo challenges, reviews, AR, AI guide, level 5; see [FUNCTIONS.md](FUNCTIONS.md#achievements-and-xp-private)
+for which are granted automatically). 21 rows.
 
 | Column | Type | Null | Default | Constraint / note |
 |---|---|---|---|---|
@@ -629,6 +636,50 @@ Triggers: `bug_reports_before_insert` (trims text; more than 10 reports in 24 h 
 `rate_limited`), `bug_reports_set_updated_at`. Grants: `authenticated` may select and insert
 `category, title, description, app_version, os_version, device_model` only. RLS: insert own; select
 own, or all for admins. No update or delete from the app.
+
+## public.photo_challenge_completions
+
+First Photo Challenge success per user and place (`20261204000200`). Written only by
+`public.complete_photo_challenge()`.
+
+| Column | Type | Null | Default | Constraint / note |
+|---|---|---|---|---|
+| `user_id` | uuid | no | | PK part, FK → `profiles(id)` **on delete cascade** |
+| `place_id` | uuid | no | | PK part, FK → `places(id)` **on delete cascade** |
+| `completed_at` | timestamptz | no | `now()` | |
+
+Indexes: PK `(user_id, place_id)` (once per place, FK `user_id`), `photo_challenge_completions_place_id_idx`
+(FK `place_id`). Triggers: `photo_challenge_completions_grant_achievements` (after insert: grants
+`photo-challenge-<slug>`, whose 50 XP is the reward, and `photo-challenge-all` at the third place).
+Grants: `authenticated` select only. RLS: owner (or admin) reads.
+
+## public.place_reviews
+
+Star ratings with an optional short text (`20261204000300`). One per user and place.
+
+| Column | Type | Null | Default | Constraint / note |
+|---|---|---|---|---|
+| `id` | uuid | no | `gen_random_uuid()` | PK |
+| `place_id` | uuid | no | | FK → `places(id)` **on delete cascade**; not updatable by clients |
+| `user_id` | uuid | no | `auth.uid()` | FK → `profiles(id)` **on delete cascade**; not writable by clients |
+| `rating` | smallint | no | | `between 1 and 5` |
+| `text` | text | no | `''` | ≤ 500 characters, trimmed |
+| `created_at`, `updated_at` | timestamptz | no | `now()` | |
+
+Constraints / indexes: `place_reviews_user_place_key unique (user_id, place_id)` (one review each, FK
+`user_id`), `place_reviews_place_feed_idx (place_id, created_at desc, id desc)` (list keyset, FK `place_id`).
+Triggers: `place_reviews_normalize` (trims text), `place_reviews_set_updated_at`, `place_reviews_sync_place`
+(after insert / update / delete: recomputes the place's `rating` / `review_count`),
+`place_reviews_grant_achievements` (after insert: `first-review`, `review-all-places`; a deleted review
+keeps them). Grants: `authenticated` select, insert `(place_id, rating, text)`, update `(rating, text)`,
+delete. RLS: every signed-in user reads; the author inserts / updates / deletes; admins delete any.
+
+## public.place_reviews_feed (view)
+
+`security_invoker` view: a review with its author's `UserSummary` (`id, place_id, author_id,
+author_display_name, author_avatar_path, author_level, rating, text, created_at, updated_at`). The app lists
+`place_reviews_feed?place_id=eq.<id>&order=created_at.desc,id.desc` with a keyset `or=(...)` filter and
+reads the caller's own review with `author_id=eq.<uid>`. Granted to `authenticated` only (anon: 42501).
 
 ---
 

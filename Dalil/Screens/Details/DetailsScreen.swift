@@ -11,6 +11,7 @@ struct DetailsScreen: View {
 
   enum Section: String, Hashable, CaseIterable {
     case about = "About"
+    case reviews = "Reviews"
     case arView = "AR View"
     case more = "More"
   }
@@ -41,6 +42,7 @@ struct DetailsScreen: View {
             selectedTab: $selectedTab,
             animation: animation,
             narration: viewModel.narration,
+            reviews: viewModel.reviews,
             onStartAR: { appViewModel.router.push(.arExperience(placeId: place.id)) },
             onStartChallenge: startChallenge
           )
@@ -68,6 +70,10 @@ struct DetailsScreen: View {
     .askGuideToolbar(place: viewModel.place)
     .task {
       await viewModel.load()
+      #if DEBUG
+      if let section = StoreDemoLaunch.detailSection { selectedTab = section }
+      if StoreDemoLaunch.photoChallengeAsset != nil { isPhotoChallengePresented = true }
+      #endif
     }
     .onDisappear {
       viewModel.stopNarration()

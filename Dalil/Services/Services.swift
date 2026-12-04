@@ -114,6 +114,63 @@ final class AchievementService: AchievementServiceProtocol {
   }
 }
 
+// MARK: - Photo Challenge Service
+
+final class PhotoChallengeService: PhotoChallengeServiceProtocol {
+
+  private let repository: PhotoChallengeRepositoryProtocol
+
+  init(repository: PhotoChallengeRepositoryProtocol) {
+    self.repository = repository
+  }
+
+  func complete(placeId: String) async throws -> PhotoChallengeReward {
+    try await repository.complete(placeId: placeId)
+  }
+}
+
+// MARK: - Review Service
+
+final class ReviewService: ReviewServiceProtocol {
+
+  private let repository: ReviewRepositoryProtocol
+
+  init(repository: ReviewRepositoryProtocol) {
+    self.repository = repository
+  }
+
+  func getReviews(placeId: String, cursor: String?) async throws -> Page<Review> {
+    try await repository.list(placeId: placeId, cursor: cursor, limit: Page<Review>.defaultLimit)
+  }
+
+  func getMyReview(placeId: String) async throws -> Review? {
+    try await repository.mine(placeId: placeId)
+  }
+
+  func saveReview(placeId: String, _ draft: ReviewDraft, existing: Review?) async throws -> Review {
+    var draft = draft
+    draft.text = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard ReviewDraft.ratingRange.contains(draft.rating) else {
+      throw DataError.validation(reason: "Pick a rating from 1 to 5 stars.")
+    }
+    guard draft.text.count <= ReviewDraft.maxTextLength else {
+      throw DataError.validation(reason: "Reviews can be at most \(ReviewDraft.maxTextLength) characters.")
+    }
+    if let existing {
+      return try await repository.update(id: existing.id, draft)
+    }
+    do {
+      return try await repository.create(placeId: placeId, draft)
+    } catch DataError.conflict {
+      throw DataError.validation(reason: "You already reviewed this place. Pull to refresh and edit your review.")
+    }
+  }
+
+  func deleteReview(id: String) async throws {
+    try await repository.delete(id: id)
+  }
+}
+
 // MARK: - Bug Report Service
 final class BugReportService: BugReportServiceProtocol {
 

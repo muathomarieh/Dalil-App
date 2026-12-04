@@ -334,12 +334,12 @@ struct DetailsAndProfileViewModelTests {
     let store = SampleData.makeStore(signedIn: false)
     let service = PlaceService(repository: InMemoryPlaceRepository(store: store))
 
-    let details = DetailsViewModel(placeId: "petra", placeService: service)
+    let details = DetailsViewModel(placeId: "petra", placeService: service, reviewService: ReviewService(repository: InMemoryReviewRepository(store: store)))
     await details.load()
     #expect(details.place?.name == "Petra")
     #expect(details.errorMessage == nil)
 
-    let missing = DetailsViewModel(placeId: "atlantis", placeService: service)
+    let missing = DetailsViewModel(placeId: "atlantis", placeService: service, reviewService: ReviewService(repository: InMemoryReviewRepository(store: store)))
     await missing.load()
     #expect(missing.place == nil)
     #expect(missing.errorMessage == "This place is no longer available.")
@@ -350,7 +350,7 @@ struct DetailsAndProfileViewModelTests {
     let viewModel = ProfileViewModel(achievementService: AchievementService(repository: InMemoryAchievementRepository(store: store)))
 
     await viewModel.load()
-    #expect(viewModel.allAchievements.count == 3)
+    #expect(viewModel.allAchievements.count == SampleData.achievements.count)
     #expect(viewModel.earnedAchievements.map(\.id) == ["first-steps", "rose-city"])
 
     var stats = SampleData.traveler.stats
@@ -609,12 +609,14 @@ struct NarrationViewModelTests {
       return player
     }
 
-    let silent = DetailsViewModel(placeId: SampleData.places[1].id, placeService: service, makeNarrationPlayer: makePlayer)
+    let silent = DetailsViewModel(placeId: SampleData.places[1].id, placeService: service,
+                                  reviewService: ReviewService(repository: InMemoryReviewRepository(store: store)), makeNarrationPlayer: makePlayer)
     await silent.load()
     #expect(silent.narration == nil)
     #expect(players.isEmpty)
 
-    let details = DetailsViewModel(placeId: narrated.id, placeService: service, makeNarrationPlayer: makePlayer)
+    let details = DetailsViewModel(placeId: narrated.id, placeService: service,
+                                   reviewService: ReviewService(repository: InMemoryReviewRepository(store: store)), makeNarrationPlayer: makePlayer)
     await details.load()
     let narration = try #require(details.narration)
     #expect(narration.url == url)

@@ -26,6 +26,13 @@ final class InMemoryStore {
   var likes: [String: Set<String>] = [:]
   /// Reports sent from Settings → Report a Bug, with the sender's id.
   var bugReports: [(userId: String, draft: BugReportDraft)] = []
+  /// Stored with the author as written; `view(of:)` resolves the current profile.
+  var reviews: [Review] = []
+  /// userId → placeId → first Photo Challenge success
+  var photoChallengeCompletions: [String: [String: Date]] = [:]
+
+  /// The places the app covers; "all places" achievements mean these (as in the migrations).
+  static let coveredPlaceSlugs: Set<String> = ["petra", "qusayr-amra", "qasr-kharana"]
 
   var currentUser: UserModel? {
     currentUserId.flatMap { users[$0] }
@@ -55,6 +62,49 @@ final class InMemoryStore {
       post = post.with(author: author.summary)
     }
     return post
+  }
+
+  /// A review with its author's current profile.
+  func view(of review: Review) -> Review {
+    guard let author = users[review.author.id] else { return review }
+    return Review(id: review.id, placeId: review.placeId, author: author.summary, rating: review.rating,
+                  text: review.text, createdAt: review.createdAt, updatedAt: review.updatedAt)
+  }
+
+  /// Mirrors `private.grant_achievement_by_slug` + the XP triggers: grants once, credits the reward,
+  /// levels up (level L+1 at (L+1) × 100 XP) and grants `level-5` on the way. Returns what was newly
+  /// granted, the requested achievement first; empty when already earned or not in the catalog.
+  @discardableResult
+  func grantAchievement(_ achievementId: String, to userId: String) -> [Achievement] {
+    guard let achievement = achievements.first(where: { $0.id == achievementId }),
+          !(earnedAchievementIds[userId] ?? []).contains(achievementId),
+          var user = users[userId] else { return [] }
+    earnedAchievementIds[userId, default: []].append(achievementId)
+    let oldLevel = user.stats.level
+    user.stats.currentXP += achievement.xpReward
+    while user.stats.currentXP >= user.stats.nextLevelXP {
+      user.stats.level += 1
+      user.stats.nextLevelXP = (user.stats.level + 1) * 100
+    }
+    users[userId] = user
+    var granted = [achievement]
+    if oldLevel < 5, user.stats.level >= 5 {
+      granted += grantAchievement("level-5", to: userId)
+    }
+    return granted
+  }
+
+  /// Mirrors the `places_derive_rating` trigger: average rounded to 2 decimals, 0 without reviews.
+  func refreshRating(placeId: String) {
+    guard let index = places.firstIndex(where: { $0.id == placeId }) else { return }
+    let ratings = reviews.filter { $0.placeId == placeId }.map(\.rating)
+    places[index].reviewCount = ratings.count
+    places[index].rating = ratings.isEmpty ? 0 : (Double(ratings.reduce(0, +)) / Double(ratings.count) * 100).rounded() / 100
+  }
+
+  /// Slugs of `placeIds` (sample places use the slug as their id).
+  func slugs(of placeIds: some Sequence<String>) -> Set<String> {
+    Set(placeIds.compactMap { id in places.first { $0.id == id }.map { $0.slug ?? $0.id } })
   }
 
   /// Offset-based stand-in for the server's keyset cursor.

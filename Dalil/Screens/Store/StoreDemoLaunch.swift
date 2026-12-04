@@ -17,6 +17,8 @@ import Foundation
 /// - `DALIL_DEMO_TAB`: `home` | `community` | `store` | `profile`.
 /// - `DALIL_DEMO_SCREEN`: `welcome` | `auth` | `ai`.
 /// - `DALIL_DEMO_THEME`: `light` — sample users start with Dark Mode off.
+/// - `DALIL_DEMO_DETAIL_TAB`: `about` | `reviews` | `arView` | `more` — the section a place opens on.
+/// - `DALIL_DEMO_PHOTO`: an asset name (e.g. `petra-treasury-camels`) — the place opens the Photo Challenge and submits that image.
 enum StoreDemoLaunch {
 
   private static var environment: [String: String] { ProcessInfo.processInfo.environment }
@@ -64,6 +66,14 @@ enum StoreDemoLaunch {
 
   /// `DALIL_DEMO_SCREEN`: `welcome` | `auth` | `ai` — presented full screen over the app.
   static var screen: String? { environment["DALIL_DEMO_SCREEN"] }
+
+  /// `DALIL_DEMO_DETAIL_TAB`: the place details section to open on.
+  static var detailSection: DetailsScreen.Section? {
+    environment["DALIL_DEMO_DETAIL_TAB"].flatMap { raw in DetailsScreen.Section.allCases.first { "\($0)" == raw } }
+  }
+
+  /// `DALIL_DEMO_PHOTO`: bundled image the Photo Challenge submits on open (the simulator has no camera).
+  static var photoChallengeAsset: String? { environment["DALIL_DEMO_PHOTO"] }
 
   /// `true` when a demo route asks the app to open on the Store tab.
   static var opensStore: Bool { environment["DALIL_DEMO_ROUTE"] != nil }

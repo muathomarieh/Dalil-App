@@ -17,6 +17,8 @@ final class DetailsViewModel {
   private(set) var errorMessage: String?
   /// The "Listen" control; `nil` while the place has no narration.
   private(set) var narration: NarrationViewModel?
+  /// The Reviews tab; loads on first appearance.
+  let reviews: ReviewsViewModel
 
   let placeId: String
 
@@ -25,11 +27,13 @@ final class DetailsViewModel {
   private let makeNarrationPlayer: @MainActor () -> NarrationPlayerProtocol
 
   // MARK: - Init
-  init(placeId: String, placeService: PlaceServiceProtocol,
+  init(placeId: String, placeService: PlaceServiceProtocol, reviewService: ReviewServiceProtocol,
        makeNarrationPlayer: @escaping @MainActor () -> NarrationPlayerProtocol = { AVNarrationPlayer() }) {
     self.placeId = placeId
     self.placeService = placeService
     self.makeNarrationPlayer = makeNarrationPlayer
+    self.reviews = ReviewsViewModel(placeId: placeId, reviewService: reviewService)
+    reviews.onChange = { [weak self] in await self?.refreshRating() }
   }
 
   // MARK: - Load
@@ -52,6 +56,13 @@ final class DetailsViewModel {
       errorMessage = error.localizedDescription
     }
     isLoading = false
+  }
+
+  /// The server derives `rating` / `reviewCount` from the reviews: reload them after a write.
+  func refreshRating() async {
+    guard let fresh = try? await placeService.getPlace(id: placeId) else { return }
+    place?.rating = fresh.rating
+    place?.reviewCount = fresh.reviewCount
   }
 
   // MARK: - Narration
