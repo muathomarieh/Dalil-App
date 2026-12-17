@@ -418,7 +418,10 @@ create policy ai_usage_select_own on public.ai_usage for select to authenticated
 
 - You read your own chats and usage and may delete your own conversations (messages cascade).
 - No insert / update policies or grants: only the `ai-chat` Edge Function writes, through the
-  service-role functions `ai_chat_start` / `ai_chat_finish`, so the daily cap cannot be bypassed.
+  service-role functions `ai_chat_start` / `ai_chat_finish` (and `ai-voice` through `ai_voice_start` /
+  `ai_voice_finish`, `ai-transcribe` through `ai_transcribe_start`), so the daily caps cannot be bypassed.
+- The Apple Watch never signs in with a password: `watch-session` (user JWT required) makes a one-time
+  magic-link token for the caller only, and the watch verifies it into its own session.
 - `knowledge_chunks`: RLS on, no policies, no client grants (service role only).
 
 ### Private tables

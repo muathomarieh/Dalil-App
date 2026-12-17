@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "oryx-thinking.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

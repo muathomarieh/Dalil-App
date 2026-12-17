@@ -12,10 +12,13 @@ Store SQL raises `PT<status>` with `hint` = API code, and `_shared/http.ts` maps
 | `apple-entitlements` | `POST /apple-entitlements` `{ signedTransaction }` → `[Entitlement]` | user | Verifies the StoreKit 2 JWS and grants via `store_grant_apple_entitlement` |
 | `app-store-notifications` | `POST /app-store-notifications` `{ signedPayload }` | **none** (`verify_jwt = false`) | App Store Server Notifications v2: refunds / revocations / renewals |
 | `ai-chat` | `POST /ai-chat` `{ message, conversationId?, placeId?, language? }` → `text/event-stream` (`meta`, `delta`…, `done` \| `error`) | user | RAG travel guide: daily cap (`ai_chat_start`, 429 `rate_limited`), embeds the question, `match_knowledge_chunks`, OpenAI Responses API streamed back, stores the turn (`ai_chat_finish`). See [`docs/AI_PLAN.md`](../../docs/AI_PLAN.md) |
+| `ai-voice` | `POST /ai-voice` `{ text, language? }` → `audio/pcm;rate=24000` (raw PCM16 mono) | user | The oryx's voice: daily character allowance (`ai_voice_start`, 429 `rate_limited`), OpenAI Realtime (`gpt-realtime-2.1-mini`) used as text-to-speech over a WebSocket, audio streamed back, tokens booked (`ai_voice_finish`). See [`docs/AI_PLAN.md`](../../docs/AI_PLAN.md) §11 |
+| `ai-transcribe` | `POST /ai-transcribe?language=` body: WAV (≤ 30 s) → `{ text }` | user | The Apple Watch's ears: daily listening allowance (`ai_transcribe_start`, 429 `rate_limited`), OpenAI `gpt-transcribe` with the place names as keywords. See [`docs/AI_PLAN.md`](../../docs/AI_PLAN.md) §12 |
+| `watch-session` | `POST /watch-session` → `{ tokenHash, userId }` | user | One-time magic-link token the iPhone hands to its Apple Watch, which verifies it into its own session (no email sent). §12 |
 | `delete-account` | `POST /delete-account` (no body) → 204 | user | `DELETE /me`: removes every Storage object under `<uid>/` in every bucket (recursive, paginated), then `auth.admin.deleteUser(uid)` (cascades + the Store `BEFORE DELETE` trigger on `profiles`), then a best-effort second Storage sweep |
 
 `supabase/config.toml` declares every function: `verify_jwt = true` for `checkout`, `apple-entitlements`,
-`delete-account` and `ai-chat`; `verify_jwt = false` for `payment-webhook`, `app-store-notifications` (signed
+`delete-account`, `ai-chat`, `ai-voice`, `ai-transcribe` and `watch-session`; `verify_jwt = false` for `payment-webhook`, `app-store-notifications` (signed
 payloads) and `settle-refunds` (it checks the service role key or `X-Cron-Secret` itself; the cron
 header path carries no JWT).
 
@@ -44,16 +47,20 @@ header path carries no JWT).
 | `APPLE_ALLOW_XCODE_TRANSACTIONS` | same | `true` only for local development (unsigned Xcode `.storekit` transactions) |
 | `DALIL_ENV` | all | `production` in production: refuses the `mock` provider and Xcode transactions |
 | `CRON_SECRET` | `settle-refunds` | ≥ 32 random bytes, sent as `X-Cron-Secret` by the scheduler |
-| `OPENAI_API_KEY` | `ai-chat` | OpenAI project key (set a monthly budget on the OpenAI project). Without it `ai-chat` answers 503 |
+| `OPENAI_API_KEY` | `ai-chat`, `ai-voice`, `ai-transcribe` | OpenAI project key (set a monthly budget on the OpenAI project). Without it they answer 503 |
 | `OPENAI_CHAT_MODEL` | `ai-chat` | optional, default `gpt-6-luna` |
 | `OPENAI_EMBEDDING_MODEL` | `ai-chat` | optional, default `text-embedding-3-small`. Must match `tools/rag/ingest.py` and `vector(1536)` |
 | `OPENAI_REASONING_EFFORT` | `ai-chat` | optional, default `none`; set to an empty string for a model without reasoning (e.g. `gpt-4.1-mini`) |
 | `AI_DAILY_LIMIT` / `AI_MAX_OUTPUT_TOKENS` | `ai-chat` | optional, defaults `30` questions per user per day (Asia/Amman) / `600` |
+| `OPENAI_VOICE_MODEL` / `OPENAI_VOICE` | `ai-voice` | optional, defaults `gpt-realtime-2.1-mini` / `marin` |
+| `AI_VOICE_DAILY_CHARS` | `ai-voice` | optional, default `8000` characters spoken per user per day (Asia/Amman), about 8–10 minutes of speech |
+| `OPENAI_TRANSCRIBE_MODEL` | `ai-transcribe` | optional, default `gpt-transcribe` (older models such as `gpt-4o-mini-transcribe` get the names in the prompt instead) |
+| `AI_TRANSCRIBE_DAILY_SECONDS` | `ai-transcribe` | optional, default `600` seconds of recordings per user per day (Asia/Amman) |
 
 ```bash
 supabase secrets set APPLE_BUNDLE_ID=com.eightbitbiss.Dalil APPLE_APP_APPLE_ID=<id> DALIL_ENV=production CRON_SECRET=<random>
 # config.toml carries verify_jwt per function, so a plain deploy is enough:
-supabase functions deploy checkout apple-entitlements delete-account payment-webhook app-store-notifications settle-refunds ai-chat
+supabase functions deploy checkout apple-entitlements delete-account payment-webhook app-store-notifications settle-refunds ai-chat ai-voice ai-transcribe watch-session
 ```
 
 ## Payment providers

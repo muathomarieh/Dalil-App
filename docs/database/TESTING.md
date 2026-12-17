@@ -32,6 +32,8 @@ psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/storage_test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/bug_reports_test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/ai_chat_test.sql   # needs pgvector (brew install pgvector)
 psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/gamification_test.sql   # also needs pgvector (ai_chat_start)
+psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/ai_voice_test.sql
+psql -v ON_ERROR_STOP=1 -d $DB -f supabase/tests/ai_transcribe_test.sql
 zsh supabase/tests/checkout_concurrency_check.sh $DB
 ```
 

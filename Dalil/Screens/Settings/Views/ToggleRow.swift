@@ -14,11 +14,17 @@ struct ToggleRow: View {
   let title: LocalizedStringKey
   @Binding var isOn: Bool
 
+  // MARK: - Private Properties
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
   // MARK: - Body
   var body: some View {
     Toggle(isOn: $isOn) {
       HStack(spacing: Spacing.md) {
-        SettingIcon(systemName: icon)
+        // The decorative icon gives its room to the words at accessibility text sizes.
+        if !dynamicTypeSize.isAccessibilitySize {
+          SettingIcon(systemName: icon)
+        }
         Text(title)
           .font(.body.weight(.medium))
           .foregroundStyle(.primary)

@@ -13,9 +13,25 @@ struct SectionsBar: View {
   @Binding var selectedTab: DetailsScreen.Section
   var animation: Namespace.ID
 
+  // MARK: - Private Properties
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
   // MARK: - Body
   var body: some View {
-    HStack(spacing: 0) {
+    if dynamicTypeSize.isAccessibilitySize {
+      // Whole words at large text sizes: the tabs keep their width and scroll.
+      ScrollView(.horizontal) {
+        tabs(spacing: Spacing.lg)
+          .fixedSize()
+      }
+      .scrollIndicators(.hidden)
+    } else {
+      tabs(spacing: 0)
+    }
+  }
+
+  private func tabs(spacing: CGFloat) -> some View {
+    HStack(spacing: spacing) {
       ForEach(DetailsScreen.Section.allCases, id: \.self) { tab in
         Button {
           withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {

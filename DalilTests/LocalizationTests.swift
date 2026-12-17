@@ -40,17 +40,18 @@ struct LocalizationTests {
     let value: String
   }
 
+  /// `name` is `Localizable`, `InfoPlist` (the iPhone app) or `Watch/InfoPlist` (the watch app).
   private static func load(_ name: String) throws -> Catalog {
-    let url = URL(filePath: #filePath)
-      .deletingLastPathComponent()
-      .deletingLastPathComponent()
-      .appending(path: "Dalil/Resources/\(name).xcstrings")
+    let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    let url = name.hasPrefix("Watch/")
+      ? root.appending(path: "DalilWatch/Resources/\(name.dropFirst(6)).xcstrings")
+      : root.appending(path: "Dalil/Resources/\(name).xcstrings")
     return try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: url))
   }
 
   // MARK: - Tests
 
-  @Test(arguments: ["Localizable", "InfoPlist"])
+  @Test(arguments: ["Localizable", "InfoPlist", "Watch/InfoPlist"])
   func everyKeyHasAnArabicTranslation(catalog name: String) throws {
     let catalog = try Self.load(name)
     #expect(catalog.sourceLanguage == "en")

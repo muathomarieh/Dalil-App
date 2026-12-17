@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		DA11CE00000000000000000D /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = DA11CE00000000000000000C /* Supabase */; };
+		DA11CE00000000000000000F /* DalilWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = DA11CE000000000000000002 /* DalilWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		DA11CE0000000000000000AC /* DalilWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DA11CE0000000000000000A2 /* DalilWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		EB931A002F38CFAA006DDC4A /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = EB9319FF2F38CFAA006DDC4A /* GoogleSignIn */; };
 		EB931A022F38CFAA006DDC4A /* GoogleSignInSwift in Frameworks */ = {isa = PBXBuildFile; productRef = EB931A012F38CFAA006DDC4A /* GoogleSignInSwift */; };
 		EB931B122F38CFAA006DDC4A /* RiveRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = EB931B112F38CFAA006DDC4A /* RiveRuntime */; };
@@ -14,6 +17,20 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		DA11CE000000000000000010 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = EB922BBD2F0F9A6A006BCDAC /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DA11CE000000000000000001;
+			remoteInfo = DalilWatch;
+		};
+		DA11CE0000000000000000AE /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = EB922BBD2F0F9A6A006BCDAC /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DA11CE0000000000000000A1;
+			remoteInfo = DalilWidgets;
+		};
 		EB922BD32F0F9A6C006BCDAC /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = EB922BBD2F0F9A6A006BCDAC /* Project object */;
@@ -30,13 +47,136 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		DA11CE00000000000000000E /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				DA11CE00000000000000000F /* DalilWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DA11CE0000000000000000AD /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				DA11CE0000000000000000AC /* DalilWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		DA11CE000000000000000002 /* DalilWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DalilWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DA11CE0000000000000000A2 /* DalilWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DalilWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		EB922BC52F0F9A6A006BCDAC /* Dalil.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Dalil.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EB922BD22F0F9A6C006BCDAC /* DalilTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DalilTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		EB922BDC2F0F9A6C006BCDAC /* DalilUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DalilUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		DA11CE000000000000000004 /* Exceptions for "DalilWatch" folder in "DalilWatch" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = DA11CE000000000000000001 /* DalilWatch */;
+		};
+		DA11CE000000000000000005 /* Exceptions for "Dalil" folder in "DalilWatch" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Config/AppConfig.swift,
+				Data/DataError.swift,
+				Data/DTOs/AIChatDTOs.swift,
+				Data/DTOs/PageDTO.swift,
+				Data/DTOs/PlaceDTOs.swift,
+				Data/DTOs/SpeechDTOs.swift,
+				Data/Mappers/AIChatMapper.swift,
+				Data/Mappers/PageMapper.swift,
+				Data/Mappers/PlaceMapper.swift,
+				Data/Network/APIError.swift,
+				Data/Network/JSONCoding.swift,
+				Data/Network/ServerSentEvents.swift,
+				Data/Repositories/InMemory/InMemoryAIChatRepository.swift,
+				Data/Repositories/InMemory/InMemoryRepositories.swift,
+				Data/Repositories/InMemory/InMemorySpeechRepository.swift,
+				Data/Repositories/InMemory/InMemoryStore.swift,
+				Data/Repositories/InMemory/InMemoryTranscriptionRepository.swift,
+				Data/Repositories/InMemory/SampleData.swift,
+				Data/Repositories/Protocols/RepositoryProtocols.swift,
+				Data/Repositories/Supabase/SupabaseAIChatRepository.swift,
+				Data/Repositories/Supabase/SupabasePlaceRepository.swift,
+				Data/Repositories/Supabase/SupabaseSpeechRepository.swift,
+				Data/Repositories/Supabase/SupabaseTranscriptionRepository.swift,
+				Data/Supabase/KeysetCursor.swift,
+				Data/Supabase/StorageMedia.swift,
+				Data/Supabase/SupabaseClientFactory.swift,
+				Data/Supabase/SupabaseErrorMapper.swift,
+				Models/Achievement.swift,
+				Models/AIChat.swift,
+				Models/ARExperience.swift,
+				Models/AuthSession.swift,
+				Models/BugReport.swift,
+				Models/CommunityCategories.swift,
+				Models/ContentLanguage.swift,
+				Models/ImageUpload.swift,
+				Models/InfoCardModel.swift,
+				Models/LandmarkPrediction.swift,
+				Models/MascotEmotion.swift,
+				Models/Page.swift,
+				Models/PhotoChallengeReward.swift,
+				Models/PhotoCredit.swift,
+				Models/Place.swift,
+				Models/Post.swift,
+				Models/Review.swift,
+				Models/UserModel.swift,
+				Models/VoiceAgent.swift,
+				Models/WatchLink.swift,
+				Resources/Colors.xcassets,
+				Resources/Images.xcassets,
+				Resources/Localizable.xcstrings,
+				Services/AIChat/AIChatService.swift,
+				Services/Protocols/ServiceProtocols.swift,
+				Services/Services.swift,
+				Services/Voice/SpeechChunker.swift,
+				Services/Voice/SpeechRecognitionService.swift,
+				Services/Voice/SpeechRecorder.swift,
+				Services/Voice/SystemMicrophonePermission.swift,
+				Services/Voice/VoiceActivityDetector.swift,
+				Services/Voice/VoiceAudioEngine.swift,
+				Services/Voice/VoiceSpeaker.swift,
+				Utils/DesignSystem.swift,
+				"Utils/Place+Display.swift",
+				Views/General/PlaceImage.swift,
+			);
+			target = DA11CE000000000000000001 /* DalilWatch */;
+		};
+		DA11CE0000000000000000A4 /* Exceptions for "DalilWidgets" folder in "DalilWidgets" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = DA11CE0000000000000000A1 /* DalilWidgets */;
+		};
+		DA11CE0000000000000000A5 /* Exceptions for "Dalil" folder in "DalilWidgets" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Models/DeepLink.swift,
+				Models/WidgetSnapshot.swift,
+				Resources/Colors.xcassets,
+				Resources/Images.xcassets,
+				Resources/Localizable.xcstrings,
+				"Utils/Color&Gradient.swift",
+				Utils/DesignSystem.swift,
+			);
+			target = DA11CE0000000000000000A1 /* DalilWidgets */;
+		};
 		EB931A042F38D234006DDC4A /* Exceptions for "Dalil" folder in "Dalil" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -52,10 +192,28 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		DA11CE000000000000000003 /* DalilWatch */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				DA11CE000000000000000004 /* Exceptions for "DalilWatch" folder in "DalilWatch" target */,
+			);
+			path = DalilWatch;
+			sourceTree = "<group>";
+		};
+		DA11CE0000000000000000A3 /* DalilWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				DA11CE0000000000000000A4 /* Exceptions for "DalilWidgets" folder in "DalilWidgets" target */,
+			);
+			path = DalilWidgets;
+			sourceTree = "<group>";
+		};
 		EB922BC72F0F9A6A006BCDAC /* Dalil */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				EB931A042F38D234006DDC4A /* Exceptions for "Dalil" folder in "Dalil" target */,
+				DA11CE000000000000000005 /* Exceptions for "Dalil" folder in "DalilWatch" target */,
+				DA11CE0000000000000000A5 /* Exceptions for "Dalil" folder in "DalilWidgets" target */,
 			);
 			path = Dalil;
 			sourceTree = "<group>";
@@ -73,6 +231,21 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		DA11CE000000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DA11CE00000000000000000D /* Supabase in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DA11CE0000000000000000A7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		EB922BC22F0F9A6A006BCDAC /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -106,7 +279,9 @@
 			children = (
 				EB922BC72F0F9A6A006BCDAC /* Dalil */,
 				EB922BD52F0F9A6C006BCDAC /* DalilTests */,
+				DA11CE000000000000000003 /* DalilWatch */,
 				EB922BDF2F0F9A6C006BCDAC /* DalilUITests */,
+				DA11CE0000000000000000A3 /* DalilWidgets */,
 				EB922BC62F0F9A6A006BCDAC /* Products */,
 			);
 			sourceTree = "<group>";
@@ -117,6 +292,8 @@
 				EB922BC52F0F9A6A006BCDAC /* Dalil.app */,
 				EB922BD22F0F9A6C006BCDAC /* DalilTests.xctest */,
 				EB922BDC2F0F9A6C006BCDAC /* DalilUITests.xctest */,
+				DA11CE000000000000000002 /* DalilWatch.app */,
+				DA11CE0000000000000000A2 /* DalilWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -124,6 +301,51 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		DA11CE000000000000000001 /* DalilWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DA11CE000000000000000009 /* Build configuration list for PBXNativeTarget "DalilWatch" */;
+			buildPhases = (
+				DA11CE000000000000000006 /* Sources */,
+				DA11CE000000000000000007 /* Frameworks */,
+				DA11CE000000000000000008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				DA11CE000000000000000003 /* DalilWatch */,
+			);
+			name = DalilWatch;
+			packageProductDependencies = (
+				DA11CE00000000000000000C /* Supabase */,
+			);
+			productName = DalilWatch;
+			productReference = DA11CE000000000000000002 /* DalilWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		DA11CE0000000000000000A1 /* DalilWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DA11CE0000000000000000A9 /* Build configuration list for PBXNativeTarget "DalilWidgets" */;
+			buildPhases = (
+				DA11CE0000000000000000A6 /* Sources */,
+				DA11CE0000000000000000A7 /* Frameworks */,
+				DA11CE0000000000000000A8 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				DA11CE0000000000000000A3 /* DalilWidgets */,
+			);
+			name = DalilWidgets;
+			packageProductDependencies = (
+			);
+			productName = DalilWidgets;
+			productReference = DA11CE0000000000000000A2 /* DalilWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		EB922BC42F0F9A6A006BCDAC /* Dalil */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = EB922BE62F0F9A6C006BCDAC /* Build configuration list for PBXNativeTarget "Dalil" */;
@@ -131,10 +353,14 @@
 				EB922BC12F0F9A6A006BCDAC /* Sources */,
 				EB922BC22F0F9A6A006BCDAC /* Frameworks */,
 				EB922BC32F0F9A6A006BCDAC /* Resources */,
+				DA11CE00000000000000000E /* Embed Watch Content */,
+				DA11CE0000000000000000AD /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				DA11CE000000000000000011 /* PBXTargetDependency */,
+				DA11CE0000000000000000AF /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				EB922BC72F0F9A6A006BCDAC /* Dalil */,
@@ -206,6 +432,9 @@
 				LastSwiftUpdateCheck = 2600;
 				LastUpgradeCheck = 2620;
 				TargetAttributes = {
+					DA11CE000000000000000001 = {
+						CreatedOnToolsVersion = 26.2;
+					};
 					EB922BC42F0F9A6A006BCDAC = {
 						CreatedOnToolsVersion = 26.0;
 					};
@@ -242,11 +471,27 @@
 				EB922BC42F0F9A6A006BCDAC /* Dalil */,
 				EB922BD12F0F9A6C006BCDAC /* DalilTests */,
 				EB922BDB2F0F9A6C006BCDAC /* DalilUITests */,
+				DA11CE000000000000000001 /* DalilWatch */,
+				DA11CE0000000000000000A1 /* DalilWidgets */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		DA11CE000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DA11CE0000000000000000A8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		EB922BC32F0F9A6A006BCDAC /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -271,6 +516,20 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		DA11CE000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DA11CE0000000000000000A6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		EB922BC12F0F9A6A006BCDAC /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -295,6 +554,16 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		DA11CE000000000000000011 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DA11CE000000000000000001 /* DalilWatch */;
+			targetProxy = DA11CE000000000000000010 /* PBXContainerItemProxy */;
+		};
+		DA11CE0000000000000000AF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DA11CE0000000000000000A1 /* DalilWidgets */;
+			targetProxy = DA11CE0000000000000000AE /* PBXContainerItemProxy */;
+		};
 		EB922BD42F0F9A6C006BCDAC /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = EB922BC42F0F9A6A006BCDAC /* Dalil */;
@@ -308,6 +577,142 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		DA11CE00000000000000000A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = EB922BC72F0F9A6A006BCDAC /* Dalil */;
+			baseConfigurationReferenceRelativePath = Config/Debug.xcconfig;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = Q68YACLX35;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DalilWatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Dalil;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.eightbitbiss.Dalil;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.eightbitbiss.Dalil.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
+		DA11CE00000000000000000B /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = EB922BC72F0F9A6A006BCDAC /* Dalil */;
+			baseConfigurationReferenceRelativePath = Config/Release.xcconfig;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = Q68YACLX35;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DalilWatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Dalil;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.eightbitbiss.Dalil;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.eightbitbiss.Dalil.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Release;
+		};
+		DA11CE0000000000000000AA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = DalilWidgets/DalilWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = Q68YACLX35;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DalilWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Dalil;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.eightbitbiss.Dalil.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		DA11CE0000000000000000AB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = DalilWidgets/DalilWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = Q68YACLX35;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DalilWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Dalil;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.eightbitbiss.Dalil.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		EB922BE42F0F9A6C006BCDAC /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -590,6 +995,24 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		DA11CE000000000000000009 /* Build configuration list for PBXNativeTarget "DalilWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DA11CE00000000000000000A /* Debug */,
+				DA11CE00000000000000000B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		DA11CE0000000000000000A9 /* Build configuration list for PBXNativeTarget "DalilWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DA11CE0000000000000000AA /* Debug */,
+				DA11CE0000000000000000AB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		EB922BC02F0F9A6A006BCDAC /* Build configuration list for PBXProject "Dalil" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -656,6 +1079,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		DA11CE00000000000000000C /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = EB931C102F38CFAA006DDC4A /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
 		EB9319FF2F38CFAA006DDC4A /* GoogleSignIn */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = EB9319FE2F38CFAA006DDC4A /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;

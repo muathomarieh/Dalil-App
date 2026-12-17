@@ -25,10 +25,11 @@ struct ARExperienceOverlay: View {
       HStack(alignment: .center, spacing: 12) {
         Button(action: onClose) {
           Image(systemName: "xmark")
-            .font(.system(size: 18, weight: .bold))
+            .font(.headline.weight(.bold))
             .foregroundStyle(.primary)
         }
         .buttonStyle(CircleButton(diameter: 20))
+        .accessibilityLabel("Close")
 
         VStack(alignment: .leading, spacing: 2) {
           Text(title)
@@ -48,10 +49,12 @@ struct ARExperienceOverlay: View {
         if showsReset {
           Button(action: onReset) {
             Image(systemName: "arrow.counterclockwise")
-              .font(.system(size: 18, weight: .bold))
+              .font(.headline.weight(.bold))
               .foregroundStyle(.primary)
           }
           .buttonStyle(CircleButton(diameter: 20))
+          .accessibilityLabel("Reset")
+          .accessibilityHint("Lets you place the monument again")
           .transition(.scale.combined(with: .opacity))
         }
       }

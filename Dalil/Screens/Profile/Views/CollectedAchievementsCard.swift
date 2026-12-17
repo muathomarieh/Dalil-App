@@ -16,17 +16,22 @@ struct CollectedAchievementsCard: View {
 
   // MARK: - Private Properties
   private let columns = [GridItem(.adaptive(minimum: 90), spacing: Spacing.lg)]
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   // MARK: - Body
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.lg) {
-      HStack {
+      // The count goes under the title at accessibility text sizes.
+      let header = dynamicTypeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
+        : AnyLayout(HStackLayout())
+      header {
         Text("Collected Achievements")
           .font(.title3.weight(.semibold))
           .foregroundStyle(.primary)
           .accessibilityAddTraits(.isHeader)
 
-        Spacer()
+        if !dynamicTypeSize.isAccessibilitySize { Spacer() }
 
         Text("\(earned.count) / \(totalCount)")
           .font(.subheadline.weight(.medium))

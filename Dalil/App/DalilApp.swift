@@ -18,10 +18,7 @@ struct DalilApp: App {
   var body: some Scene {
     WindowGroup {
       RootScreen(container: container)
-        .onOpenURL { url in
-          // Google Sign-In finishes its OAuth flow through the reversed-client-id URL scheme (Info.plist).
-          container.googleSignIn.handle(url)
-        }
+        .appAccessibility()
     }
   }
 }

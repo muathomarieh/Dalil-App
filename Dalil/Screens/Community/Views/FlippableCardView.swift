@@ -27,7 +27,7 @@ struct FlippableCardView<Front: View, Back: View>: View {
 
   // MARK: - Private Properties
   @State private var isFlipped = false
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.reducesMotion) private var reduceMotion
 
   // MARK: - Body
   var body: some View {
@@ -119,7 +119,7 @@ private struct FlipFaceBody<Content: View>: View {
   let angle: Double
   let isBack: Bool
 
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.reducesMotion) private var reduceMotion
 
   var body: some View {
     let isVisible = isBack == (angle >= 90)

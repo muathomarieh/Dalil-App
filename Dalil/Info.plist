@@ -17,6 +17,12 @@
 	<string>$(GOOGLE_CLIENT_ID)</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Dalil uses the camera to show historical monuments in augmented reality and to take Photo Challenge pictures.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Dalil uses your location only on the Emergency screen, to show where you are and the nearest hospitals.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Dalil listens when you talk to the oryx guide, so you can ask about places by voice.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Dalil turns your voice questions into text on your iPhone so the oryx guide can answer them.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -25,6 +31,16 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>com.googleusercontent.apps.611452799855-phgbt03lobps8gj77a9cpcrm1uamakp4</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>com.eightbitbiss.Dalil.links</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>dalil</string>
 			</array>
 		</dict>
 	</array>

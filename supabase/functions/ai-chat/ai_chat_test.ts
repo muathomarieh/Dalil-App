@@ -91,5 +91,5 @@ Deno.test("context names the current place and numbers the chunks", () => {
   const context = buildContext([chunk("a", 0.9)], "Petra");
   assertEquals(context.includes("opened this chat from the page of: Petra"), true);
   assertEquals(context.includes("[1] Petra / History (en)\ncontent a"), true);
-  assertEquals(buildContext([], null), "CONTEXT: (no matching information found)");
+  assertEquals(buildContext([], null), "CONTEXT: (nothing in Dalil's own information matches; answer from general knowledge)");
 });

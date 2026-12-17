@@ -35,6 +35,8 @@ enum Route: Hashable {
   case  addPost
   /// The AI guide, focused on the place it was opened from.
   case aiChat(placeId: String, placeName: String)
+  /// Call 911, share where you are, nearby hospitals.
+  case emergency
 
   // MARK: - Store (docs/API.md §7)
   case product(id: String)

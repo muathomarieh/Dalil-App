@@ -113,13 +113,17 @@ struct CommunityScreen: View {
 
   private var feed: some View {
     ScrollView {
-      // One card per row; the extra spacing leaves room for each card's pin or tape.
-      LazyVStack(spacing: Spacing.xxl) {
-        ForEach(viewModel.posts) { post in
-          card(for: post)
-            .task {
-              await viewModel.loadMoreIfNeeded(after: post)
-            }
+      VStack(spacing: 0) {
+        // One card per row on iPhone, side by side on iPad and Mac; the extra spacing leaves room for
+        // each card's pin or tape.
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: Spacing.xl, alignment: .top)],
+                  spacing: Spacing.xxl) {
+          ForEach(viewModel.posts) { post in
+            card(for: post)
+              .task {
+                await viewModel.loadMoreIfNeeded(after: post)
+              }
+          }
         }
 
         if viewModel.isLoadingMore {

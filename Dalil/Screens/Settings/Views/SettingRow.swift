@@ -18,18 +18,33 @@ struct SettingRow<Accessory: View>: View {
   var showsChevron: Bool = false
   @ViewBuilder var accessory: () -> Accessory
 
+  // MARK: - Private Properties
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
   // MARK: - Body
   var body: some View {
     HStack(spacing: Spacing.md) {
-      SettingIcon(systemName: icon, accent: accent)
+      // At accessibility text sizes the decorative icon gives its room to the words, and the value
+      // goes under the title.
+      if !dynamicTypeSize.isAccessibilitySize {
+        SettingIcon(systemName: icon, accent: accent)
+      }
 
-      Text(title)
-        .font(.body.weight(.medium))
-        .foregroundStyle(textColor)
+      let layout = dynamicTypeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
+        : AnyLayout(HStackLayout(spacing: Spacing.md))
+      layout {
+        Text(title)
+          .font(.body.weight(.medium))
+          .foregroundStyle(textColor)
+          .fixedSize(horizontal: false, vertical: true)
 
-      Spacer(minLength: Spacing.xs)
+        if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: Spacing.xs) }
 
-      accessory()
+        accessory()
+      }
+
+      if dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
 
       if showsChevron {
         Image(systemName: "chevron.forward")

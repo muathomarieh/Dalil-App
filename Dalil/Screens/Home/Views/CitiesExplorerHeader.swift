@@ -42,6 +42,8 @@ struct CitiesExplorerHeader: View {
           .font(.screenTitle)
           .minimumScaleFactor(0.7)
           .lineLimit(2)
+          // Already a large title on a fixed-height photo; past this it runs into the SOS button.
+          .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
           .padding(.horizontal, Spacing.lg)
           .padding(.bottom, 44)
           .accessibilityAddTraits(.isHeader)

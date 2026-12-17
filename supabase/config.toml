@@ -146,6 +146,15 @@ verify_jwt = true
 [functions.ai-chat]
 verify_jwt = true
 
+[functions.ai-voice]
+verify_jwt = true
+
+[functions.ai-transcribe]
+verify_jwt = true
+
+[functions.watch-session]
+verify_jwt = true
+
 # Payment provider webhooks: no JWT; signature over the raw body.
 [functions.payment-webhook]
 verify_jwt = false

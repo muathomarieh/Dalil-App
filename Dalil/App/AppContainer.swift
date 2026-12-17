@@ -22,6 +22,8 @@ final class AppContainer {
   let achievementService: AchievementServiceProtocol
   let bugReportService: BugReportServiceProtocol
   let aiChatService: AIChatServiceProtocol
+  /// The oryx's voice (`ai-voice`); the in-memory one makes the speaker use the on-device voice.
+  let speechRepository: SpeechSynthesisRepositoryProtocol
   let photoChallengeService: PhotoChallengeServiceProtocol
   let reviewService: ReviewServiceProtocol
   let arExperienceService: ARExperienceServiceProtocol
@@ -34,6 +36,12 @@ final class AppContainer {
   let commerce: CommerceServices
   /// Wraps the Google SDK; the app forwards OAuth redirects to it from `.onOpenURL`.
   let googleSignIn: GoogleSignInProviding
+  /// Signs the Apple Watch app in as the phone's user (WatchConnectivity + `watch-session`).
+  let watchLink: WatchLinkServiceProtocol
+  /// Location and nearby hospitals for the Emergency screen (on the device, whatever the backend).
+  let emergencyService: EmergencyServiceProtocol
+  /// The Home Screen widgets' copy of the places.
+  let widgetSnapshots: WidgetSnapshotServiceProtocol
 
   /// `true` when backed by Supabase, `false` for in-memory data.
   let isUsingAPI: Bool
@@ -52,10 +60,13 @@ final class AppContainer {
        arModelLoader: ARModelLoaderProtocol,
        arCapabilities: ARCapabilityProviding,
        makeNarrationPlayer: @escaping @MainActor () -> NarrationPlayerProtocol = { AVNarrationPlayer() },
+       speechRepository: SpeechSynthesisRepositoryProtocol = InMemorySpeechRepository(),
        commerce: CommerceServices,
        googleSignIn: GoogleSignInProviding,
        isUsingAPI: Bool,
-       landmarkRecognition: LandmarkRecognitionServiceProtocol = CoreMLLandmarkRecognitionService()) {
+       landmarkRecognition: LandmarkRecognitionServiceProtocol = CoreMLLandmarkRecognitionService(),
+       watchLink: WatchLinkServiceProtocol? = nil,
+       emergencyService: EmergencyServiceProtocol = DeviceEmergencyService()) {
     self.authService = authService
     self.userService = userService
     self.placeService = placeService
@@ -69,10 +80,14 @@ final class AppContainer {
     self.arModelLoader = arModelLoader
     self.arCapabilities = arCapabilities
     self.makeNarrationPlayer = makeNarrationPlayer
+    self.speechRepository = speechRepository
     self.landmarkRecognition = landmarkRecognition
     self.commerce = commerce
     self.googleSignIn = googleSignIn
     self.isUsingAPI = isUsingAPI
+    self.watchLink = watchLink ?? WatchConnectivityBridge(repository: InMemoryWatchLinkRepository())
+    self.emergencyService = emergencyService
+    self.widgetSnapshots = WidgetSnapshotService(placeService: placeService)
   }
 
   // MARK: - Factories
@@ -114,9 +129,11 @@ final class AppContainer {
       arExperienceService: ARExperienceService(repository: SupabaseARExperienceRepository(client: client)),
       arModelLoader: ARModelLoader(),
       arCapabilities: ARKitCapabilityProvider(),
+      speechRepository: SupabaseSpeechRepository(client: client, projectURL: projectURL),
       commerce: .supabase(client: client, media: media, uploads: uploadRepository, appStore: appStore),
       googleSignIn: googleSignIn,
-      isUsingAPI: true
+      isUsingAPI: true,
+      watchLink: WatchConnectivityBridge(repository: SupabaseWatchLinkRepository(client: client))
     )
   }
 
@@ -134,7 +151,8 @@ final class AppContainer {
   static func inMemory(
     store: InMemoryStore,
     appStore: AppStoreClientProtocol? = nil,
-    googleSignIn: GoogleSignInProviding = UnavailableGoogleSignIn()
+    googleSignIn: GoogleSignInProviding = UnavailableGoogleSignIn(),
+    emergencyService: EmergencyServiceProtocol = DeviceEmergencyService()
   ) -> AppContainer {
     let userRepository = InMemoryUserRepository(store: store)
     let uploadRepository = InMemoryUploadRepository()
@@ -162,13 +180,14 @@ final class AppContainer {
       arCapabilities: ARKitCapabilityProvider(),
       commerce: .inMemory(store: commerceStore, uploads: uploadRepository, appStore: appStore ?? PreviewAppStoreClient()),
       googleSignIn: googleSignIn,
-      isUsingAPI: false
+      isUsingAPI: false,
+      emergencyService: emergencyService
     )
   }
 
   /// In-memory with the sample traveler signed in — for `#Preview`s. Never touches the network.
   static func preview() -> AppContainer {
-    inMemory(store: SampleData.makeStore(signedIn: true))
+    inMemory(store: SampleData.makeStore(signedIn: true), emergencyService: PreviewEmergencyService())
   }
 
   // MARK: - ViewModel Factories
@@ -188,6 +207,10 @@ final class AppContainer {
     if let tab = StoreDemoLaunch.tab { viewModel.selectedTap = tab }
     #endif
     return viewModel
+  }
+
+  func makeEmergencyViewModel() -> EmergencyViewModel {
+    EmergencyViewModel(service: emergencyService)
   }
 
   func makeAuthViewModel(selectedUserType: UserType? = nil) -> AuthViewModel {
@@ -234,6 +257,17 @@ final class AppContainer {
       experienceService: arExperienceService,
       modelLoader: arModelLoader,
       capabilities: arCapabilities
+    )
+  }
+
+  /// The floating voice guide: one per app, since it owns the microphone and the speaker.
+  func makeVoiceAgentViewModel() -> VoiceAgentViewModel {
+    let engine = VoiceAudioEngine()
+    return VoiceAgentViewModel(
+      chatService: aiChatService,
+      listener: SpeechAnalyzerListener(engine: engine),
+      speaker: VoiceSpeaker(repository: speechRepository, engine: engine),
+      microphone: SystemMicrophonePermission()
     )
   }
 }

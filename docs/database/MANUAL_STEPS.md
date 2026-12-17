@@ -151,6 +151,8 @@ supabase secrets set PAYMENT_WEBHOOK_SECRET=$(openssl rand -hex 32)
 supabase functions deploy checkout apple-entitlements delete-account \
   payment-webhook app-store-notifications settle-refunds
 supabase functions deploy ai-chat   # after migration 20261202001000 and OPENAI_API_KEY
+supabase functions deploy ai-voice  # after migration 20261208000100; same OPENAI_API_KEY
+supabase functions deploy ai-transcribe watch-session  # after migration 20261215000100 (Apple Watch)
 ```
 
 Then fill the AI knowledge base (dry run first; `--yes` makes the paid embedding calls, under $0.001 for
@@ -165,7 +167,7 @@ SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… OPENAI_API_KEY=… python3 tools/
 
 | Function | verify_jwt |
 |---|---|
-| `checkout`, `apple-entitlements`, `delete-account`, `ai-chat` | true |
+| `checkout`, `apple-entitlements`, `delete-account`, `ai-chat`, `ai-voice`, `ai-transcribe`, `watch-session` | true |
 | `payment-webhook`, `app-store-notifications`, `settle-refunds` | **false** (they authenticate the caller themselves) |
 
 - [x] ✅ Check in Dashboard → Edge Functions that the three `false` ones show "Verify JWT: off". If not,

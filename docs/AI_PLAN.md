@@ -1,8 +1,17 @@
-# AI chat and AI agent
+# AI chat, voice guide and AI agent
 
 Status (2026-12-02): **phase A (AI chat with RAG) is built** and tested locally, but **not live yet**
 (see §8). Phases B (agent tools) and C (polish) are still plans. The provider is **OpenAI** (Responses
 API), not Anthropic as first planned.
+
+Status (2026-12-08): **the voice guide (§11) is built** and tested locally (unit, Deno and SQL tests; the
+simulator with the on-device voice). Not deployed: migration `20261208000100_ai_voice.sql` and the
+`ai-voice` function still need to go live, and the wake word needs a real iPhone to try.
+
+Status (2026-12-15): `ai-chat`, `ai-voice`, `ai-transcribe` and `watch-session` are **live** with their
+migrations. **The Apple Watch app (§12) is built**: Explore plus the oryx voice guide, tested in the
+watch simulator end to end against the live functions (recorded questions in English and Arabic,
+OpenAI voice). Not tried on a real watch yet.
 
 ## 1. What we build
 
@@ -49,7 +58,9 @@ AIChatScreen ─ AIChatViewModel ─ AIChatServiceProtocol ─ AIChatRepositoryP
   chunk per `places` row, embedded with `text-embedding-3-small` (1536 dims). Service role only.
 - Per question: up to 5 chunks for the current place plus 4 general ones, at most 7, cosine similarity
   ≥ 0.2. The user's language comes first, filled with the other language.
-- **Prompt:** answer only from the context, otherwise say "I don't know"; reply in the question's
+- **Prompt:** the context (Dalil's own information) comes first and wins; questions it doesn't cover
+  (all of Jordan, travel tips, food…) are answered from the model's general knowledge, saying so
+  when unsure and never inventing exact prices or hours; reply in the question's
   language; short, friendly tour-guide tone; name the place. The model ends with a tag such as
   `<<emotion:happy>>`, which the function strips from the text (even when split across deltas) and
   sends in `done`.
@@ -143,3 +154,132 @@ Leaving the screen cancels the reply (and the HTTP request); text already receiv
 
 Saved conversations list (the tables already keep history), voice input, suggested prompts on the
 empty state.
+
+## 11. Voice guide (built)
+
+A floating oryx over every screen that you talk to. It uses the same RAG chat as above, and its answers
+are spoken.
+
+### What the user gets
+
+- **The floating oryx** (`Screens/VoiceAgent/`): a glass bubble with the Rive oryx, above the tab bar.
+  Drag it anywhere; it snaps to the nearest side and remembers the spot (default: the end of the reading
+  direction, so right in English and left in Arabic). Hidden on the AR screen and in the AI chat (which
+  has its own oryx), and can be turned off in Settings → Voice Guide.
+- **Talk:** tap the oryx → it listens (rings pulse, live captions) → a short silence sends the question →
+  it thinks → it speaks while the answer appears in the caption panel → it listens about 6 s more for a
+  follow-up without the wake word, then rests. Tap while it listens to send early; tap or say the wake
+  word while it talks to interrupt.
+- **Wake word** (Settings → Voice Guide → "Hey Dalil", off by default): "يا دليل" / "Hey Dalil" works
+  hands-free while the app is open. iOS never lets a third-party app listen in the background.
+- **Place-aware:** on a place's Details screen, questions are about that place (`placeId`).
+- First launch shows a one-time hello in the panel.
+
+### How it works
+
+```
+VoiceAgentOverlay ─ VoiceAgentViewModel ─┬─ SpeechAnalyzerListener ─┐
+                                          │   (on-device; SpeechTranscriber, else DictationTranscriber)
+                                          ├─ AIChatService (ai-chat, same as §2)            ├─ VoiceAudioEngine
+                                          └─ VoiceSpeaker ──────────────────────────────────┘  (one AVAudioEngine,
+                                               ├─ SupabaseSpeechRepository → ai-voice           mic + player,
+                                               └─ AVSpeechSynthesizer fallback                  echo cancellation)
+```
+
+- **Listening is on the device.** Apple's `SpeechAnalyzer` transcribes (the model downloads on first use);
+  nothing leaves the phone until a question is sent to `ai-chat`. `WakeWordMatcher` needs a greeting before
+  the name ("يا دليل", "hey dalil", plus common English mishearings), so the oryx saying "Dalil" doesn't wake
+  itself.
+- **Speaking starts after the first sentence.** `SpeechChunker` cuts the streamed reply into sentences;
+  `VoiceSpeaker` sends them to `ai-voice` one by one and plays each while it downloads.
+- **`ai-voice` uses OpenAI Realtime as text-to-speech.** OpenAI's Speech API models (`gpt-4o-mini-tts`,
+  `tts-1`) shut down on **2027-01-06**; the replacement is `gpt-realtime-2.1-mini` through the Realtime
+  API. The function opens a short WebSocket session per piece (audio-only output, PCM 24 kHz,
+  read-verbatim instructions) and streams the PCM back. The key stays on the server.
+- **Never silent:** if `ai-voice` fails (offline, daily limit, outage) the rest of the reply is spoken
+  with the best installed on-device voice. The in-memory backend always uses the on-device voice.
+- **Echo cancellation:** microphone and playback share one voice-processing `AVAudioEngine`, so the user
+  can interrupt by speaking.
+
+### Cost and limits
+
+- `gpt-realtime-2.1-mini` audio output is $20 per 1M tokens (text in $0.60), checked 2026-12-08:
+  roughly **2–3 cents per minute of speech**.
+- `AI_VOICE_DAILY_CHARS` (default 8000 characters, about 8–10 minutes of speech) per user per Amman
+  day, counted in `ai_voice_start` before any OpenAI call. Over the limit, the app keeps speaking with
+  the on-device voice. Questions still count against `AI_DAILY_LIMIT` (they go through `ai-chat`).
+
+### Going live (owner steps)
+
+1. Apply migration `20261208000100_ai_voice.sql`.
+2. `supabase functions deploy ai-voice` (uses the same `OPENAI_API_KEY`).
+3. Try on a real iPhone: the simulator's microphone and echo cancellation are unreliable. Check that
+   Arabic dictation works on the device (Settings → General → Keyboard → Dictation languages).
+
+### Tests
+
+- iOS `DalilTests/VoiceAgentTests.swift`: wake word, sentence chunking, PCM conversion,
+  `SupabaseSpeechRepository` (StubURLProtocol), and the view model's turns with fake listener/speaker.
+- Deno: `deno test supabase/functions/ai-voice/` (events, fake WebSocket, errors, timeout, abort).
+- SQL: `supabase/tests/ai_voice_test.sql` (allowance, refusal, validation, grants).
+- Simulator demo: `SIMCTL_CHILD_DALIL_DEMO_VOICE="When was Petra built?" xcrun simctl launch …` asks
+  the oryx a question as if spoken.
+
+## 12. Apple Watch app (built)
+
+A watchOS app (`DalilWatch/`, target `DalilWatch`, embedded in the iPhone app) with the iPhone's main
+screen and the voice guide. Nothing else of the app is on the watch.
+
+### What the user gets
+
+- **Explore:** search, the category chips and place cards (photo, name, city, rating), like Home. A
+  place opens a short page: photo, rating, today's hours, price, description, key facts, a map and
+  **Ask the oryx** (questions are then about that place).
+- **The oryx** (top-right on Explore): tap → it listens at once → stops by itself after a pause (or tap
+  to send) → "Got it…" → "Thinking…" → speaks the answer with the OpenAI voice while the words scroll
+  under it → "Anything else?" for 5 s → rests. Tap while it talks to interrupt. Haptics mark start,
+  send and errors. The Rive file doesn't run on watchOS, so the oryx is a set of stills of the same
+  character (one per mood, two mouth frames while talking) captured from `dalil.riv`.
+- **No sign-in on the watch:** it follows the iPhone's account (below). Browsing works signed out
+  (places are public); the oryx says "Open Dalil on your iPhone to connect your watch" until then.
+
+### How it works
+
+```
+WatchVoiceScreen ─ WatchVoiceViewModel ─┬─ SpeechRecorder (VoiceActivityDetector, 16 kHz WAV) ─┐
+                                         ├─ SpeechRecognitionService → ai-transcribe            ├─ VoiceAudioEngine
+                                         ├─ AIChatService → ai-chat (same as the iPhone)        │
+                                         └─ VoiceSpeaker → ai-voice (same as the iPhone) ───────┘
+```
+
+- **Listening is on the server.** watchOS has no Speech framework, so the watch records the question
+  (`SpeechRecorder`: voice-activity detection with an adaptive noise floor, 0.4 s pre-roll, ≤ 30 s) and
+  `ai-transcribe` turns it into text with OpenAI `gpt-transcribe` (keywords for the place names, Arabic
+  and English). Everything after that is the iPhone's code: the watch target compiles the shared model,
+  data and voice files (Places, `ai-chat`, `ai-voice`, `VoiceSpeaker`) through target membership.
+- **Sign-in through the iPhone** (`WatchConnectivityBridge` on the phone, `PhoneConnection` +
+  `WatchAccount` on the watch): the watch reports who it is signed in as (`WatchLinkMessage`); when that
+  differs from the phone, the phone calls `watch-session`, which makes a one-time magic-link token
+  (`auth.admin.generateLink`, no email is sent). The watch verifies it (`verifyOTP(tokenHash:)`) and gets
+  its **own** session and refresh token, so it keeps working away from the phone and the two never share
+  a refresh token. Signing out (or switching accounts) on the phone does the same on the watch.
+
+### Cost and limits
+
+- `gpt-transcribe` costs about $0.0045 per minute of audio (2026-12-15); a question is a few seconds.
+- `AI_TRANSCRIBE_DAILY_SECONDS` (default 600 s) per user per Amman day, counted in
+  `ai_transcribe_start` before any OpenAI call. Answers count against the chat and voice limits as usual.
+
+### Tests
+
+- iOS `DalilTests/WatchTests.swift`: link messages and decisions, voice-activity detection, the WAV
+  writer and loudness, `SpeechRecognitionService`, `SupabaseTranscriptionRepository`;
+  `LocalizationTests` also checks the watch's InfoPlist catalog.
+- Deno: `deno test supabase/functions/ai-transcribe/ supabase/functions/watch-session/`.
+- SQL: `supabase/tests/ai_transcribe_test.sql`.
+- Watch simulator (pair it with an iPhone simulator that is signed in; restart the phone after pairing,
+  or WatchConnectivity reports it unpaired): `SIMCTL_CHILD_DALIL_DEMO_AUDIO=/path/question.wav` sends a
+  recording through the whole pipeline (make one with
+  `say -o q.wav --file-format=WAVE --data-format=LEI16@16000 "When was Petra built?"`);
+  `SIMCTL_CHILD_DALIL_DEMO_VOICE="…"` skips the microphone and transcription; `DALIL_DEMO_SCREEN=voice`
+  opens the oryx listening.

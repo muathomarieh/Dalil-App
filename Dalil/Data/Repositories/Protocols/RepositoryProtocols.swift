@@ -105,6 +105,29 @@ protocol AIChatRepositoryProtocol: Sendable {
   func streamReply(to request: AIChatRequest) -> AsyncThrowingStream<AIChatEvent, Error>
 }
 
+// MARK: - Speech Synthesis Repository Protocol
+protocol SpeechSynthesisRepositoryProtocol: Sendable {
+  /// Streams the spoken `request.text` as raw PCM: signed 16-bit little-endian, mono, 24 kHz, in
+  /// chunks of whole samples. Cancelling the consuming task stops the request.
+  /// Fails with `DataError` (`.validation` carries the server's message, e.g. the daily voice limit).
+  func streamSpeech(_ request: SpeechRequest) -> AsyncThrowingStream<Data, Error>
+}
+
+// MARK: - Speech Recognition Repository Protocol
+/// Server speech-to-text for the Apple Watch, which has no Speech framework (`ai-transcribe`).
+protocol SpeechRecognitionRepositoryProtocol: Sendable {
+  /// The words in `request.audio`, trimmed; empty when nothing was understood.
+  /// Fails with `DataError` (`.validation` carries the server's message, e.g. the daily limit).
+  func transcribe(_ request: TranscriptionRequest) async throws -> String
+}
+
+// MARK: - Watch Link Repository Protocol
+/// Hands the signed-in user's session to their Apple Watch (`watch-session`).
+protocol WatchLinkRepositoryProtocol: Sendable {
+  /// A one-time token the watch exchanges for its own session. `DataError.unauthorized` when signed out.
+  func makeWatchSignInToken() async throws -> WatchSignInToken
+}
+
 // MARK: - Upload Repository Protocol (§6)
 protocol UploadRepositoryProtocol: Sendable {
   /// Uploads the bytes (two-step `/uploads` flow) and returns the public URL to reference later.

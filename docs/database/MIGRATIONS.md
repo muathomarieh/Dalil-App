@@ -338,6 +338,23 @@ Challenge. PT401 without a session, PT404 for an unknown experience. Tests: `gam
 
 Depends on: 20261204000100 (`first-ar`, `grant_achievement_by_slug`).
 
+### 20261208000100_ai_voice.sql
+
+The voice guide ([../AI_PLAN.md](../AI_PLAN.md) §11): `ai_usage.voice_chars` and
+`ai_usage.voice_output_tokens`; `ai_voice_start` (daily character allowance per Asia/Amman day, PT429
+`rate_limited`, counted before any OpenAI call) and `ai_voice_finish` (adds the audio tokens), both
+service role only. Tests: `supabase/tests/ai_voice_test.sql`.
+
+Depends on: 20261202001000 (`ai_usage`).
+
+### 20261215000100_ai_transcribe.sql
+
+Listening for the Apple Watch ([../AI_PLAN.md](../AI_PLAN.md) §12): `ai_usage.transcribe_seconds` and
+`ai_transcribe_start` (daily allowance of recorded seconds per Asia/Amman day, PT429 `rate_limited`,
+counted before any OpenAI call), service role only. Tests: `supabase/tests/ai_transcribe_test.sql`.
+
+Depends on: 20261202001000 (`ai_usage`).
+
 ## Content loads (not migrations)
 
 `supabase/content/*.sql` are one-off, idempotent content scripts for the **live** project, run by

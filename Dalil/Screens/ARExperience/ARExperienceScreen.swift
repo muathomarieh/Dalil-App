@@ -60,6 +60,8 @@ struct ARExperienceScreen: View {
       )
     }
     .toolbar(.hidden, for: .navigationBar)
+    // The camera view stays clear of the floating oryx.
+    .hidesVoiceAgent()
     .task {
       await viewModel.load()
     }

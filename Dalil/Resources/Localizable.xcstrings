@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ (%lld)" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$lld)"
+          }
+        }
+      }
+    },
     "%@ / %@" : {
       "localizations" : {
         "ar" : {
@@ -1331,6 +1341,17 @@
         }
       }
     },
+    "A different heritage site of Jordan every day." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "موقع تراثي مختلف من الأردن كل يوم."
+          }
+        }
+      }
+    },
     "A shipping address is required for physical items." : {
       "localizations" : {
         "ar" : {
@@ -1401,12 +1422,34 @@
         }
       }
     },
+    "About any place in Jordan" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عن أي مكان في الأردن"
+          }
+        }
+      }
+    },
     "Access" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "سهولة الوصول"
+          }
+        }
+      }
+    },
+    "Accessibility" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تسهيلات الاستخدام"
           }
         }
       }
@@ -1627,12 +1670,42 @@
         }
       }
     },
+    "Allow Speech Recognition in Settings so I can understand you." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسمح بالتعرّف على الكلام من الإعدادات حتى أفهمك."
+          }
+        }
+      }
+    },
+    "Allow the microphone in Settings so I can hear you." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسمح باستخدام الميكروفون من الإعدادات حتى أسمعك."
+          }
+        }
+      }
+    },
     "Already completed" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "مكتمل مسبقًا"
+          }
+        }
+      }
+    },
+    "Anything else?" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هل من سؤال آخر؟"
           }
         }
       }
@@ -1683,6 +1756,37 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "شقة 3، الطابق الثاني"
+          }
+        }
+      }
+    },
+    "Ask Dalil" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسأل دليل"
+          }
+        }
+      }
+    },
+    "Ask a follow-up, or just wait." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسأل سؤالًا آخر، أو انتظر قليلًا."
+          }
+        }
+      }
+    },
+    "Ask a follow-up, or tap me to finish." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسأل سؤالًا آخر، أو اضغط عليّ للإنهاء."
           }
         }
       }
@@ -1747,6 +1851,16 @@
         }
       }
     },
+    "Ask the oryx" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسأل المها"
+          }
+        }
+      }
+    },
     "Average %@ out of 5 from %lld reviews" : {
       "localizations" : {
         "ar" : {
@@ -1793,16 +1907,6 @@
         }
       }
     },
-    "Basic Glass Card" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "بطاقة زجاجية"
-          }
-        }
-      }
-    },
     "Be the first to share a %@ moment from Jordan." : {
       "localizations" : {
         "ar" : {
@@ -1829,6 +1933,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "نبذة عنك"
+          }
+        }
+      }
+    },
+    "Bold Text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نص عريض"
           }
         }
       }
@@ -1929,6 +2044,61 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "يُحسب في الخطوة التالية"
+          }
+        }
+      }
+    },
+    "Call %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اتصل بـ %@"
+          }
+        }
+      }
+    },
+    "Call %@ · Hospitals" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اتصل بـ %@ · مستشفيات"
+          }
+        }
+      }
+    },
+    "Call %@, police, ambulance and fire" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اتصل بـ %@، الشرطة والإسعاف والإطفاء"
+          }
+        }
+      }
+    },
+    "Call 911 and find the nearest hospitals" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اتصل بـ 911 واعثر على أقرب المستشفيات"
+          }
+        }
+      }
+    },
+    "Call 911, share where you are and find the nearest hospitals." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اتصل بـ 911، وشارك موقعك، واعثر على أقرب المستشفيات."
           }
         }
       }
@@ -2293,6 +2463,16 @@
         }
       }
     },
+    "Connect your iPhone" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اربط iPhone"
+          }
+        }
+      }
+    },
     "Continue as Business" : {
       "localizations" : {
         "ar" : {
@@ -2339,6 +2519,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "المتابعة باستخدام Google"
+          }
+        }
+      }
+    },
+    "Coordinates %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الإحداثيات %@"
+          }
+        }
+      }
+    },
+    "Copied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم النسخ"
+          }
+        }
+      }
+    },
+    "Copy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نسخ"
+          }
+        }
+      }
+    },
+    "Copy location" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نسخ الموقع"
           }
         }
       }
@@ -2443,6 +2667,27 @@
         }
       }
     },
+    "Couldn't connect. Open Dalil on your iPhone and try again." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر الاتصال. افتح دليل على iPhone وحاول مرة أخرى."
+          }
+        }
+      }
+    },
+    "Couldn't find your location. Move near a window or outside and try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر تحديد موقعك. اقترب من نافذة أو اخرج إلى مكان مفتوح وحاول مجددًا."
+          }
+        }
+      }
+    },
     "Couldn't open Google sign-in. Please try again." : {
       "localizations" : {
         "ar" : {
@@ -2473,6 +2718,17 @@
         }
       }
     },
+    "Couldn't search for hospitals. Check your connection, or call 911 for an ambulance." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر البحث عن المستشفيات. تحقّق من اتصالك، أو اتصل بـ 911 لطلب الإسعاف."
+          }
+        }
+      }
+    },
     "Cover" : {
       "localizations" : {
         "ar" : {
@@ -2489,16 +2745,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "صورة الغلاف"
-          }
-        }
-      }
-    },
-    "Crafted for the Cultural Heritage Society" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "صُمّم لجمعية التراث الثقافي"
           }
         }
       }
@@ -2589,6 +2835,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "يتجدد اشتراك دليل برو تلقائيًا كل شهر بالسعر المعروض ما لم يُلغَ قبل 24 ساعة على الأقل من نهاية الفترة. يُخصم المبلغ من حساب Apple الخاص بك. يمكنك الإدارة أو الإلغاء من الإعدادات › حساب Apple › الاشتراكات."
+          }
+        }
+      }
+    },
+    "Dalil SOS" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "طوارئ دليل"
           }
         }
       }
@@ -2843,12 +3100,13 @@
         }
       }
     },
-    "Disabled" : {
+    "Directions to %@" : {
+      "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "معطّل"
+            "value" : "الاتجاهات إلى %@"
           }
         }
       }
@@ -2989,6 +3247,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "البريد الإلكتروني مطلوب"
+          }
+        }
+      }
+    },
+    "Emergency" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الطوارئ"
           }
         }
       }
@@ -3213,12 +3482,13 @@
         }
       }
     },
-    "Find something handmade in Jordan." : {
+    "Finding your location…" : {
+      "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اعثر على شيء مصنوع يدويًا في الأردن."
+            "value" : "جارٍ تحديد موقعك…"
           }
         }
       }
@@ -3264,12 +3534,32 @@
         }
       }
     },
+    "Getting ready…" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ التحضير…"
+          }
+        }
+      }
+    },
     "Give the problem a short title (at least %lld characters)." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "اكتب عنوانًا قصيرًا للمشكلة (%lld أحرف على الأقل)."
+          }
+        }
+      }
+    },
+    "Go ahead, I'm listening." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تفضّل، أنا أستمع."
           }
         }
       }
@@ -3290,6 +3580,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "تسجيل الدخول عبر Google غير مُعدّ في هذا الإصدار."
+          }
+        }
+      }
+    },
+    "Got it…" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فهمت…"
           }
         }
       }
@@ -3360,6 +3660,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "مرحبًا! أنا مرشدك في دليل"
+          }
+        }
+      }
+    },
+    "Hi, I'm Dalil! Tap me and ask anything about Jordan's heritage sites." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مرحبًا، أنا دليل! اضغط عليّ واسألني أي شيء عن المواقع التراثية في الأردن."
           }
         }
       }
@@ -3464,6 +3774,16 @@
         }
       }
     },
+    "I can't use the microphone right now. Try again in a moment." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا أستطيع استخدام الميكروفون الآن. حاول مرة أخرى بعد قليل."
+          }
+        }
+      }
+    },
     "I couldn't think of an answer. Try asking another way." : {
       "localizations" : {
         "ar" : {
@@ -3474,12 +3794,54 @@
         }
       }
     },
+    "I didn't catch that. Tap me and try again." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم أفهم ما قلته. اضغط عليّ وحاول مرة أخرى."
+          }
+        }
+      }
+    },
+    "I didn't hear anything. Tap me and ask again." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم أسمع شيئًا. اضغط عليّ واسأل مرة أخرى."
+          }
+        }
+      }
+    },
+    "I need help. I'm here:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أحتاج إلى مساعدة. أنا هنا:"
+          }
+        }
+      }
+    },
     "Images must be 10 MB or smaller." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "يجب ألا يتجاوز حجم الصورة 10 ميغابايت."
+          }
+        }
+      }
+    },
+    "In Jordan, 911 reaches the police, ambulance and civil defense (fire)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في الأردن، يصلك الرقم 911 بالشرطة والإسعاف والدفاع المدني (الإطفاء)."
           }
         }
       }
@@ -3510,6 +3872,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "وصول فوري ودائم"
+          }
+        }
+      }
+    },
+    "Interrupt" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قاطِعني"
           }
         }
       }
@@ -3614,12 +3986,56 @@
         }
       }
     },
+    "Large" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كبير"
+          }
+        }
+      }
+    },
+    "Larger" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أكبر"
+          }
+        }
+      }
+    },
+    "Largest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الأكبر"
+          }
+        }
+      }
+    },
     "Legendary" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "أسطوري"
+          }
+        }
+      }
+    },
+    "Lets you place the monument again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يتيح لك وضع المَعلم من جديد"
           }
         }
       }
@@ -3700,6 +4116,16 @@
         }
       }
     },
+    "Listening…" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أستمع إليك…"
+          }
+        }
+      }
+    },
     "Listing" : {
       "localizations" : {
         "ar" : {
@@ -3756,6 +4182,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "الموقع"
+          }
+        }
+      }
+    },
+    "Location is off for Dalil. Turn it on to see where you are and the nearest hospitals." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "خدمة الموقع متوقفة لدليل. فعّلها لترى مكانك وأقرب المستشفيات."
           }
         }
       }
@@ -3960,16 +4397,6 @@
         }
       }
     },
-    "Name" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الاسم"
-          }
-        }
-      }
-    },
     "Narration progress" : {
       "localizations" : {
         "ar" : {
@@ -3986,6 +4413,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "طبيعية"
+          }
+        }
+      }
+    },
+    "Nearby Hospitals" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مستشفيات قريبة"
           }
         }
       }
@@ -4116,6 +4554,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "لا حاجة للتوصيل"
+          }
+        }
+      }
+    },
+    "No hospitals found nearby. Call 911 for an ambulance." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم نجد مستشفيات قريبة. اتصل بـ 911 لطلب الإسعاف."
           }
         }
       }
@@ -4356,12 +4805,74 @@
         }
       }
     },
+    "Oops" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عذرًا"
+          }
+        }
+      }
+    },
     "Open" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "فتح"
+          }
+        }
+      }
+    },
+    "Open Dalil" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افتح دليل"
+          }
+        }
+      }
+    },
+    "Open Dalil on your iPhone and try again." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افتح دليل على iPhone وحاول مرة أخرى."
+          }
+        }
+      }
+    },
+    "Open Dalil on your iPhone to connect your watch." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افتح دليل على iPhone لربط ساعتك."
+          }
+        }
+      }
+    },
+    "Open Dalil to discover today's place." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افتح دليل لتكتشف مَعلم اليوم."
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فتح الإعدادات"
           }
         }
       }
@@ -4452,6 +4963,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "يفتح خرائط Apple"
+          }
+        }
+      }
+    },
+    "Opens Dalil with the oryx guide listening for your question." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يفتح دليل والمها المرشد يستمع إلى سؤالك."
           }
         }
       }
@@ -4672,6 +5194,17 @@
         }
       }
     },
+    "Petra" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "البتراء"
+          }
+        }
+      }
+    },
     "Phone" : {
       "localizations" : {
         "ar" : {
@@ -4808,6 +5341,17 @@
         }
       }
     },
+    "Place of the Day" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مَعلم اليوم"
+          }
+        }
+      }
+    },
     "Place photos come from Wikimedia Commons and are used under Creative Commons licences." : {
       "localizations" : {
         "ar" : {
@@ -4874,6 +5418,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "يرجى تسجيل الدخول مجددًا للدردشة معي."
+          }
+        }
+      }
+    },
+    "Police · Ambulance · Fire" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شرطة · إسعاف · إطفاء"
           }
         }
       }
@@ -5140,12 +5695,34 @@
         }
       }
     },
+    "Read this to the operator, or send it to someone you trust." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اقرأ هذا لموظف الطوارئ، أو أرسله لشخص تثق به."
+          }
+        }
+      }
+    },
     "Recipient's name" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "اسم المستلم"
+          }
+        }
+      }
+    },
+    "Reduce Motion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تقليل الحركة"
           }
         }
       }
@@ -5360,6 +5937,28 @@
         }
       }
     },
+    "SOS" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "طوارئ"
+          }
+        }
+      }
+    },
+    "Same as iPhone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مثل الآيفون"
+          }
+        }
+      }
+    },
     "Save" : {
       "localizations" : {
         "ar" : {
@@ -5400,6 +5999,16 @@
         }
       }
     },
+    "Say “Hey Dalil” or “يا دليل” to ask hands-free. While it's on, the microphone listens on your iPhone whenever Dalil is open; nothing leaves your phone until you ask a question." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قل «يا دليل» أو “Hey Dalil” لتسألني دون لمس الشاشة. عند تفعيله يستمع الميكروفون على جهازك ما دام دليل مفتوحًا، ولا يغادر أي شيء هاتفك حتى تطرح سؤالًا."
+          }
+        }
+      }
+    },
     "Search" : {
       "localizations" : {
         "ar" : {
@@ -5426,6 +6035,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ابحث عن حِرف وجولات وأدلة…"
+          }
+        }
+      }
+    },
+    "Search places" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ابحث عن الأماكن"
           }
         }
       }
@@ -5530,6 +6149,26 @@
         }
       }
     },
+    "Send question" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أرسل السؤال"
+          }
+        }
+      }
+    },
+    "Sends your question" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يرسل سؤالك"
+          }
+        }
+      }
+    },
     "Sent with Dalil %@ · %@ · %@" : {
       "localizations" : {
         "ar" : {
@@ -5552,6 +6191,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "الإعدادات"
+          }
+        }
+      }
+    },
+    "Share My Location" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مشاركة موقعي"
           }
         }
       }
@@ -5662,6 +6312,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "عرض القصة"
+          }
+        }
+      }
+    },
+    "Show the Oryx" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إظهار المها"
           }
         }
       }
@@ -5902,6 +6562,27 @@
         }
       }
     },
+    "Starts a phone call" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يبدأ مكالمة هاتفية"
+          }
+        }
+      }
+    },
+    "Starts listening for a question" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يبدأ الاستماع إلى سؤالك"
+          }
+        }
+      }
+    },
     "Status: %@" : {
       "localizations" : {
         "ar" : {
@@ -5988,6 +6669,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "تُعاد الكمية إلى المخزون ويسترد المشتري المبلغ عبر شريك الدفع."
+          }
+        }
+      }
+    },
+    "Stops the answer and listens again" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يوقف الإجابة ويستمع من جديد"
           }
         }
       }
@@ -6114,6 +6805,56 @@
         }
       }
     },
+    "Tap me or say “Hey Dalil” to interrupt." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اضغط عليّ أو قل «يا دليل» لمقاطعتي."
+          }
+        }
+      }
+    },
+    "Tap me to ask." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اضغط عليّ لتسأل."
+          }
+        }
+      }
+    },
+    "Tap me to interrupt." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اضغط عليّ لمقاطعتي."
+          }
+        }
+      }
+    },
+    "Tap me to try again." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اضغط عليّ لتحاول مرة أخرى."
+          }
+        }
+      }
+    },
+    "Tap me when you're done." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اضغط عليّ عندما تنتهي."
+          }
+        }
+      }
+    },
     "Tap on the surface to place the monument" : {
       "localizations" : {
         "ar" : {
@@ -6140,6 +6881,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "دفع تجريبي"
+          }
+        }
+      }
+    },
+    "Text Size" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حجم النص"
           }
         }
       }
@@ -6174,12 +6926,33 @@
         }
       }
     },
+    "That was a long one! Ask in under 30 seconds." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كان سؤالًا طويلًا! اسأل في أقل من 30 ثانية."
+          }
+        }
+      }
+    },
     "The App Store receipt couldn't be read." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "تعذّرت قراءة إيصال App Store."
+          }
+        }
+      }
+    },
+    "The Rose City" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المدينة الوردية"
           }
         }
       }
@@ -6210,6 +6983,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "تعذّر تشغيل الكاميرا. تأكد من منح دليل إذن الوصول إلى الكاميرا في الإعدادات."
+          }
+        }
+      }
+    },
+    "The first time, the speech model downloads. This takes a moment." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في المرة الأولى يُنزَّل نموذج الكلام، وقد يستغرق ذلك لحظات."
           }
         }
       }
@@ -6280,6 +7063,37 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "لا توجد تجربة واقع معزّز لهذا المكان بعد."
+          }
+        }
+      }
+    },
+    "These add to your iPhone's own settings: VoiceOver, Larger Text and the rest of Settings → Accessibility work in Dalil too." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تُضاف هذه إلى إعدادات الآيفون نفسها: VoiceOver والنص الأكبر وبقية خيارات الإعدادات ← تسهيلات الاستخدام تعمل في دليل أيضًا."
+          }
+        }
+      }
+    },
+    "Thinking" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يفكّر"
+          }
+        }
+      }
+    },
+    "Thinking…" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أفكّر…"
           }
         }
       }
@@ -6620,6 +7434,16 @@
         }
       }
     },
+    "Turn on “Hey Dalil” in Settings to ask hands-free." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فعّل «يا دليل» من الإعدادات لتسألني دون لمس الشاشة."
+          }
+        }
+      }
+    },
     "Unavailable" : {
       "localizations" : {
         "ar" : {
@@ -6786,6 +7610,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "زُر هذا المكان"
+          }
+        }
+      }
+    },
+    "Voice Guide" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المرشد الصوتي"
+          }
+        }
+      }
+    },
+    "Voice guide" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المرشد الصوتي"
+          }
+        }
+      }
+    },
+    "Voice questions aren't supported in this language on your device yet. You can still type to me in Ask the guide." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الأسئلة الصوتية غير مدعومة بهذه اللغة على جهازك بعد. يمكنك الكتابة لي في «اسأل المرشد»."
           }
         }
       }
@@ -7050,6 +7904,16 @@
         }
       }
     },
+    "You can also say “Hey Dalil” anytime." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ويمكنك أيضًا أن تقول «يا دليل» في أي وقت."
+          }
+        }
+      }
+    },
     "You can attach up to %lld photos." : {
       "localizations" : {
         "ar" : {
@@ -7086,6 +7950,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "أنت: %@"
+          }
+        }
+      }
+    },
+    "Your Location" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "موقعك"
           }
         }
       }
@@ -7290,6 +8165,16 @@
         }
       }
     },
+    "Your voice guide" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مرشدك الصوتي"
+          }
+        }
+      }
+    },
     "day" : {
       "localizations" : {
         "ar" : {
@@ -7396,6 +8281,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "· عبر ويكيميديا كومنز، بحجم مُعدّل"
+          }
+        }
+      }
+    },
+    "“Hey Dalil”" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«يا دليل»"
           }
         }
       }

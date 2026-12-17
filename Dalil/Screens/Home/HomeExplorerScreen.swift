@@ -24,6 +24,7 @@ struct HomeExplorerScreen: View {
 
     VStack(spacing: 0) {
       CitiesExplorerHeader()
+        .overlay(alignment: .topTrailing) { emergencyButton }
 
       SearchBar(text: $homeViewModel.searchQuery)
         .padding(.horizontal, Spacing.screen)
@@ -45,6 +46,30 @@ struct HomeExplorerScreen: View {
         await homeViewModel.loadData()
       }
     }
+  }
+
+  // MARK: - Emergency
+  /// Always one tap from the first screen.
+  private var emergencyButton: some View {
+    Button {
+      appViewModel.router.push(.emergency)
+    } label: {
+      Label("SOS", systemImage: "phone.fill")
+        .font(.subheadline.weight(.heavy))
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .foregroundStyle(.white)
+        .padding(.horizontal, Spacing.sm)
+        .frame(minHeight: Layout.minTapTarget - 8)
+        .background(Color.red, in: Capsule())
+        .shadow(color: .black.opacity(0.3), radius: 6, y: 3)
+        .frame(minHeight: Layout.minTapTarget)
+        .contentShape(.rect)
+    }
+    .buttonStyle(PressableButtonStyle())
+    .padding(.trailing, Spacing.screen)
+    .padding(.top, Spacing.xs)
+    .accessibilityLabel("Emergency")
+    .accessibilityHint("Call 911 and find the nearest hospitals")
   }
 
   // MARK: - Content
@@ -77,19 +102,22 @@ struct HomeExplorerScreen: View {
 
   private var placesList: some View {
     ScrollView {
-      LazyVStack(alignment: .leading, spacing: Spacing.md) {
+      VStack(alignment: .leading, spacing: Spacing.md) {
         Text("\(homeViewModel.selectedCategory.title) Places")
           .font(.sectionTitle)
           .foregroundStyle(.primary)
           .accessibilityAddTraits(.isHeader)
 
-        ForEach(homeViewModel.filteredPlaces) { place in
-          Button {
-            appViewModel.router.push(.detail(placeId: place.id))
-          } label: {
-            CityCard(place: place)
+        // One card per row on iPhone; side by side on iPad and Mac.
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: Spacing.md)], spacing: Spacing.md) {
+          ForEach(homeViewModel.filteredPlaces) { place in
+            Button {
+              appViewModel.router.push(.detail(placeId: place.id))
+            } label: {
+              CityCard(place: place)
+            }
+            .buttonStyle(PressableButtonStyle())
           }
-          .buttonStyle(PressableButtonStyle())
         }
       }
       .padding(.horizontal, Spacing.screen)

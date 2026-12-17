@@ -6,7 +6,9 @@
 //
 
 import Foundation
+#if canImport(RealityKit)
 import RealityKit
+#endif
 
 // MARK: - Auth Service Protocol
 protocol AuthServiceProtocol: Sendable {
@@ -104,10 +106,12 @@ protocol ARExperienceServiceProtocol: Sendable {
 }
 
 // MARK: - AR Model Loader Protocol
+#if canImport(RealityKit)
 protocol ARModelLoaderProtocol {
   /// Returns a ready-to-display entity, scaled so its longest side equals `experience.initialSize`
   func loadModel(for experience: ARExperience) async throws -> ModelEntity
 }
+#endif
 
 // MARK: - Narration Player Protocol
 /// Streams one narration (a place's spoken description) at a time. Progress, the end of playback
@@ -130,6 +134,55 @@ nonisolated enum NarrationPlayerUpdate: Equatable, Sendable {
   case progress(elapsed: TimeInterval, duration: TimeInterval)
   case finished
   case failed
+}
+
+// MARK: - Voice Guide Protocols
+/// Listens on the microphone and transcribes on the device. One stream at a time; cancelling the
+/// consuming task closes the microphone.
+protocol SpeechListenerProtocol: AnyObject {
+  func listen(language: ContentLanguage) -> AsyncThrowingStream<SpeechListenerEvent, Error>
+}
+
+/// Speaks one reply at a time while its text is still streaming in.
+protocol VoiceSpeakerProtocol: AnyObject {
+  var updates: AsyncStream<VoiceSpeakerUpdate> { get }
+  /// Starts a new reply (stopping the previous one).
+  func start(language: ContentLanguage)
+  /// The next piece of the reply's text.
+  func append(_ text: String)
+  /// No more text is coming; `.finished` follows once everything has been spoken.
+  func finish()
+  /// Goes quiet now and drops the rest of the reply.
+  func stop()
+}
+
+/// Records one spoken question for server transcription (Apple Watch, which has no Speech framework).
+/// Cancelling the consuming task closes the microphone.
+protocol SpeechRecorderProtocol: AnyObject {
+  /// Opens the microphone; ends with `.finished(wav)` or `.noSpeech`.
+  func record(timing: VoiceActivityDetector.Timing) -> AsyncThrowingStream<SpeechRecorderEvent, Error>
+  /// Ends the current question now (the user tapped) and sends what was said.
+  func finishNow()
+}
+
+/// Server speech-to-text (Apple Watch). Throws `.validation` when nothing was understood.
+protocol SpeechRecognitionServiceProtocol: Sendable {
+  func transcribe(_ request: TranscriptionRequest) async throws -> String
+}
+
+// MARK: - Watch Link Service Protocol
+/// Keeps the Apple Watch app signed in as the phone's user (WatchConnectivity).
+protocol WatchLinkServiceProtocol: AnyObject {
+  /// Starts listening to the watch. Call once the UI is up.
+  func activate()
+  /// The phone's signed-in user changed (`nil` = signed out).
+  func update(userId: String?)
+}
+
+protocol MicrophonePermissionProviding {
+  var status: MicrophonePermission { get }
+  /// Shows the system prompt when undetermined; `true` when granted.
+  func request() async -> Bool
 }
 
 // MARK: - AR Capability Protocol

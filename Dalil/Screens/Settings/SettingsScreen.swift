@@ -11,12 +11,16 @@ struct SettingsScreen: View {
 
   // MARK: - Private Properties
   @Environment(AppViewModel.self) private var appViewModel
+  @Environment(VoiceAgentViewModel.self) private var voiceAgent
   @State private var isLogoutConfirmationPresented = false
   @State private var isDeleteConfirmationPresented = false
   /// Title of a feature that isn't built yet; shows a "Coming soon" alert while set.
   @State private var comingSoonFeature: String?
 
   @Environment(\.openURL) private var openURL
+  @AppStorage(AppAccessibility.textSizeKey) private var textSize = AppTextSize.system
+  @AppStorage(AppAccessibility.boldTextKey) private var boldText = false
+  @AppStorage(AppAccessibility.reduceMotionKey) private var reduceMotion = false
 
   /// The language the app's UI runs in, named in that language ("English", "العربية").
   private var appLanguageName: String {
@@ -37,17 +41,16 @@ struct SettingsScreen: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.xl) {
         preferencesSection
+        accessibilitySection
+        voiceGuideSection
         supportSection
         accountSection
 
-        VStack(spacing: Spacing.xxs) {
-          Text("Dalil \(appVersion)")
-          Text("Crafted for the Cultural Heritage Society")
-        }
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .frame(maxWidth: .infinity)
-        .padding(.top, Spacing.lg)
+        Text("Dalil \(appVersion)")
+          .font(.caption)
+          .foregroundStyle(.secondary)
+          .frame(maxWidth: .infinity)
+          .padding(.top, Spacing.lg)
       }
       .padding(Spacing.screen)
     }
@@ -99,11 +102,75 @@ struct SettingsScreen: View {
     }
   }
 
+  private var accessibilitySection: some View {
+    VStack(alignment: .leading, spacing: Spacing.sm) {
+      SectionHeader(title: "Accessibility")
+      VStack(spacing: 0) {
+        // A menu with its own label: it grows with large text, where a menu-style Picker overlaps the next row.
+        Menu {
+          Picker("Text Size", selection: $textSize) {
+            ForEach(AppTextSize.allCases) { size in
+              Text(size.title).tag(size)
+            }
+          }
+        } label: {
+          SettingRow(icon: "textformat.size", title: "Text Size") {
+            HStack(spacing: Spacing.xxs) {
+              Text(textSize.title)
+              Image(systemName: "chevron.up.chevron.down")
+                .font(.caption)
+                .accessibilityHidden(true)
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+          }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Text Size")
+        .accessibilityValue(Text(textSize.title))
+        Divider().padding(.leading, 70)
+        ToggleRow(icon: "bold", title: "Bold Text", isOn: $boldText)
+        Divider().padding(.leading, 70)
+        ToggleRow(icon: "figure.walk.motion", title: "Reduce Motion", isOn: $reduceMotion)
+      }
+      .glassMorphism()
+      Text("These add to your iPhone's own settings: VoiceOver, Larger Text and the rest of Settings → Accessibility work in Dalil too.")
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, Spacing.xs)
+    }
+  }
+
+  private var voiceGuideSection: some View {
+    @Bindable var voiceAgent = voiceAgent
+
+    return VStack(alignment: .leading, spacing: Spacing.sm) {
+      SectionHeader(title: "Voice Guide")
+      VStack(spacing: 0) {
+        ToggleRow(icon: "bubble.left.and.text.bubble.right.fill", title: "Show the Oryx", isOn: $voiceAgent.isOryxEnabled)
+        Divider().padding(.leading, 70)
+        ToggleRow(icon: "waveform", title: "“Hey Dalil”", isOn: $voiceAgent.isWakeWordEnabled)
+          .disabled(!voiceAgent.isOryxEnabled)
+      }
+      .glassMorphism()
+      Text("Say “Hey Dalil” or “يا دليل” to ask hands-free. While it's on, the microphone listens on your iPhone whenever Dalil is open; nothing leaves your phone until you ask a question.")
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, Spacing.xs)
+    }
+  }
+
   // TODO: Wire the concierge phone line once support is set up.
   private var supportSection: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
       SectionHeader(title: "Support & Feedback")
       VStack(spacing: 0) {
+        Button {
+          appViewModel.router.push(.emergency)
+        } label: {
+          SettingRow(icon: "sos", title: "Emergency", accent: .red, showsChevron: true)
+        }
+        Divider().padding(.leading, 70)
         Button {
           appViewModel.router.push(.bugReport)
         } label: {

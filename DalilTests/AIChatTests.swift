@@ -312,7 +312,8 @@ struct AIChatViewModelTests {
 // MARK: - Test Doubles
 
 /// Plays one script per `send`, records the requests and whether a stream was cancelled.
-private nonisolated final class ScriptedAIChatService: AIChatServiceProtocol, @unchecked Sendable {
+/// Shared with VoiceAgentTests.
+nonisolated final class ScriptedAIChatService: AIChatServiceProtocol, @unchecked Sendable {
 
   enum Script {
     case events([AIChatEvent])

@@ -13,12 +13,13 @@ import Foundation
 /// - `DALIL_DEMO_CART`: `1` — prefills the cart.
 /// - `DALIL_DEMO_USER`: `traveler` | `seller` — signs that sample user in.
 /// - `DALIL_DEMO_ROUTE`: `store` | `product:<id>` | `seller:<id>` | `cart` | `checkout` | `orders` | `order:<id>` | `hub` | `editor` | `sellerOrders`
-///   | `detail:<placeId>` | `ar:<placeId>` | `settings` | `profile` | `addPost` (pushed from the Store tab).
+///   | `detail:<placeId>` | `ar:<placeId>` | `settings` | `profile` | `addPost` | `emergency` (pushed from the Store tab).
 /// - `DALIL_DEMO_TAB`: `home` | `community` | `store` | `profile`.
 /// - `DALIL_DEMO_SCREEN`: `welcome` | `auth` | `ai`.
 /// - `DALIL_DEMO_THEME`: `light` — sample users start with Dark Mode off.
 /// - `DALIL_DEMO_DETAIL_TAB`: `about` | `reviews` | `arView` | `more` — the section a place opens on.
 /// - `DALIL_DEMO_PHOTO`: an asset name (e.g. `petra-treasury-camels`) — the place opens the Photo Challenge and submits that image.
+/// - `DALIL_DEMO_VOICE`: a question — the floating oryx is asked it as if spoken (the simulator's microphone is unreliable).
 enum StoreDemoLaunch {
 
   private static var environment: [String: String] { ProcessInfo.processInfo.environment }
@@ -72,6 +73,9 @@ enum StoreDemoLaunch {
     environment["DALIL_DEMO_DETAIL_TAB"].flatMap { raw in DetailsScreen.Section.allCases.first { "\($0)" == raw } }
   }
 
+  /// `DALIL_DEMO_VOICE`: a question the floating oryx hears on launch.
+  static var voiceQuestion: String? { environment["DALIL_DEMO_VOICE"] }
+
   /// `DALIL_DEMO_PHOTO`: bundled image the Photo Challenge submits on open (the simulator has no camera).
   static var photoChallengeAsset: String? { environment["DALIL_DEMO_PHOTO"] }
 
@@ -98,6 +102,7 @@ enum StoreDemoLaunch {
     case "settings": return [.settings]
     case "profile": return [.profile]
     case "addPost": return [.addPost]
+    case "emergency": return [.emergency]
     default: return []
     }
   }

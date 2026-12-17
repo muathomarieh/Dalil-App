@@ -32,6 +32,7 @@ struct DetailsScreen: View {
   @State private var selectedTab: Section = .about
   @State private var isPhotoChallengePresented = false
   @Namespace private var animation
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   // MARK: - Init
   init(viewModel: DetailsViewModel) {
@@ -44,7 +45,8 @@ struct DetailsScreen: View {
       if let place = viewModel.place {
         VStack(spacing: 0) {
           PagingImageView(images: place.images)
-            .frame(height: 300)
+            // Large accessibility text needs the room more than the photo does.
+            .frame(height: dynamicTypeSize.isAccessibilitySize ? 200 : 300)
 
           BottomSheetCard(
             place: place,
@@ -77,6 +79,7 @@ struct DetailsScreen: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbarBackground(.hidden, for: .navigationBar)
     .askGuideToolbar(place: viewModel.place)
+    .voiceAgentPlace(viewModel.place)
     .task {
       await viewModel.load()
       #if DEBUG

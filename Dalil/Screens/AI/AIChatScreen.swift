@@ -65,6 +65,8 @@ struct AIChatScreen: View {
     .background(Color.appBackground.ignoresSafeArea())
     .toolbar(.hidden, for: .navigationBar)
     .task { viewModel.greet() }
+    // This screen has its own oryx.
+    .hidesVoiceAgent()
     // Leaving the chat cancels a reply in progress.
     .onDisappear { viewModel.stop() }
   }

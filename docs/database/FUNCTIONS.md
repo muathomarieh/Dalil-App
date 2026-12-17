@@ -506,6 +506,24 @@ cannot both take the last slot.
 Checks ownership (PT404), stores the assistant reply when non-empty (trimmed, ≤ 8000 characters; unknown
 emotions become null) and upserts the tokens into the `ai_usage` row of the current Amman day.
 
+### ai_voice_start(p_user_id, p_chars, p_daily_chars default 8000) returns void
+
+Service role (`ai-voice`). PT401 without a user, PT422 unless `p_chars` is 1–1000. Adds `p_chars` to
+`voice_chars` of today's (Asia/Amman) `ai_usage` row only while the total stays within `p_daily_chars`,
+otherwise raises **PT429 `rate_limited`** and counts nothing. Runs before any OpenAI call.
+
+### ai_voice_finish(p_user_id, p_output_tokens default 0) returns void
+
+Service role (`ai-voice`). Adds the audio tokens OpenAI reported to `voice_output_tokens` of the current
+Amman day.
+
+### ai_transcribe_start(p_user_id, p_seconds, p_daily_seconds default 600) returns void
+
+Service role (`ai-transcribe`). PT401 without a user, PT422 unless `p_seconds` is 1–60. Adds `p_seconds`
+(the recording's length, rounded up) to `transcribe_seconds` of today's (Asia/Amman) `ai_usage` row only
+while the total stays within `p_daily_seconds`, otherwise raises **PT429 `rate_limited`** and counts
+nothing. Runs before any OpenAI call.
+
 ---
 
 ## Edge Functions
@@ -630,3 +648,50 @@ with the grounded prompt → `ai_chat_finish`. Response: `text/event-stream` wit
 `<<emotion:…>>` tag is stripped from the text. Errors before the stream starts are JSON: 400/422 bad
 input, 401 no session, 404 unknown conversation, **429 daily limit**, 500 missing `OPENAI_API_KEY`.
 Tests: `deno test supabase/functions/ai-chat/`.
+
+### ai-voice
+
+| | |
+|---|---|
+| Route | `POST /ai-voice`, body `{ text, language? }` (`text` ≤ 1000 characters; the app sends one or a few sentences) |
+| Auth | `verify_jwt = true` + `requireUser` |
+| Secrets | `OPENAI_API_KEY` (required, shared with `ai-chat`); optional `OPENAI_VOICE_MODEL` (`gpt-realtime-2.1-mini`), `OPENAI_VOICE` (`marin`), `AI_VOICE_DAILY_CHARS` (8000) |
+| SQL | `ai_voice_start`, `ai_voice_finish` (admin client) |
+
+Steps: `ai_voice_start` (daily allowance) → a short OpenAI Realtime WebSocket session used as
+text-to-speech (`session.update` with audio-only output, PCM 24 kHz, read-verbatim instructions;
+`response.create` out of band) → audio deltas streamed back as they arrive → `ai_voice_finish`.
+Response: `audio/pcm;rate=24000;channels=1`, raw signed 16-bit little-endian. Errors before the first
+audio are JSON: 401, 422, **429 daily voice limit**, 503 OpenAI unavailable / key missing. A stream that
+breaks later just ends; the app speaks the rest with the on-device voice.
+Tests: `deno test supabase/functions/ai-voice/`.
+
+### ai-transcribe
+
+| | |
+|---|---|
+| Route | `POST /ai-transcribe?language=en\|ar`, body: the recording as 16-bit PCM WAV (`audio/wav`, ≤ 30 s, ≤ 3 MB) |
+| Auth | `verify_jwt = true` + `requireUser` |
+| Secrets | `OPENAI_API_KEY` (required); optional `OPENAI_TRANSCRIBE_MODEL` (`gpt-transcribe`), `AI_TRANSCRIBE_DAILY_SECONDS` (600) |
+| SQL | `ai_transcribe_start` (admin client) |
+
+The Apple Watch's ears (watchOS has no Speech framework). Steps: parse the WAV header (length) →
+`ai_transcribe_start` (daily allowance) → OpenAI `/v1/audio/transcriptions` with `keywords[]` (place
+names) and `languages[]` (the app's language first, then the other) → `{ text }` (`""` when nothing was
+understood). Errors: 401, 422 not a WAV / too long, **429 daily listening limit**, 503 OpenAI unavailable.
+Tests: `deno test supabase/functions/ai-transcribe/`.
+
+### watch-session
+
+| | |
+|---|---|
+| Route | `POST /watch-session` (no body) → `{ tokenHash, userId }` |
+| Auth | `verify_jwt = true` + `requireUser` |
+| Secrets | none (service role only) |
+
+Signs the user's Apple Watch in through the iPhone: looks the user up (`auth.admin.getUserById`) and
+makes a magic link with `auth.admin.generateLink({ type: "magiclink", email })` (no email is sent). The
+phone hands the hashed token to the watch over WatchConnectivity; the watch verifies it once
+(`verifyOTP(tokenHash, type: magiclink)`) and gets its own session. The token is single-use and expires
+with the project's OTP expiry. Errors: 401, 422 account without email, 503 Auth trouble.
+Tests: `deno test supabase/functions/watch-session/`.

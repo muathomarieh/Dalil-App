@@ -26,5 +26,6 @@ extension View {
   func previewEnvironment(_ container: AppContainer = PreviewContainer.make()) -> some View {
     environment(container)
       .environment(container.makeAppViewModel())
+      .environment(container.makeVoiceAgentViewModel())
   }
 }

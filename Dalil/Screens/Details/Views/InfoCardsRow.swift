@@ -13,6 +13,8 @@ struct InfoCardsRow: View {
   let place: Place
 
   // MARK: - Private Properties
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
   private var infoCards: [InfoCardModel] {
     [
       InfoCardModel(id: "cost", icon: "ticket.fill", title: String(localized: "Cost"), description: place.priceText),
@@ -23,6 +25,22 @@ struct InfoCardsRow: View {
 
   // MARK: - Body
   var body: some View {
+    if dynamicTypeSize.isAccessibilitySize {
+      // Three cards don't fit side by side at these sizes: each keeps its words whole and the row scrolls.
+      ScrollView(.horizontal) {
+        cards
+          .fixedSize()
+          .padding(.vertical, Spacing.xxs)
+      }
+      .scrollIndicators(.hidden)
+    } else {
+      cards
+        // Every card as tall as the tallest (a wrapped time or translation).
+        .fixedSize(horizontal: false, vertical: true)
+    }
+  }
+
+  private var cards: some View {
     HStack(spacing: 10) {
       ForEach(infoCards) { infoCard in
         InfoCard(infoCard: infoCard)
@@ -54,7 +72,7 @@ struct InfoCard: View {
     }
     .padding(.vertical, Spacing.sm)
     .padding(.horizontal, Spacing.xxs)
-    .frame(maxWidth: .infinity, minHeight: 82)
+    .frame(maxWidth: .infinity, minHeight: 82, maxHeight: .infinity)
     .glassMorphism(cornerRadius: Radius.sm)
     .accessibilityElement(children: .combine)
   }

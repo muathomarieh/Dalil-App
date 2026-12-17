@@ -748,6 +748,9 @@ conversation is the caller's. Append-only (no update policy or grant).
 | `day` | date | no | | PK part; the calendar day in **Asia/Amman** |
 | `requests` | integer | no | `0` | ≥ 0; counted by `ai_chat_start` before the OpenAI call |
 | `input_tokens`, `output_tokens` | bigint | no | `0` | ≥ 0; added by `ai_chat_finish` |
+| `voice_chars` | integer | no | `0` | ≥ 0; characters spoken by `ai-voice`, counted (and capped) by `ai_voice_start` |
+| `voice_output_tokens` | bigint | no | `0` | ≥ 0; audio tokens added by `ai_voice_finish` |
+| `transcribe_seconds` | integer | no | `0` | ≥ 0; seconds of watch recordings transcribed by `ai-transcribe`, counted (and capped) by `ai_transcribe_start` |
 | `updated_at` | timestamptz | no | `now()` | |
 
 Grants: `authenticated` select. RLS: select own. A request counts even if OpenAI then fails (accepted

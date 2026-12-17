@@ -16,7 +16,7 @@ struct OrderConfirmationView: View {
   let onContinue: () -> Void
 
   @State private var appeared = false
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.reducesMotion) private var reduceMotion
 
   // MARK: - Body
   var body: some View {
