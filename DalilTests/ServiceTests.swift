@@ -265,6 +265,8 @@ struct RemoteAuthServiceTests {
 
     online.withLock { $0 = true }
     await waitUntil { auth.currentSession != nil }
+    // The watcher receives the broadcast on its own task, possibly a moment after the session is set.
+    await waitUntil { !states.withLock { $0 }.isEmpty }
     #expect(cache.load()?.id == SampleData.traveler.id, "the confirmed profile is cached for the next offline launch")
     #expect(states.withLock { $0 } == [SampleData.traveler.id])
     #expect(!auth.needsRestore)

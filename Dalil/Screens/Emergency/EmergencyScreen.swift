@@ -73,11 +73,7 @@ struct EmergencyScreen: View {
       .foregroundStyle(.white)
       .padding(Spacing.lg)
       .frame(maxWidth: .infinity)
-      .background(
-        LinearGradient(colors: [Color(red: 0.86, green: 0.15, blue: 0.15), Color(red: 0.70, green: 0.07, blue: 0.10)],
-                       startPoint: .topLeading, endPoint: .bottomTrailing),
-        in: RoundedRectangle(cornerRadius: Radius.xl)
-      )
+      .background(LinearGradient.emergency, in: RoundedRectangle(cornerRadius: Radius.xl))
       .shadow(color: .red.opacity(0.35), radius: 16, y: 8)
     }
     .buttonStyle(PressableButtonStyle())

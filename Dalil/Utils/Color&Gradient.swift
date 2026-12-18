@@ -21,6 +21,15 @@ extension LinearGradient {
     )
   }
 
+  /// Emergency red: the SOS buttons and the Call 911 button.
+  static var emergency: LinearGradient {
+    LinearGradient(
+      colors: [Color(red: 0.86, green: 0.15, blue: 0.15), Color(red: 0.70, green: 0.07, blue: 0.10)],
+      startPoint: .topLeading,
+      endPoint: .bottomTrailing
+    )
+  }
+
   static var backgroundGradient: LinearGradient {
     LinearGradient(
       colors: [.darkSlate, .mediumSlate, .lightSlate],

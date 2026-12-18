@@ -160,17 +160,10 @@ struct SettingsScreen: View {
     }
   }
 
-  // TODO: Wire the concierge phone line once support is set up.
   private var supportSection: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
       SectionHeader(title: "Support & Feedback")
       VStack(spacing: 0) {
-        Button {
-          appViewModel.router.push(.emergency)
-        } label: {
-          SettingRow(icon: "sos", title: "Emergency", accent: .red, showsChevron: true)
-        }
-        Divider().padding(.leading, 70)
         Button {
           appViewModel.router.push(.bugReport)
         } label: {
@@ -187,12 +180,19 @@ struct SettingsScreen: View {
       .glassMorphism()
 
       Button {
-        comingSoonFeature = String(localized: "Concierge Help Call")
+        appViewModel.router.push(.emergency)
       } label: {
-        Label("Concierge Help Call", systemImage: "phone.fill")
+        Label("Emergency", systemImage: "phone.fill")
+          .font(.title3.weight(.bold))
+          .foregroundStyle(.white)
+          .frame(maxWidth: .infinity, minHeight: Layout.minTapTarget)
+          .padding(.vertical, Spacing.md)
+          .background(LinearGradient.emergency, in: RoundedRectangle(cornerRadius: Radius.md))
+          .shadow(color: .red.opacity(0.35), radius: 15, y: 8)
       }
-      .buttonStyle(RoundedGradientButtonStyle())
+      .buttonStyle(PressableButtonStyle())
       .padding(.top, Spacing.xs)
+      .accessibilityHint("Call 911 and find the nearest hospitals")
     }
   }
 

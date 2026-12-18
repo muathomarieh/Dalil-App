@@ -2433,16 +2433,6 @@
         }
       }
     },
-    "Concierge Help Call" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اتصال بخدمة المساعدة"
-          }
-        }
-      }
-    },
     "Confidence %@." : {
       "localizations" : {
         "ar" : {

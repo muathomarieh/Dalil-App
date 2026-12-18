@@ -63,10 +63,7 @@ struct EmergencyView: View {
     }
     .foregroundStyle(.white)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-    .containerBackground(for: .widget) {
-      LinearGradient(colors: [Color(red: 0.86, green: 0.15, blue: 0.15), Color(red: 0.70, green: 0.07, blue: 0.10)],
-                     startPoint: .topLeading, endPoint: .bottomTrailing)
-    }
+    .containerBackground(for: .widget) { LinearGradient.emergency }
   }
 }
 
