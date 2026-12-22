@@ -64,17 +64,21 @@ struct ReviewsSectionView: View {
   // MARK: - Summary
   private var summary: some View {
     HStack(alignment: .center, spacing: Spacing.md) {
-      VStack(alignment: .leading, spacing: Spacing.xxs) {
-        Text(place.rating, format: .number.precision(.fractionLength(1)))
-          .font(.system(size: 40, weight: .bold, design: .rounded))
-          .foregroundStyle(.primary)
-        RatingStars(rating: place.rating)
-        Text("\(place.reviewCount) reviews")
-          .font(.caption)
-          .foregroundStyle(.secondary)
+      if place.reviewCount > 0 {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+          Text(place.rating, format: .number.precision(.fractionLength(1)))
+            .font(.system(size: 40, weight: .bold, design: .rounded))
+            .foregroundStyle(.primary)
+          RatingStars(rating: place.rating)
+          Text("\(place.reviewCount) reviews")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Average \(place.rating.formatted(.number.precision(.fractionLength(1)))) out of 5 from \(place.reviewCount) reviews")
       }
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel("Average \(place.rating.formatted(.number.precision(.fractionLength(1)))) out of 5 from \(place.reviewCount) reviews")
+      // No reviews yet: no average and no empty stars (they would read as a 0.0 rating); the empty
+      // state below invites the first review.
 
       Spacer(minLength: Spacing.xs)
 

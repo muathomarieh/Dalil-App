@@ -23,6 +23,8 @@ nonisolated struct Post: Identifiable, Hashable, Sendable {
   var likedByMe: Bool
   let createdAt: Date
   var updatedAt: Date
+  /// Counted by the server (`posts.comments_count`).
+  var commentsCount: Int = 0
 }
 
 nonisolated enum PostCategory: String, CaseIterable, Hashable, Sendable {

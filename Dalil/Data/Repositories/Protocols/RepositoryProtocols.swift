@@ -28,6 +28,12 @@ protocol AuthRepositoryProtocol: Sendable {
   func chooseUserType(_ userType: UserType) async throws
   /// Revokes this device's session (best effort) and always clears it locally.
   func signOut() async
+  /// Emails a password-reset link that opens the app at `redirectTo` (`DeepLink.resetPassword`).
+  func sendPasswordReset(email: String, redirectTo: URL) async throws
+  /// Signs in with the one-time code of a password-reset link.
+  func signIn(fromPasswordResetLink url: URL) async throws
+  /// Sets a new password for the signed-in user.
+  func updatePassword(_ password: String) async throws
 }
 
 // MARK: - User Repository Protocol (§2)
@@ -38,6 +44,8 @@ protocol UserRepositoryProtocol: Sendable {
   /// Deletes the signed-in account and everything it owns (`DELETE /me`)
   func deleteMe() async throws
   func summary(id: String) async throws -> UserSummary
+  /// Any user's public profile (signed in only).
+  func profile(id: String) async throws -> PublicProfile
 }
 
 // MARK: - Place Repository Protocol (§3)
@@ -66,11 +74,24 @@ protocol PostRepositoryProtocol: Sendable {
   func setLiked(_ liked: Bool, postId: String) async throws -> PostLikeState
 }
 
+// MARK: - Post Comment Repository Protocol
+protocol PostCommentRepositoryProtocol: Sendable {
+  /// A post's comments, oldest first.
+  func list(postId: String, cursor: String?, limit: Int) async throws -> Page<PostComment>
+  /// `text` is already trimmed and 1–500 characters. A missing post is `DataError.notFound`.
+  func create(postId: String, text: String) async throws -> PostComment
+  /// Allowed for the comment's author, the post's author and admins; anyone else gets
+  /// `DataError.notFound`.
+  func delete(id: String) async throws
+}
+
 // MARK: - Achievement Repository Protocol (§2, §5)
 protocol AchievementRepositoryProtocol: Sendable {
   func getAll() async throws -> [Achievement]
   /// Achievements earned by the signed-in user (`GET /me/achievements`)
   func mine() async throws -> [Achievement]
+  /// Achievements another user has earned, newest first (public to signed-in users).
+  func earned(by userId: String) async throws -> [Achievement]
 }
 
 // MARK: - Photo Challenge Repository Protocol

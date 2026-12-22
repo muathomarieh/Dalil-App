@@ -13,6 +13,8 @@ struct CollectedAchievementsCard: View {
   let earned: [Achievement]
   let totalCount: Int
   var isLoading: Bool = false
+  /// Shown when nothing is earned yet; another traveler's profile passes its own wording.
+  var emptyMessage: LocalizedStringKey = "Visit places to collect your first achievement."
 
   // MARK: - Private Properties
   private let columns = [GridItem(.adaptive(minimum: 90), spacing: Spacing.lg)]
@@ -48,7 +50,7 @@ struct CollectedAchievementsCard: View {
           if isLoading {
             ProgressView()
           } else {
-            Label("Visit places to collect your first achievement.", systemImage: "rosette")
+            Label(emptyMessage, systemImage: "rosette")
               .font(.subheadline)
               .foregroundStyle(.secondary)
           }

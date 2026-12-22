@@ -65,7 +65,7 @@ Hosted projects ignore `config.toml`, so copy its values:
 - [ ] Anonymous sign-ins **off**; manual linking **off**.
 - [ ] Later, on the Pro plan only: Authentication → Attack Protection → **leaked password protection on**
       (HaveIBeenPwned check). The free plan doesn't offer it.
-- [ ] URL configuration: Site URL (your site or app URL), redirect URL `com.eightbitbiss.Dalil://login-callback`.
+- [x] URL configuration (done 2026-12-21: Site URL `dalil://`): Site URL (your site or app URL), redirect URLs `com.eightbitbiss.Dalil://login-callback` and `dalil://reset-password` (Forgot Password: the reset email opens the app there; without it Supabase sends users to the Site URL).
       Until the app registers that URL scheme and handles the link, confirmation emails land on the Site URL;
       make sure that page tells people to go back to the app and sign in.
 

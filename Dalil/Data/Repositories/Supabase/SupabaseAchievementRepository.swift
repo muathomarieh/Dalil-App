@@ -31,8 +31,13 @@ final class SupabaseAchievementRepository: AchievementRepositoryProtocol {
   }
 
   func mine() async throws -> [Achievement] {
+    let userId = try await withDataErrors { try await client.currentUserId() }
+    return try await earned(by: userId)
+  }
+
+  /// Earned achievements are readable by every signed-in user (migration 20261221000200).
+  func earned(by userId: String) async throws -> [Achievement] {
     try await withDataErrors {
-      let userId = try await client.currentUserId()
       let rows: [UserAchievementRowDTO] = try await client.from("user_achievements").select(UserAchievementRowDTO.columns)
         .eq("user_id", value: userId)
         .order("earned_at", ascending: false).order("achievement_id", ascending: false).execute().value

@@ -163,4 +163,5 @@ private final class FakeAvatarUserService: UserServiceProtocol {
   func updateProfile(displayName: String?, bio: String?) async throws -> UserModel { SampleData.traveler }
   func updateSettings(_ settings: UserSettings) async throws -> UserModel { SampleData.traveler }
   func getUserSummary(id: String) async throws -> UserSummary { SampleData.traveler.summary }
+  func getProfile(id: String) async throws -> PublicProfile { throw DataError.notFound }
 }

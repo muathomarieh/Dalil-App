@@ -186,7 +186,7 @@ struct PhotoChallengeScreen: View {
       ResultCard(
         icon: "checkmark.circle.fill", tint: .secondary,
         title: Text("Already completed"),
-        message: Text("You completed this challenge on \(reward.completedAt.formatted(date: .abbreviated, time: .omitted)). No extra XP this time.")
+        message: Text("You completed this challenge on \(reward.completedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(.app))). No extra XP this time.")
       )
     case .claimed(let reward):
       XPRewardBanner(reward: reward)

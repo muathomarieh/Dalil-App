@@ -7,11 +7,10 @@
 
 import SwiftUI
 
+/// The launch splash: shown on every start while the session restores (at least `RootScreen`'s
+/// splash time), then the app moves on to the main screens or to sign-in on its own. No spinner:
+/// the wait is short and the screen moves on by itself.
 struct WelcomeView: View {
-
-  // MARK: - Private Properties
-  @Environment(AppContainer.self) private var container
-  @State private var userType: UserType?
 
   // MARK: - Body
   var body: some View {
@@ -40,47 +39,23 @@ struct WelcomeView: View {
           .foregroundStyle(.white)
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(.bottom, Spacing.xxxl)
-
-          VStack(spacing: Spacing.md) {
-            Button {
-              userType = .Traveler
-            } label: {
-              Label("Continue as Traveler", systemImage: "arrow.forward")
-                .labelStyle(.titleTrailingIcon)
-            }
-
-            Button {
-              userType = .Business
-            } label: {
-              Label("Continue as Business", systemImage: "arrow.forward")
-                .labelStyle(.titleTrailingIcon)
-            }
-          }
-          .buttonStyle(RoundedGradientButtonStyle())
-          .padding(.bottom, Spacing.xxxl)
         }
         .padding(.horizontal, Spacing.xxl)
         .containerRelativeFrame(.vertical, alignment: .top) { length, _ in length }
       }
       .scrollBounceBehavior(.basedOnSize)
     }
-    .fullScreenCover(item: $userType) { userType in
-      AuthenticationScreen(viewModel: container.makeAuthViewModel(selectedUserType: userType))
-    }
   }
 
   // MARK: - Logo
   private var logo: some View {
     VStack(spacing: Spacing.xl) {
-      Circle()
-        .fill(Color.button)
-        .frame(width: 64, height: 64)
-        .shadow(color: Color.accentBrand.opacity(0.3), radius: 8)
-        .overlay(
-          Image(systemName: "location.north.circle.fill")
-            .font(.largeTitle)
-            .foregroundStyle(.white)
-        )
+      // The app icon (the launch screen shows the same image, so the two screens flow into each other).
+      Image("LaunchLogo")
+        .resizable()
+        .scaledToFit()
+        .frame(width: 88, height: 88)
+        .shadow(color: .black.opacity(0.35), radius: 12, y: 6)
 
       VStack(spacing: Spacing.xs) {
         Text("Dalil")

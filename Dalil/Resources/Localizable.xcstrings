@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
+          }
+        }
+      }
+    },
     "%@ (%lld)" : {
       "localizations" : {
         "ar" : {
@@ -340,6 +350,52 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld characters left"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld comments" : {
+      "localizations" : {
+        "ar" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld تعليقات"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld تعليقًا"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تعليق واحد"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld تعليق"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تعليقان"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "لا توجد تعليقات"
                 }
               }
             }
@@ -1540,6 +1596,16 @@
         }
       }
     },
+    "Add a comment…" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أضف تعليقًا…"
+          }
+        }
+      }
+    },
     "Add a shipping address for the physical items in your cart." : {
       "localizations" : {
         "ar" : {
@@ -1861,6 +1927,16 @@
         }
       }
     },
+    "Author" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الكاتب"
+          }
+        }
+      }
+    },
     "Average %@ out of 5 from %lld reviews" : {
       "localizations" : {
         "ar" : {
@@ -1903,6 +1979,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "المدينة"
+          }
+        }
+      }
+    },
+    "Be the first to say something about this story." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كن أول من يعلّق على هذه القصة."
           }
         }
       }
@@ -2273,6 +2359,16 @@
         }
       }
     },
+    "Choose English or Arabic" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر الإنجليزية أو العربية"
+          }
+        }
+      }
+    },
     "Choose Photo" : {
       "localizations" : {
         "ar" : {
@@ -2299,6 +2395,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "اختر دولة."
+          }
+        }
+      }
+    },
+    "Choose a new password for your Dalil account. It needs at least 8 characters." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر كلمة مرور جديدة لحسابك في دليل، على أن تتكون من 8 أحرف على الأقل."
           }
         }
       }
@@ -2403,6 +2509,36 @@
         }
       }
     },
+    "Comment options" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "خيارات التعليق"
+          }
+        }
+      }
+    },
+    "Comments" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التعليقات"
+          }
+        }
+      }
+    },
+    "Comments can be at most %lld characters." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكن أن يصل التعليق إلى %lld حرفًا كحد أقصى."
+          }
+        }
+      }
+    },
     "Common" : {
       "localizations" : {
         "ar" : {
@@ -2443,6 +2579,16 @@
         }
       }
     },
+    "Confirm the new password" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تأكيد كلمة المرور الجديدة"
+          }
+        }
+      }
+    },
     "Confirmed" : {
       "localizations" : {
         "ar" : {
@@ -2459,26 +2605,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "اربط iPhone"
-          }
-        }
-      }
-    },
-    "Continue as Business" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "المتابعة كنشاط تجاري"
-          }
-        }
-      }
-    },
-    "Continue as Traveler" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "المتابعة كمسافر"
           }
         }
       }
@@ -2577,6 +2703,16 @@
         }
       }
     },
+    "Couldn't Load Comments" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر تحميل التعليقات"
+          }
+        }
+      }
+    },
     "Couldn't Load Place" : {
       "localizations" : {
         "ar" : {
@@ -2607,6 +2743,16 @@
         }
       }
     },
+    "Couldn't Load Profile" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر تحميل الملف الشخصي"
+          }
+        }
+      }
+    },
     "Couldn't Load Reviews" : {
       "localizations" : {
         "ar" : {
@@ -2623,6 +2769,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "تعذّر النشر"
+          }
+        }
+      }
+    },
+    "Couldn't Reset the Password" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّرت إعادة تعيين كلمة المرور"
           }
         }
       }
@@ -2856,6 +3012,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "حصري من دليل"
+          }
+        }
+      }
+    },
+    "Dalil will open in %@ the next time you start it. To switch now, close Dalil from the App Switcher and open it again." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سيفتح دليل باللغة %@ عند تشغيله في المرة القادمة. للتبديل الآن، أغلق دليل من مبدّل التطبيقات ثم افتحه من جديد."
+          }
+        }
+      }
+    },
+    "Dalil will open in the language you choose the next time you start it." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سيفتح دليل باللغة التي تختارها عند تشغيله في المرة القادمة."
           }
         }
       }
@@ -3322,6 +3498,16 @@
         }
       }
     },
+    "Enter your email address above, then tap Forgot Password." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أدخل بريدك الإلكتروني أعلاه، ثم اضغط على «نسيت كلمة المرور»."
+          }
+        }
+      }
+    },
     "Entertainment" : {
       "localizations" : {
         "ar" : {
@@ -3490,6 +3676,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "طعام"
+          }
+        }
+      }
+    },
+    "Forgot Password?" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نسيت كلمة المرور؟"
           }
         }
       }
@@ -3815,6 +4011,16 @@
         }
       }
     },
+    "If an account uses %@, we've emailed it a link to reset the password. Open the link on this iPhone." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إذا كان هناك حساب يستخدم %@، فقد أرسلنا إليه رابطًا لإعادة تعيين كلمة المرور. افتح الرابط على هذا الآيفون."
+          }
+        }
+      }
+    },
     "Images must be 10 MB or smaller." : {
       "localizations" : {
         "ar" : {
@@ -3896,6 +4102,16 @@
         }
       }
     },
+    "Joined %@" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انضم في %@"
+          }
+        }
+      }
+    },
     "Keep Editing" : {
       "localizations" : {
         "ar" : {
@@ -3972,6 +4188,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "اللغة"
+          }
+        }
+      }
+    },
+    "Language Changed" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم تغيير اللغة"
           }
         }
       }
@@ -4418,6 +4644,16 @@
         }
       }
     },
+    "New Password" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كلمة مرور جديدة"
+          }
+        }
+      }
+    },
     "New Post" : {
       "localizations" : {
         "ar" : {
@@ -4468,6 +4704,16 @@
         }
       }
     },
+    "New password" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كلمة المرور الجديدة"
+          }
+        }
+      }
+    },
     "New post" : {
       "localizations" : {
         "ar" : {
@@ -4498,6 +4744,16 @@
         }
       }
     },
+    "No Comments Yet" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا توجد تعليقات بعد"
+          }
+        }
+      }
+    },
     "No Results" : {
       "localizations" : {
         "ar" : {
@@ -4524,6 +4780,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "لا توجد قصص بعد"
+          }
+        }
+      }
+    },
+    "No achievements yet." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا توجد إنجازات بعد."
           }
         }
       }
@@ -4605,6 +4871,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "لا توجد صورة بعد"
+          }
+        }
+      }
+    },
+    "No posts yet." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا توجد منشورات بعد."
           }
         }
       }
@@ -4968,12 +5244,12 @@
         }
       }
     },
-    "Opens Settings to change the app language" : {
+    "Opens the profile" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يفتح الإعدادات لتغيير لغة التطبيق"
+            "value" : "يفتح الملف الشخصي"
           }
         }
       }
@@ -5090,6 +5366,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "كلمة المرور"
+          }
+        }
+      }
+    },
+    "Password Changed" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم تغيير كلمة المرور"
           }
         }
       }
@@ -5449,6 +5735,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "جارٍ النشر"
+          }
+        }
+      }
+    },
+    "Posts" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المنشورات"
           }
         }
       }
@@ -5959,6 +6255,16 @@
         }
       }
     },
+    "Save Password" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حفظ كلمة المرور"
+          }
+        }
+      }
+    },
     "Save changes" : {
       "localizations" : {
         "ar" : {
@@ -6135,6 +6441,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "إرسال البلاغ"
+          }
+        }
+      }
+    },
+    "Send comment" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إرسال التعليق"
           }
         }
       }
@@ -7047,6 +7363,16 @@
         }
       }
     },
+    "The two passwords don't match." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كلمتا المرور غير متطابقتين."
+          }
+        }
+      }
+    },
     "There's no AR experience for this place yet." : {
       "localizations" : {
         "ar" : {
@@ -7138,6 +7464,16 @@
         }
       }
     },
+    "This link has expired or was opened on another device. Ask for a new one from the sign-in screen on this iPhone." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انتهت صلاحية هذا الرابط أو فُتح على جهاز آخر. اطلب رابطًا جديدًا من شاشة تسجيل الدخول على هذا الآيفون."
+          }
+        }
+      }
+    },
     "This maker is preparing their first pieces." : {
       "localizations" : {
         "ar" : {
@@ -7188,12 +7524,32 @@
         }
       }
     },
+    "This password reset link is invalid or has expired." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رابط إعادة تعيين كلمة المرور غير صالح أو انتهت صلاحيته."
+          }
+        }
+      }
+    },
     "This place is no longer available." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "هذا المكان لم يعد متاحًا."
+          }
+        }
+      }
+    },
+    "This post was deleted." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حُذف هذا المنشور."
           }
         }
       }
@@ -7494,6 +7850,16 @@
         }
       }
     },
+    "Use your new password the next time you sign in." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استخدم كلمة المرور الجديدة عند تسجيل الدخول في المرة القادمة."
+          }
+        }
+      }
+    },
     "Use “%@”" : {
       "localizations" : {
         "ar" : {
@@ -7780,6 +8146,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ورش عمل"
+          }
+        }
+      }
+    },
+    "Write a comment first." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اكتب تعليقًا أولًا."
           }
         }
       }

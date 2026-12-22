@@ -52,16 +52,19 @@ enum Fixtures {
     """
   }
 
-  static func post(category: String = "food", trendingScore: Int? = nil, windowEnd: String? = nil) -> String {
+  /// `commentsCount`: `nil` leaves `comments_count` out, as a backend before 20261221000100 sends it.
+  static func post(category: String = "food", trendingScore: Int? = nil, windowEnd: String? = nil,
+                   commentsCount: Int? = nil) -> String {
     let score = trendingScore.map(String.init) ?? "null"
     let window = windowEnd.map { "\"\($0)\"" } ?? "null"
+    let comments = commentsCount.map { "\"comments_count\": \($0)," } ?? ""
     return """
     {
       "id": "c5a0f6c2-8a3e-4c43-9a55-5a8e8f0e3b11", "author_id": "\(userId)", "author_display_name": "Sara",
       "author_avatar_path": null, "author_level": 4,
       "title": null, "text": "Best mansaf in Amman", "hashtags": ["food", "amman"], "category": "\(category)",
       "place_id": null, "place_name": null, "location": "Amman", "image_paths": ["\(userId)/m.jpg"],
-      "likes_count": 7, "liked_by_me": true,
+      "likes_count": 7, "liked_by_me": true, \(comments)
       "created_at": "2026-11-01T08:00:00.5+00:00", "updated_at": "2026-11-01T08:00:00+00:00",
       "trending_score": \(score), "window_end": \(window)
     }

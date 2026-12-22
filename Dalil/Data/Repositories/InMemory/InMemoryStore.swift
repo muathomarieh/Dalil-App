@@ -28,6 +28,8 @@ final class InMemoryStore {
   var bugReports: [(userId: String, draft: BugReportDraft)] = []
   /// Stored with the author as written; `view(of:)` resolves the current profile.
   var reviews: [Review] = []
+  /// Stored with the author as written; a post's `commentsCount` is derived from these.
+  var comments: [PostComment] = []
   /// userId → placeId → first Photo Challenge success
   var photoChallengeCompletions: [String: [String: Date]] = [:]
 
@@ -58,6 +60,7 @@ final class InMemoryStore {
     let likers = likes[post.id] ?? []
     post.likesCount = likers.count
     post.likedByMe = currentUserId.map(likers.contains) ?? false
+    post.commentsCount = comments.count { $0.postId == post.id }
     if let author = users[post.author.id] {
       post = post.with(author: author.summary)
     }
@@ -69,6 +72,13 @@ final class InMemoryStore {
     guard let author = users[review.author.id] else { return review }
     return Review(id: review.id, placeId: review.placeId, author: author.summary, rating: review.rating,
                   text: review.text, createdAt: review.createdAt, updatedAt: review.updatedAt)
+  }
+
+  /// A comment with its author's current profile.
+  func view(of comment: PostComment) -> PostComment {
+    guard let author = users[comment.author.id] else { return comment }
+    return PostComment(id: comment.id, postId: comment.postId, author: author.summary, text: comment.text,
+                       createdAt: comment.createdAt)
   }
 
   /// Mirrors `private.grant_achievement_by_slug` + the XP triggers: grants once, credits the reward,
@@ -121,7 +131,8 @@ private extension Post {
     Post(
       id: id, author: author, title: title, text: text, hashtags: hashtags, category: category,
       placeId: placeId, placeName: placeName, location: location, imageURLs: imageURLs,
-      likesCount: likesCount, likedByMe: likedByMe, createdAt: createdAt, updatedAt: updatedAt
+      likesCount: likesCount, likedByMe: likedByMe, createdAt: createdAt, updatedAt: updatedAt,
+      commentsCount: commentsCount
     )
   }
 }

@@ -20,6 +20,14 @@ struct RootScreen: View {
   @State private var pendingLink: DeepLink?
   /// Emergency from a widget while signed out: shown without the sign-in gate.
   @State private var isEmergencyPresented = false
+  /// Signed in from a password-reset link: asks for the new password.
+  @State private var isNewPasswordPresented = false
+  /// A password-reset link that could not be used (expired, or opened on another device).
+  @State private var resetLinkError: String?
+  /// `true` once the launch splash has been shown for `splashDuration`.
+  @State private var isSplashFinished = false
+
+  private static let splashDuration: Duration = .seconds(2)
 
   // MARK: - Init
   init(container: AppContainer) {
@@ -30,18 +38,24 @@ struct RootScreen: View {
 
   // MARK: - Body
   var body: some View {
-    // Sign-in is required: nothing but the welcome flow is reachable without an account.
+    // Every launch starts on the Welcome splash, held until the stored session is restored and the
+    // splash time is up. Sign-in is required: without an account only sign-in is reachable.
     Group {
-      if appViewModel.isAuthenticated {
-        mainStack
-      } else if appViewModel.isSessionResolved {
+      if !isSplashFinished || !appViewModel.isSessionResolved {
         WelcomeView()
+          .transition(.opacity)
+      } else if appViewModel.isAuthenticated {
+        mainStack
       } else {
-        // Restoring a stored session (e.g. launched offline with no cached account yet).
-        ProgressView()
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
-          .background(Color(.systemBackground))
+        // Every new account is a Traveler (Business accounts are switched off with the Store).
+        AuthenticationScreen(viewModel: container.makeAuthViewModel(selectedUserType: .Traveler))
+          .transition(.opacity)
       }
+    }
+    .animation(.easeInOut(duration: 0.4), value: isSplashFinished)
+    .task {
+      try? await Task.sleep(for: Self.splashDuration)
+      isSplashFinished = true
     }
     #if DEBUG
     .fullScreenCover(isPresented: .constant(StoreDemoLaunch.screen != nil)) {
@@ -69,12 +83,25 @@ struct RootScreen: View {
       await container.widgetSnapshots.refresh()
     }
     .onOpenURL { url in
-      if let link = DeepLink(url: url) {
+      if DeepLink(url: url) == .resetPassword {
+        openPasswordReset(url)
+      } else if let link = DeepLink(url: url) {
         open(link)
       } else {
         // Google Sign-In finishes its OAuth flow through the reversed-client-id URL scheme (Info.plist).
         container.googleSignIn.handle(url)
       }
+    }
+    .sheet(isPresented: $isNewPasswordPresented) {
+      NewPasswordSheet(viewModel: container.makeNewPasswordViewModel())
+    }
+    .alert("Couldn't Reset the Password", isPresented: Binding(
+      get: { resetLinkError != nil },
+      set: { if !$0 { resetLinkError = nil } }
+    )) {
+      Button("OK", role: .cancel) {}
+    } message: {
+      Text(resetLinkError ?? "")
     }
     .sheet(isPresented: $isEmergencyPresented) {
       NavigationStack {
@@ -136,6 +163,20 @@ struct RootScreen: View {
       if voiceAgent.isOryxVisible, voiceAgent.phase == .idle || voiceAgent.phase == .waitingForWakeWord {
         voiceAgent.oryxTapped()
       }
+    case .resetPassword:
+      break // handled in `openPasswordReset(_:)`, which needs the whole URL
+    }
+  }
+
+  /// Signs in with the code of a password-reset email, then asks for the new password.
+  private func openPasswordReset(_ url: URL) {
+    Task {
+      do {
+        _ = try await container.authService.openPasswordResetLink(url)
+        isNewPasswordPresented = true
+      } catch {
+        resetLinkError = String(localized: "This link has expired or was opened on another device. Ask for a new one from the sign-in screen on this iPhone.")
+      }
     }
   }
 
@@ -164,6 +205,8 @@ struct RootScreen: View {
             ARExperienceScreen(viewModel: container.makeARExperienceViewModel(placeId: placeId))
           case .profile:
             ProfileScreen(viewModel: container.makeProfileViewModel(), isPushed: true)
+          case .userProfile(let userId):
+            UserProfileScreen(viewModel: container.makeUserProfileViewModel(userId: userId))
           case .addPost:
             AddPostScreen(viewModel: container.makeAddPostViewModel())
           case .aiChat(let placeId, let placeName):
@@ -198,6 +241,10 @@ struct RootScreen: View {
       }
     }
     .animation(.spring(response: 0.4, dampingFraction: 0.8), value: voiceAgent.isOryxVisible)
+    // Tapping an author's name or photo anywhere opens their profile (your own opens Profile).
+    .environment(\.openUserProfile) { [appViewModel] userId in
+      appViewModel.router.push(userId == appViewModel.user?.id ? .profile : .userProfile(userId: userId))
+    }
   }
 }
 

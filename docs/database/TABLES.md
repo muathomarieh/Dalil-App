@@ -204,7 +204,7 @@ Indexes:
 | `user_achievements_user_feed_idx (user_id, earned_at desc, achievement_id desc)` | `GET /me/achievements` order |
 
 Triggers: `user_achievements_snapshot_xp` (before insert), `user_achievements_apply_xp` (after insert /
-delete: credits or debits XP). RLS: owner (and admin) reads; admin inserts / deletes.
+delete: credits or debits XP). RLS: any signed-in user reads (badges are public on profiles, migration `20261221000200`); admin inserts / deletes; anon has no grant.
 
 ## public.posts
 
@@ -222,6 +222,7 @@ Community posts (API §4).
 | `location` | text | yes | | null or 1–120 chars |
 | `image_paths` | text[] | no | `'{}'` | ≤ 4 paths in bucket `post-images`, each under `<author_id>/` |
 | `likes_count` | integer | no | `0` | `>= 0`. Maintained by the `post_likes_count` trigger only |
+| `comments_count` | integer | no | `0` | `>= 0`. Maintained by the `post_comments_count` trigger only (20261221000100) |
 | `search_vector` | tsvector | no | generated | title + hashtags (A), text (B), `simple` config |
 | `search_text` | text | no | generated | lower-cased title + hashtags + text |
 | `created_at`, `updated_at` | timestamptz | no | `now()` | |
@@ -258,6 +259,27 @@ Indexes: PK `(user_id, post_id)` (idempotent like, `liked_by_me` lookup);
 post inside a 7-day window).
 
 Triggers: `post_likes_count` (after insert / delete: ±1 on `posts.likes_count`). RLS: own rows only.
+
+## public.post_comments
+
+Comments on posts (20261221000100). Public read; signed-in users insert their own; the comment's
+author, the post's author or an admin deletes. Never updated by clients.
+
+| Column | Type | Null | Default | Constraint / note |
+|---|---|---|---|---|
+| `id` | uuid | no | `gen_random_uuid()` | PK |
+| `post_id` | uuid | no | | FK → `posts(id)` **on delete cascade** |
+| `author_id` | uuid | no | `auth.uid()` | FK → `profiles(id)` **on delete cascade**. Not client-writable |
+| `text` | text | no | | 1–500 chars after trimming (`post_comments_normalize`) |
+| `created_at` | timestamptz | no | `now()` | |
+
+Indexes: `post_comments_post_thread_idx (post_id, created_at, id)` (thread keyset, oldest first; FK
+`post_id`), `post_comments_author_idx (author_id)` (FK cascade).
+
+Triggers: `post_comments_normalize` (trim), `post_comments_count` (after insert / delete: ±1 on
+`posts.comments_count`). Grants: select to anon / authenticated, insert `(post_id, text)` and delete to
+authenticated. View `post_comments_feed` (security invoker) adds the author's `display_name`,
+`avatar_path` and `level`. Tests: `supabase/tests/post_comments_test.sql`.
 
 ## public.posts_feed (view)
 

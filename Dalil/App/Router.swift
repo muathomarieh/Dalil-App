@@ -32,6 +32,8 @@ enum Route: Hashable {
   case bugReport
   case photoCredits
   case profile
+  /// Another traveler's public profile.
+  case userProfile(userId: String)
   case  addPost
   /// The AI guide, focused on the place it was opened from.
   case aiChat(placeId: String, placeName: String)

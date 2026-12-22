@@ -112,6 +112,10 @@ final class AchievementService: AchievementServiceProtocol {
   func getMyAchievements() async throws -> [Achievement] {
     try await repository.mine()
   }
+
+  func getAchievements(of userId: String) async throws -> [Achievement] {
+    try await repository.earned(by: userId)
+  }
 }
 
 // MARK: - Photo Challenge Service
@@ -126,6 +130,39 @@ final class PhotoChallengeService: PhotoChallengeServiceProtocol {
 
   func complete(placeId: String) async throws -> PhotoChallengeReward {
     try await repository.complete(placeId: placeId)
+  }
+}
+
+// MARK: - Post Comment Service
+final class PostCommentService: PostCommentServiceProtocol {
+
+  private let repository: PostCommentRepositoryProtocol
+
+  init(repository: PostCommentRepositoryProtocol) {
+    self.repository = repository
+  }
+
+  func getComments(postId: String, cursor: String?) async throws -> Page<PostComment> {
+    try await repository.list(postId: postId, cursor: cursor, limit: Page<PostComment>.defaultLimit)
+  }
+
+  func addComment(postId: String, text: String) async throws -> PostComment {
+    let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !text.isEmpty else {
+      throw DataError.validation(reason: String(localized: "Write a comment first."))
+    }
+    guard text.count <= PostComment.maxTextLength else {
+      throw DataError.validation(reason: String(localized: "Comments can be at most \(PostComment.maxTextLength) characters."))
+    }
+    do {
+      return try await repository.create(postId: postId, text: text)
+    } catch DataError.notFound {
+      throw DataError.validation(reason: String(localized: "This post was deleted."))
+    }
+  }
+
+  func deleteComment(id: String) async throws {
+    try await repository.delete(id: id)
   }
 }
 

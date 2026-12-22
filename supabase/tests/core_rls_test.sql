@@ -116,7 +116,7 @@ select pg_temp.check(private.current_user_role() = 'traveler', 'current_user_rol
 select pg_temp.check(not private.is_admin(), 'traveler is not admin');
 select pg_temp.check((select current_xp = 200 and level = 2 and next_level_xp = 300 from public.profiles
                       where id = 'a0000000-0000-4000-8000-000000000001'), 'seed XP 200 -> level 2, next 300');
-select pg_temp.check((select count(*) = 2 from public.user_achievements), 'GET /me/achievements returns own 2');
+select pg_temp.check((select count(*) = 2 from public.user_achievements where user_id = 'a0000000-0000-4000-8000-000000000001'), 'GET /me/achievements returns own 2');
 
 select pg_temp.expect_rows($$update public.profiles set display_name = '  New Name ', bio = 'Hi'
                              where id = 'a0000000-0000-4000-8000-000000000001'$$, 1, 'owner updates own profile');
@@ -254,8 +254,8 @@ select pg_temp.expect_rows($$update public.user_settings set language = 'fr' whe
   0, 'cannot update another user settings');
 select pg_temp.check((select count(*) = 0 from public.user_settings where user_id = 'a0000000-0000-4000-8000-000000000001'),
   'cannot read another user settings');
-select pg_temp.check((select count(*) = 0 from public.user_achievements where user_id = 'a0000000-0000-4000-8000-000000000001'),
-  'cannot read another user achievements');
+select pg_temp.check((select count(*) >= 1 from public.user_achievements where user_id = 'a0000000-0000-4000-8000-000000000001'),
+  'reads another user achievements (public profiles)');
 select pg_temp.check((select count(*) = 0 from public.post_likes), 'cannot see who liked');
 select pg_temp.check((select not liked_by_me and likes_count = 1 from public.posts_feed
                       where id = 'b0000000-0000-4000-8000-000000000001'), 'likedByMe is per caller');

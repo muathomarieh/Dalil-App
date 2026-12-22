@@ -82,7 +82,7 @@ enum StoreDemoLaunch {
   /// `true` when a demo route asks the app to open on the Store tab.
   static var opensStore: Bool { environment["DALIL_DEMO_ROUTE"] != nil }
 
-  /// Routes to push on top of the Store tab.
+  /// Routes to push when the app opens (`MainScreen`).
   static var routes: [Route] {
     guard let raw = environment["DALIL_DEMO_ROUTE"] else { return [] }
     let parts = raw.split(separator: ":", maxSplits: 1).map(String.init)
@@ -101,6 +101,7 @@ enum StoreDemoLaunch {
     case "ar": return [.detail(placeId: argument), .arExperience(placeId: argument)]
     case "settings": return [.settings]
     case "profile": return [.profile]
+    case "user": return [.userProfile(userId: argument)]
     case "addPost": return [.addPost]
     case "emergency": return [.emergency]
     default: return []

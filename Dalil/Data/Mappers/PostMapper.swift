@@ -28,7 +28,8 @@ nonisolated extension PostRowDTO {
       likesCount: likesCount,
       likedByMe: likedByMe,
       createdAt: try PostgresTimestamp.require(createdAt),
-      updatedAt: try PostgresTimestamp.require(updatedAt)
+      updatedAt: try PostgresTimestamp.require(updatedAt),
+      commentsCount: commentsCount ?? 0
     )
   }
 

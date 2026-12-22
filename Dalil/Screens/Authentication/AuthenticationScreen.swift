@@ -12,6 +12,7 @@ struct AuthenticationScreen: View {
   // MARK: - Private Properties
   @State private var authViewModel: AuthViewModel
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.isPresented) private var isPresented
 
   // MARK: - Init
   init(viewModel: AuthViewModel) {
@@ -46,6 +47,24 @@ struct AuthenticationScreen: View {
 
             field("Password") {
               AppTextField(type: .password, placeholder: "Password", text: $authViewModel.password)
+            }
+
+            if authViewModel.selectedTab == .login {
+              Button("Forgot Password?") {
+                Task { await authViewModel.sendPasswordReset() }
+              }
+              .font(.footnote.weight(.semibold))
+              .foregroundStyle(Color.accentBrand)
+              .frame(maxWidth: .infinity, minHeight: Layout.minTapTarget, alignment: .trailing)
+              .padding(.top, -Spacing.md)
+              .disabled(authViewModel.isLoading)
+            }
+
+            if let infoMessage = authViewModel.infoMessage {
+              Label(infoMessage, systemImage: "envelope.badge.fill")
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(.green)
+                .accessibilityAddTraits(.updatesFrequently)
             }
 
             if let errorMessage = authViewModel.errorMessage {
@@ -96,16 +115,19 @@ struct AuthenticationScreen: View {
     .scrollDismissesKeyboard(.interactively)
     .background(Color.appBackground.ignoresSafeArea())
     .overlay(alignment: .topLeading) {
-      Button {
-        dismiss()
-      } label: {
-        Image(systemName: "chevron.backward")
-          .font(.headline)
-          .foregroundStyle(Color.textPrimary)
-          .frame(width: Layout.minTapTarget, height: Layout.minTapTarget)
+      // Sign-in is the app's root when signed out; a back button only when shown on top of something.
+      if isPresented {
+        Button {
+          dismiss()
+        } label: {
+          Image(systemName: "chevron.backward")
+            .font(.headline)
+            .foregroundStyle(Color.textPrimary)
+            .frame(width: Layout.minTapTarget, height: Layout.minTapTarget)
+        }
+        .accessibilityLabel("Back")
+        .padding(.horizontal, Spacing.xs)
       }
-      .accessibilityLabel("Back")
-      .padding(.horizontal, Spacing.xs)
     }
     .animation(.default, value: authViewModel.selectedTab)
     .animation(.default, value: authViewModel.errorMessage)

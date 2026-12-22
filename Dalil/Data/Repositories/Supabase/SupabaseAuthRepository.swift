@@ -84,4 +84,25 @@ final class SupabaseAuthRepository: AuthRepositoryProtocol {
   func signOut() async {
     try? await client.auth.signOut(scope: .local)
   }
+
+  // MARK: - Password Reset
+
+  /// PKCE: the code verifier stays on this device, so the link must be opened on the phone that asked.
+  func sendPasswordReset(email: String, redirectTo: URL) async throws {
+    try await withDataErrors {
+      try await client.auth.resetPasswordForEmail(email, redirectTo: redirectTo)
+    }
+  }
+
+  func signIn(fromPasswordResetLink url: URL) async throws {
+    try await withDataErrors {
+      _ = try await client.auth.session(from: url)
+    }
+  }
+
+  func updatePassword(_ password: String) async throws {
+    try await withDataErrors {
+      _ = try await client.auth.update(user: UserAttributes(password: password))
+    }
+  }
 }

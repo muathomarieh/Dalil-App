@@ -28,6 +28,9 @@ final class FakeAuthRepository: AuthRepositoryProtocol {
   private(set) var signOuts = 0
   private(set) var chosenTypes: [UserType] = []
   private(set) var federated: [Federated] = []
+  private(set) var resetRequests: [(email: String, redirectTo: URL)] = []
+  private(set) var resetLinks: [URL] = []
+  private(set) var newPasswords: [String] = []
   private let ended = AsyncStream<Void>.makeStream()
 
   init(hasStoredSession: Bool = false) {
@@ -54,6 +57,20 @@ final class FakeAuthRepository: AuthRepositoryProtocol {
   func signIn(with provider: IdentityProvider, idToken: String, accessToken: String?, nonce: String?) async throws {
     federated.append(Federated(provider: provider, idToken: idToken, accessToken: accessToken, nonce: nonce))
     hasStoredSession = true
+  }
+
+  func sendPasswordReset(email: String, redirectTo: URL) async throws {
+    resetRequests.append((email, redirectTo))
+  }
+
+  func signIn(fromPasswordResetLink url: URL) async throws {
+    if let signInError { throw signInError }
+    resetLinks.append(url)
+    hasStoredSession = true
+  }
+
+  func updatePassword(_ password: String) async throws {
+    newPasswords.append(password)
   }
 
   func chooseUserType(_ userType: UserType) async throws {
@@ -89,6 +106,7 @@ final class StubUserRepository: UserRepositoryProtocol {
   func deleteMe() async throws { deletions += 1 }
 
   func summary(id: String) async throws -> UserSummary { SampleData.traveler.summary }
+  func profile(id: String) async throws -> PublicProfile { throw DataError.notFound }
 }
 
 /// Session storage for `SupabaseClient`s in tests (never the Keychain).

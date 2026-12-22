@@ -21,10 +21,12 @@ struct WatchPlaceCard: View {
         .font(.headline)
         .lineLimit(2)
       HStack(spacing: Spacing.xxs) {
-        Image(systemName: "star.fill")
-          .foregroundStyle(.yellow)
-        Text(place.rating, format: .number.precision(.fractionLength(1)))
-        Text(verbatim: "·")
+        if place.reviewCount > 0 {
+          Image(systemName: "star.fill")
+            .foregroundStyle(.yellow)
+          Text(place.rating, format: .number.precision(.fractionLength(1)))
+          Text(verbatim: "·")
+        }
         Text(place.location.city)
           .lineLimit(1)
       }

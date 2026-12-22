@@ -26,6 +26,8 @@ nonisolated struct PostRowDTO: Codable, Sendable {
   let imagePaths: [String]
   let likesCount: Int
   let likedByMe: Bool
+  /// Added in 20261221000100; optional so an older backend still decodes (as 0 comments).
+  let commentsCount: Int?
   let createdAt: String
   let updatedAt: String
   let trendingScore: Int?
@@ -42,6 +44,7 @@ nonisolated struct PostRowDTO: Codable, Sendable {
     case imagePaths = "image_paths"
     case likesCount = "likes_count"
     case likedByMe = "liked_by_me"
+    case commentsCount = "comments_count"
     case createdAt = "created_at"
     case updatedAt = "updated_at"
     case trendingScore = "trending_score"

@@ -53,6 +53,13 @@ final class InMemoryUserRepository: UserRepositoryProtocol {
     guard let user = store.users[id] else { throw DataError.notFound }
     return user.summary
   }
+
+  func profile(id: String) async throws -> PublicProfile {
+    _ = try store.requireCurrentUser()
+    guard let user = store.users[id] else { throw DataError.notFound }
+    return PublicProfile(id: user.id, displayName: user.displayName, bio: user.bio, avatarURL: user.avatarURL,
+                         stats: user.stats, createdAt: user.createdAt)
+  }
 }
 
 // MARK: - Place Repository
@@ -174,6 +181,7 @@ final class InMemoryPostRepository: PostRepositoryProtocol {
     let index = try ownedPostIndex(id: id)
     store.posts.remove(at: index)
     store.likes[id] = nil
+    store.comments.removeAll { $0.postId == id }
   }
 
   func setLiked(_ liked: Bool, postId: String) async throws -> PostLikeState {
@@ -214,7 +222,12 @@ final class InMemoryAchievementRepository: AchievementRepositoryProtocol {
 
   func mine() async throws -> [Achievement] {
     let user = try store.requireCurrentUser()
-    let earned = Set(store.earnedAchievementIds[user.id] ?? [])
+    return try await earned(by: user.id)
+  }
+
+  func earned(by userId: String) async throws -> [Achievement] {
+    _ = try store.requireCurrentUser()
+    let earned = Set(store.earnedAchievementIds[userId] ?? [])
     return store.achievements.filter { earned.contains($0.id) }
   }
 }
@@ -320,6 +333,46 @@ final class InMemoryReviewRepository: ReviewRepositoryProtocol {
       throw DataError.notFound
     }
     return index
+  }
+}
+
+// MARK: - Post Comment Repository
+final class InMemoryPostCommentRepository: PostCommentRepositoryProtocol {
+
+  private let store: InMemoryStore
+
+  init(store: InMemoryStore) {
+    self.store = store
+  }
+
+  func list(postId: String, cursor: String?, limit: Int) async throws -> Page<PostComment> {
+    let comments = store.comments
+      .filter { $0.postId == postId }
+      .sorted { ($0.createdAt, $0.id) < ($1.createdAt, $1.id) }
+      .map(store.view(of:))
+    return InMemoryStore.paginate(comments, cursor: cursor, limit: limit)
+  }
+
+  func create(postId: String, text: String) async throws -> PostComment {
+    let user = try store.requireCurrentUser()
+    guard store.posts.contains(where: { $0.id == postId }) else { throw DataError.notFound }
+    let comment = PostComment(id: UUID().uuidString.lowercased(), postId: postId, author: user.summary,
+                              text: text, createdAt: Date())
+    store.comments.append(comment)
+    return store.view(of: comment)
+  }
+
+  /// Like RLS: the comment's author or the post's author (there are no admins in memory); for anyone
+  /// else it is not found.
+  func delete(id: String) async throws {
+    let user = try store.requireCurrentUser()
+    guard let index = store.comments.firstIndex(where: { $0.id == id }) else { throw DataError.notFound }
+    let comment = store.comments[index]
+    let postAuthorId = store.posts.first { $0.id == comment.postId }?.author.id
+    guard comment.author.id == user.id || postAuthorId == user.id else {
+      throw DataError.notFound
+    }
+    store.comments.remove(at: index)
   }
 }
 

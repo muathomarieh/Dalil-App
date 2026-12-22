@@ -28,21 +28,28 @@ struct TitleAndRatingRow: View {
       let layout = dynamicTypeSize.isAccessibilitySize
         ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
         : AnyLayout(HStackLayout(spacing: Spacing.xxs))
-      layout {
-        HStack(spacing: Spacing.xxs) {
-          Image(systemName: "star.fill")
-            .foregroundStyle(.orange)
-          Text(place.rating, format: .number.precision(.fractionLength(1)))
-            .font(.headline)
-            .foregroundStyle(.primary)
+      // Without reviews only the category is shown: a 0.0 rating would read as a bad one.
+      if place.reviewCount > 0 {
+        layout {
+          HStack(spacing: Spacing.xxs) {
+            Image(systemName: "star.fill")
+              .foregroundStyle(.orange)
+            Text(place.rating, format: .number.precision(.fractionLength(1)))
+              .font(.headline)
+              .foregroundStyle(.primary)
+          }
+          Text("(\(place.reviewCount.compactFormatted) reviews) · \(place.category.title)")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
-        Text("(\(place.reviewCount.compactFormatted) reviews) · \(place.category.title)")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Rated \(place.rating.formatted(.number.precision(.fractionLength(1)))) from \(place.reviewCount) reviews, \(place.category.title)")
+      } else {
+        Text(place.category.title)
           .font(.subheadline)
           .foregroundStyle(.secondary)
-          .fixedSize(horizontal: false, vertical: true)
       }
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel("Rated \(place.rating.formatted(.number.precision(.fractionLength(1)))) from \(place.reviewCount) reviews, \(place.category.title)")
     }
   }
 }

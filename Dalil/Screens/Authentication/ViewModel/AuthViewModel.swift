@@ -17,6 +17,8 @@ final class AuthViewModel {
   var isAuthenticated = false
   var isLoading = false
   var errorMessage: String?
+  /// Confirmation after a password-reset email was requested.
+  var infoMessage: String?
 
   /// Form fields
   var email = ""
@@ -118,6 +120,28 @@ final class AuthViewModel {
     }
   }
 
+  // MARK: - Password Reset
+
+  /// Emails a reset link to the address in the form. The message is the same whether or not the
+  /// address has an account.
+  func sendPasswordReset() async {
+    let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
+    errorMessage = nil
+    infoMessage = nil
+    guard address.contains("@"), address.contains(".") else {
+      errorMessage = String(localized: "Enter your email address above, then tap Forgot Password.")
+      return
+    }
+    isLoading = true
+    defer { isLoading = false }
+    do {
+      try await authService.sendPasswordReset(email: address)
+      infoMessage = String(localized: "If an account uses \(address), we've emailed it a link to reset the password. Open the link on this iPhone.")
+    } catch {
+      errorMessage = error.localizedDescription
+    }
+  }
+
   // MARK: - Sign Out
 
   func signOut() async {
@@ -169,6 +193,7 @@ final class AuthViewModel {
   private func authenticate(_ action: (AuthServiceProtocol) async throws -> UserModel) async {
     isLoading = true
     errorMessage = nil
+    infoMessage = nil
 
     do {
       currentUser = try await action(authService)

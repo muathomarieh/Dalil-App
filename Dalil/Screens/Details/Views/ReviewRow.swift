@@ -17,19 +17,26 @@ struct ReviewRow: View {
   var onEdit: () -> Void = {}
   var onDelete: () -> Void = {}
 
+  // MARK: - Private Properties
+  @Environment(\.openUserProfile) private var openUserProfile
+
   // MARK: - Body
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
       HStack(spacing: Spacing.sm) {
-        ProfileImage(imageUrl: review.author.avatarURL, diameter: 40)
-          .accessibilityHidden(true)
+        Button { openUserProfile(review.author.id) } label: {
+          ProfileImage(imageUrl: review.author.avatarURL, diameter: 40)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(review.author.displayName)
+        .accessibilityHint("Opens the profile")
 
         VStack(alignment: .leading, spacing: 2) {
           Text(isMine ? String(localized: "You") : review.author.displayName)
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.primary)
             .lineLimit(1)
-          Text(review.createdAt.formatted(date: .abbreviated, time: .omitted))
+          Text(review.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(.app)))
             .font(.caption)
             .foregroundStyle(.secondary)
         }

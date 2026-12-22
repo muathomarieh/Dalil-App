@@ -11,8 +11,11 @@ struct CommunityScreen: View {
 
   // MARK: - Private Properties
   @Environment(AppViewModel.self) private var appViewModel
+  @Environment(AppContainer.self) private var container
   @State private var viewModel: CommunityViewModel
   @State private var isSearching = false
+  /// The post whose comment section is open.
+  @State private var commentsPost: Post?
   @Namespace private var searchAnimation
 
   // MARK: - Init
@@ -68,6 +71,17 @@ struct CommunityScreen: View {
     }
     .task(id: viewModel.searchText) {
       await viewModel.searchTextChanged()
+    }
+    // A popup in the middle of the screen over everything (tab bar included); it animates itself,
+    // so the cover's own slide is turned off when it opens and closes.
+    .fullScreenCover(item: $commentsPost) { post in
+      PostCommentsPopup(
+        post: viewModel.posts.first { $0.id == post.id } ?? post,
+        viewModel: makeCommentsViewModel(for: post),
+        onLike: { like(post) },
+        onClose: { setCommentsPost(nil) }
+      )
+      .presentationBackground(.clear)
     }
     .alert("Something Went Wrong", isPresented: Binding(
       get: { viewModel.errorMessage != nil },
@@ -145,7 +159,7 @@ struct CommunityScreen: View {
   // MARK: - Cards
   private func card(for post: Post) -> some View {
     FlippableCardView(decoration: post.decoration) {
-      PostCardFront(post: post, onLike: { like(post) })
+      PostCardFront(post: post, onLike: { like(post) }, onComments: { setCommentsPost(post) })
     } back: {
       PostCardBack(post: post, onVisit: visitAction(for: post))
     }
@@ -154,6 +168,20 @@ struct CommunityScreen: View {
   // MARK: - Actions
   private func like(_ post: Post) {
     Task { await viewModel.toggleLike(post) }
+  }
+
+  private func setCommentsPost(_ post: Post?) {
+    var transaction = Transaction()
+    transaction.disablesAnimations = true
+    withTransaction(transaction) { commentsPost = post }
+  }
+
+  private func makeCommentsViewModel(for post: Post) -> PostCommentsViewModel {
+    let commentsViewModel = container.makePostCommentsViewModel(post: post, currentUserId: appViewModel.user?.id)
+    commentsViewModel.onCountChange = { [viewModel] count in
+      viewModel.setCommentsCount(count, postId: post.id)
+    }
+    return commentsViewModel
   }
 
   /// Opens the place screen when the post is tagged with one of Dalil's places.

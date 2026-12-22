@@ -59,6 +59,15 @@ final class SupabaseUserRepository: UserRepositoryProtocol {
     }
   }
 
+  /// `profiles` is readable by signed-in users except `role` (column grants), so the full row is fine.
+  func profile(id: String) async throws -> PublicProfile {
+    try await withDataErrors {
+      let row: ProfileRowDTO = try await client.from("profiles")
+        .select(ProfileRowDTO.columns).eq("id", value: id).single().execute().value
+      return try row.toPublicProfile(media: media)
+    }
+  }
+
   func summary(id: String) async throws -> UserSummary {
     try await withDataErrors {
       let row: UserSummaryRowDTO = try await client.from("profiles")

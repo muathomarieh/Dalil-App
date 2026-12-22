@@ -68,13 +68,34 @@ struct VoiceAgentOverlay: View {
   }
 
   // MARK: - Panel
+  @ViewBuilder
   private func panel(bubbleCenter center: CGPoint, in size: CGSize) -> some View {
-    let width = min(size.width - 2 * Spacing.md, 340)
-    // Above the oryx when it sits low on the screen, below it otherwise.
-    let isAbove = center.y > size.height * 0.45
-    let gap = bubbleSize / 2 + Spacing.xs
+    if viewModel.showsIntro {
+      // The first-launch hello is a small tip beside the oryx, at its height, so it doesn't cover
+      // the content of the screen (the oryx rests just above the tab bar).
+      let width = min(size.width - bubbleSize - edgeMargin - 2 * Spacing.md, 270)
+      let offset = bubbleSize / 2 + Spacing.xs + width / 2
+      panelContent
+        .frame(width: width)
+        .position(x: isOnRight ? center.x - offset : center.x + offset, y: center.y)
+    } else {
+      let width = min(size.width - 2 * Spacing.md, 340)
+      // Above the oryx when it sits low on the screen, below it otherwise.
+      let isAbove = center.y > size.height * 0.45
+      let gap = bubbleSize / 2 + Spacing.xs
 
-    return VoiceAgentPanel(
+      panelContent
+        .frame(width: width)
+        .frame(maxWidth: .infinity, maxHeight: .infinity,
+               alignment: isAbove ? (isOnRight ? .bottomTrailing : .bottomLeading) : (isOnRight ? .topTrailing : .topLeading))
+        .padding(.horizontal, Spacing.md)
+        .padding(.bottom, isAbove ? max(size.height - center.y + gap, 0) : 0)
+        .padding(.top, isAbove ? 0 : center.y + gap)
+    }
+  }
+
+  private var panelContent: some View {
+    VoiceAgentPanel(
       phase: viewModel.phase,
       heard: viewModel.heard,
       reply: viewModel.reply,
@@ -89,12 +110,6 @@ struct VoiceAgentOverlay: View {
       }
     )
     .environment(\.layoutDirection, layoutDirection)
-    .frame(width: width)
-    .frame(maxWidth: .infinity, maxHeight: .infinity,
-           alignment: isAbove ? (isOnRight ? .bottomTrailing : .bottomLeading) : (isOnRight ? .topTrailing : .topLeading))
-    .padding(.horizontal, Spacing.md)
-    .padding(.bottom, isAbove ? max(size.height - center.y + gap, 0) : 0)
-    .padding(.top, isAbove ? 0 : center.y + gap)
   }
 
   // MARK: - Position

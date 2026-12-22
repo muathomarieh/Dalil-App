@@ -34,6 +34,20 @@ nonisolated extension ProfileRowDTO {
   }
 }
 
+nonisolated extension ProfileRowDTO {
+  func toPublicProfile(media: StorageMedia) throws -> PublicProfile {
+    PublicProfile(
+      id: id,
+      displayName: displayName,
+      bio: bio,
+      avatarURL: media.displayURL(for: avatarPath, in: .avatars),
+      stats: UserStats(level: level, currentXP: currentXp, nextLevelXP: nextLevelXp, currentTitle: currentTitle,
+                       stampsCollected: stampsCollected, placesVisited: placesVisited),
+      createdAt: try PostgresTimestamp.require(createdAt)
+    )
+  }
+}
+
 nonisolated extension UserSettingsRowDTO {
   func toDomain() -> UserSettings {
     UserSettings(

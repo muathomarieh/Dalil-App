@@ -26,9 +26,10 @@ struct MainScreen: View {
         CommunityScreen(viewModel: container.makeCommunityViewModel())
       }
 
-      Tab("Store", systemImage: "storefront.fill", value: .store) {
-        StoreScreen(viewModel: container.makeStoreViewModel())
-      }
+      // The Store is switched off for now (its code, backend and tests stay). Uncomment to bring it back.
+      // Tab("Store", systemImage: "storefront.fill", value: .store) {
+      //   StoreScreen(viewModel: container.makeStoreViewModel())
+      // }
 
       Tab("Profile", systemImage: "person.fill", value: .profile) {
         ProfileScreen(viewModel: container.makeProfileViewModel())
@@ -37,7 +38,21 @@ struct MainScreen: View {
     .tint(Color.accentBrand)
     .tabBarMinimizeBehavior(.onScrollDown)
     .toolbar(.hidden, for: .navigationBar)
+    #if DEBUG
+    .task { openDemoRoutesOnce() }
+    #endif
   }
+
+  #if DEBUG
+  /// `DALIL_DEMO_ROUTE` (StoreDemoLaunch): pushes the requested screens once, on any tab.
+  private func openDemoRoutesOnce() {
+    guard !StoreDemoLaunch.didOpenRoutes, appVM.router.path.isEmpty else { return }
+    StoreDemoLaunch.didOpenRoutes = true
+    for route in StoreDemoLaunch.routes {
+      appVM.router.push(route)
+    }
+  }
+  #endif
 }
 
 // MARK: - Previews

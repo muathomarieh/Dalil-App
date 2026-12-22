@@ -42,14 +42,17 @@ struct CityCard: View {
         }
     }
     .overlay(alignment: .topTrailing) {
-      RatingView(rating: place.rating)
-        .padding(Spacing.md)
+      // A site nobody has reviewed shows no stars rather than a misleading 0.0.
+      if place.reviewCount > 0 {
+        RatingView(rating: place.rating)
+          .padding(Spacing.md)
+      }
     }
     .clipShape(RoundedRectangle(cornerRadius: Radius.lg))
     .shadow(color: .black.opacity(0.2), radius: 10, y: 5)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("\(place.name), \(place.subtitle)")
-    .accessibilityValue("Rated \(place.rating.formatted(.number.precision(.fractionLength(1)))) out of 5")
+    .accessibilityValue(place.reviewCount > 0 ? String(localized: "Rated \(place.rating.formatted(.number.precision(.fractionLength(1)))) out of 5") : String())
     .accessibilityAddTraits(.isButton)
   }
 }

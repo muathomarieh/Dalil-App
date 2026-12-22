@@ -15,6 +15,9 @@ nonisolated enum DeepLink: Equatable, Sendable {
   case emergency
   /// `dalil://ask`: the oryx starts listening for a question.
   case askGuide
+  /// `dalil://reset-password?code=…`: the link of a password-reset email; the app signs in and asks
+  /// for a new password. Must be in the Supabase Auth redirect allow-list.
+  case resetPassword
 
   static let scheme = "dalil"
 
@@ -29,6 +32,8 @@ nonisolated enum DeepLink: Equatable, Sendable {
       self = .emergency
     case "ask":
       self = .askGuide
+    case "reset-password":
+      self = .resetPassword
     default:
       return nil
     }
@@ -46,6 +51,8 @@ nonisolated enum DeepLink: Equatable, Sendable {
       return URL(string: "\(Self.scheme)://emergency")!
     case .askGuide:
       return URL(string: "\(Self.scheme)://ask")!
+    case .resetPassword:
+      return URL(string: "\(Self.scheme)://reset-password")!
     }
   }
 }

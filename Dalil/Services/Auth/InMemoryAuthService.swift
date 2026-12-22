@@ -78,6 +78,27 @@ final class InMemoryAuthService: AuthServiceProtocol {
     broadcaster.send(nil)
   }
 
+  // MARK: - Password Reset
+
+  /// No email in memory: the request is accepted like the server does for any address.
+  func sendPasswordReset(email: String) async throws {}
+
+  /// The in-memory "link" signs in the user whose email is in the `email` query item.
+  func openPasswordResetLink(_ url: URL) async throws -> UserModel {
+    let email = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "email" }?.value
+    guard let email, let entry = credentials[email.lowercased()], let user = store.users[entry.userId] else {
+      throw DataError.validation(reason: String(localized: "This password reset link is invalid or has expired."))
+    }
+    return signIn(user)
+  }
+
+  func updatePassword(_ password: String) async throws {
+    guard password.count >= 8 else { throw AuthError.weakPassword }
+    let user = try store.requireCurrentUser()
+    guard let key = credentials.first(where: { $0.value.userId == user.id })?.key else { return }
+    credentials[key] = (user.id, password)
+  }
+
   // MARK: - Helpers
   private func signIn(_ user: UserModel) -> UserModel {
     store.currentUserId = user.id

@@ -27,6 +27,20 @@ nonisolated struct UserModel: Identifiable, Hashable, Codable, Sendable {
 }
 
 /// Public projection of any user (`UserSummary` in docs/API.md §2).
+/// Another traveler's profile as everyone signed in may see it: no email, settings or role.
+nonisolated struct PublicProfile: Identifiable, Hashable, Sendable {
+  let id: String
+  let displayName: String
+  let bio: String
+  let avatarURL: String?
+  let stats: UserStats
+  let createdAt: Date
+
+  var summary: UserSummary {
+    UserSummary(id: id, displayName: displayName, avatarURL: avatarURL, level: stats.level)
+  }
+}
+
 nonisolated struct UserSummary: Identifiable, Hashable, Sendable {
   let id: String
   let displayName: String

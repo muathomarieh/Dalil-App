@@ -79,9 +79,6 @@ struct StoreScreen: View {
     .refreshable { await viewModel.load() }
     .task {
       await viewModel.loadIfNeeded()
-      #if DEBUG
-      openDemoRoutesOnce()
-      #endif
     }
     .sheet(isPresented: $isFilterSheetPresented) {
       StoreFilterSheet(refinements: viewModel.refinements, kind: viewModel.filter.kind) { viewModel.applyRefinements($0) }
@@ -285,16 +282,6 @@ struct StoreScreen: View {
   private func push(_ route: Route) {
     appViewModel.router.push(route)
   }
-
-  #if DEBUG
-  private func openDemoRoutesOnce() {
-    guard !StoreDemoLaunch.didOpenRoutes, appViewModel.router.path.isEmpty else { return }
-    StoreDemoLaunch.didOpenRoutes = true
-    for route in StoreDemoLaunch.routes {
-      appViewModel.router.push(route)
-    }
-  }
-  #endif
 }
 
 // MARK: - Previews

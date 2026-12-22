@@ -152,6 +152,11 @@ final class CommunityViewModel {
     }
   }
 
+  /// The comments sheet changed a post's comment count; keeps its card in step without a reload.
+  func setCommentsCount(_ count: Int, postId: String) {
+    update(postId) { $0.commentsCount = count }
+  }
+
   // MARK: - Helpers
 
   /// `Trending` is the whole feed ranked by recent likes (`sort=trending`); the other chips filter

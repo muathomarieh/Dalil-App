@@ -29,6 +29,10 @@ final class UserService: UserServiceProtocol {
     try await repository.summary(id: id)
   }
 
+  func getProfile(id: String) async throws -> PublicProfile {
+    try await repository.profile(id: id)
+  }
+
   // MARK: - Update
   func updateProfile(displayName: String?, bio: String?) async throws -> UserModel {
     let displayName = displayName?.trimmingCharacters(in: .whitespacesAndNewlines)

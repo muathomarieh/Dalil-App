@@ -73,7 +73,7 @@ allowed_mime_types = ["image/jpeg", "image/png", "image/heic"]
 [auth]
 enabled = true
 site_url = "env(SUPABASE_AUTH_SITE_URL)"
-additional_redirect_urls = ["com.eightbitbiss.Dalil://login-callback"]
+additional_redirect_urls = ["com.eightbitbiss.Dalil://login-callback", "dalil://reset-password"]
 # API.md §1: access tokens live 15 minutes; refresh tokens rotate on every use.
 jwt_expiry = 900
 enable_refresh_token_rotation = true

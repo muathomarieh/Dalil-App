@@ -43,3 +43,14 @@ nonisolated enum ContentLanguage: String, CaseIterable, Hashable, Sendable {
     self == .arabic ? (arabic ?? english) : english
   }
 }
+
+nonisolated extension Locale {
+  /// The app's language with the device's region, for dates and times. `Locale.current` follows the
+  /// device region's language, so a US-region iPhone would write "40 minutes ago" in the Arabic UI.
+  static var app: Locale {
+    var components = Locale.Components(locale: .current)
+    components.languageComponents = Locale.Language.Components(identifier: ContentLanguage.current.rawValue)
+    components.region = Locale.current.region
+    return Locale(components: components)
+  }
+}

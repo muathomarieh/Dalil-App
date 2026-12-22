@@ -155,6 +155,22 @@ final class RemoteAuthService: AuthServiceProtocol {
     endSession()
   }
 
+  // MARK: - Password Reset
+
+  func sendPasswordReset(email: String) async throws {
+    try await auth.sendPasswordReset(email: email, redirectTo: DeepLink.resetPassword.url)
+  }
+
+  func openPasswordResetLink(_ url: URL) async throws -> UserModel {
+    try await auth.signIn(fromPasswordResetLink: url)
+    return try await completeSignIn()
+  }
+
+  func updatePassword(_ password: String) async throws {
+    guard password.count >= 8 else { throw AuthError.weakPassword }
+    try await auth.updatePassword(password)
+  }
+
   // MARK: - Helpers
 
   /// The backend accepted the credentials: load the profile and publish the session. If the profile

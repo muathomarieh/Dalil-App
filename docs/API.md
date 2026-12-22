@@ -65,7 +65,11 @@ UserSummary = { id, displayName, avatarURL: String?, level: Int }
 | PATCH | `/me` | `{ displayName?, bio?, avatarURL?, settings? }` | `User` |
 | DELETE | `/me` | — | 204 — deletes account and all owned data (App Store guideline 5.1.1(v)); see below |
 | GET | `/users/:id` | — | `UserSummary` |
+| GET | `/users/:id/profile` | — | `PublicProfile` = `{ id, displayName, bio, avatarURL?, stats, createdAt }` (no email, settings or role) |
 | GET | `/me/achievements` | — | `[Achievement]` |
+| GET | `/users/:id/achievements` | — | `[Achievement]`, newest first (any signed-in user; migration `20261221000200`) |
+
+A user's posts come from `GET /posts?authorId=:id`. Tapping an author anywhere (post, comment, review) opens that public profile; your own opens `/me`.
 
 `DELETE /me` runs in one transaction before the user row is removed: the user's own unpaid (`pendingPayment`) orders are cancelled and their stock restored; as a seller, every `paid` slice is cancelled with a refund (§7.3) and its stock restored (`shipped` / `delivered` slices are kept); the shipping address of the user's orders is redacted to `city` + `country`. Orders and slices are **kept** for the other party: a deleted buyer is omitted from `SellerOrder.buyer` (the app shows "Deleted user"), a deleted seller's lines keep their snapshot with `sellerId` omitted.
 
@@ -115,7 +119,8 @@ Places are admin-managed (seed / migrations) in v1. `q` is a prefix full-text ma
 PostCategory = "trending" | "historical" | "food" | "culture" | "adventure" | "personal"
 Post = { id, author: UserSummary, title: String?, text: String, hashtags: [String], category: PostCategory,
          placeId: String?, placeName: String?, location: String?, imageURLs: [String],
-         likesCount: Int, likedByMe: Bool, createdAt, updatedAt }
+         likesCount: Int, likedByMe: Bool, commentsCount: Int, createdAt, updatedAt }
+PostComment = { id, postId, author: UserSummary, text: String, createdAt }
 ```
 
 | Method | Path | Body / Query | Response |
@@ -127,8 +132,13 @@ Post = { id, author: UserSummary, title: String?, text: String, hashtags: [Strin
 | DELETE 🔒 | `/posts/:id` | — | 204 — author only |
 | PUT 🔒 | `/posts/:id/like` | — | `{ likesCount: Int, likedByMe: true }` — idempotent |
 | DELETE 🔒 | `/posts/:id/like` | — | `{ likesCount: Int, likedByMe: false }` — idempotent |
+| GET | `/posts/:id/comments` | `limit`, `cursor` | `Page<PostComment>` — oldest first, `(createdAt asc, id asc)` |
+| POST 🔒 | `/posts/:id/comments` | `{ text }` | 201 `PostComment` — trimmed, 1–500 chars (422); missing post → 404 |
+| DELETE 🔒 | `/comments/:id` | — | 204 — the comment's author, the post's author or an admin; anyone else 404. Comments are never edited |
 
-`likesCount` is maintained by the database (trigger or count in the same transaction), never read-modify-write.
+`likesCount` and `commentsCount` are maintained by the database (triggers), never read-modify-write.
+Supabase: `post_comments_feed` (reads), `post_comments` (insert `post_id, text`; delete), migration
+`20261221000100_post_comments.sql`.
 
 - **Hashtags** are normalised on create/update: trimmed, leading `#` removed, empties dropped, case-insensitive duplicates removed (first spelling kept); ≤ 10 tags, each ≤ 50 chars (422). Clients may send `#petra` or `petra`; responses never contain `#`.
 - **`q`**: prefix full-text match over title, hashtags (weight A) and text (B), every term must match, `#` and punctuation ignored (`#petr` finds `Petra`); combines with all filters and both sorts. A query with no letters/digits is ignored.

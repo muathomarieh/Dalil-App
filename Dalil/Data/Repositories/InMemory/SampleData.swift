@@ -241,6 +241,21 @@ nonisolated enum SampleData {
     )
   ]
 
+  // MARK: - Comments
+  /// Two comments on the traveler's Treasury post: one from another traveler, one reply from the author.
+  static let comments: [PostComment] = [
+    PostComment(
+      id: "comment-treasury-lina", postId: "post-treasury", author: reviewers[0].summary,
+      text: "What time did you start the walk? I want to try this next week.",
+      createdAt: Date(timeIntervalSinceNow: -2_400)
+    ),
+    PostComment(
+      id: "comment-treasury-reply", postId: "post-treasury", author: traveler.summary,
+      text: "About 5:45, right when the gate opened. Worth every minute!",
+      createdAt: Date(timeIntervalSinceNow: -1_800)
+    )
+  ]
+
   // MARK: - Store
 
   /// A store seeded with places, AR experiences, achievements, reviews and posts.
@@ -254,6 +269,7 @@ nonisolated enum SampleData {
     }
     store.posts = posts
     store.reviews = reviews
+    store.comments = comments
     store.earnedAchievementIds[traveler.id] = ["first-steps", "rose-city"]
     store.likes["post-treasury"] = [traveler.id]
     if signedIn {

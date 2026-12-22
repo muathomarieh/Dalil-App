@@ -15,6 +15,9 @@ struct PostCardBack: View {
   /// `nil` when the post isn't linked to one of Dalil's places.
   let onVisit: (() -> Void)?
 
+  // MARK: - Private Properties
+  @Environment(\.openUserProfile) private var openUserProfile
+
   // MARK: - Body
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.md) {
@@ -54,6 +57,16 @@ struct PostCardBack: View {
 
   // MARK: - Author
   private var author: some View {
+    Button {
+      openUserProfile(post.author.id)
+    } label: {
+      authorLabel
+    }
+    .buttonStyle(.plain)
+    .accessibilityHint("Opens the profile")
+  }
+
+  private var authorLabel: some View {
     HStack(spacing: Spacing.sm) {
       ProfileImage(imageUrl: post.author.avatarURL, diameter: 48)
         .overlay(Circle().stroke(Color.accentBrand, lineWidth: 2))
@@ -77,7 +90,7 @@ struct PostCardBack: View {
   // MARK: - Meta
   private var meta: some View {
     HStack(spacing: Spacing.md) {
-      Label(post.createdAt.formatted(.dateTime.month(.abbreviated).day()), systemImage: "calendar")
+      Label(post.createdAt.formatted(.dateTime.month(.abbreviated).day().locale(.app)), systemImage: "calendar")
       if let location = post.location ?? post.placeName {
         Label(location, systemImage: "mappin.and.ellipse")
           .lineLimit(1)

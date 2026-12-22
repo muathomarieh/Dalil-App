@@ -28,6 +28,13 @@ protocol AuthServiceProtocol: Sendable {
   func signOut() async throws
   /// Permanently deletes the account and all owned data, then signs out (guideline 5.1.1(v)).
   func deleteAccount() async throws
+  /// Emails a link that opens Dalil to choose a new password. Succeeds for unknown addresses too, so
+  /// the form never reveals who has an account.
+  func sendPasswordReset(email: String) async throws
+  /// Signs in from a password-reset link (`dalil://reset-password?code=…`); the user then picks a new password.
+  func openPasswordResetLink(_ url: URL) async throws -> UserModel
+  /// Sets a new password for the signed-in user (at least 8 characters).
+  func updatePassword(_ password: String) async throws
   /// Retries confirming a stored session that could not be loaded yet (offline launch). Called when the
   /// app becomes active; a no-op when there is nothing to restore.
   func resumeSession() async
@@ -45,6 +52,7 @@ protocol UserServiceProtocol: Sendable {
   /// Uploads the image, then points the profile at it.
   func updateAvatar(_ image: ImageUpload) async throws -> UserModel
   func getUserSummary(id: String) async throws -> UserSummary
+  func getProfile(id: String) async throws -> PublicProfile
 }
 
 // MARK: - Place Service Protocol
@@ -65,10 +73,19 @@ protocol PostServiceProtocol: Sendable {
   func setLiked(_ liked: Bool, postId: String) async throws -> PostLikeState
 }
 
+// MARK: - Post Comment Service Protocol
+protocol PostCommentServiceProtocol: Sendable {
+  func getComments(postId: String, cursor: String?) async throws -> Page<PostComment>
+  /// Trims and validates `text` (1–500 characters), then posts it as the signed-in user.
+  func addComment(postId: String, text: String) async throws -> PostComment
+  func deleteComment(id: String) async throws
+}
+
 // MARK: - Achievement Service Protocol
 protocol AchievementServiceProtocol: Sendable {
   func getAllAchievements() async throws -> [Achievement]
   func getMyAchievements() async throws -> [Achievement]
+  func getAchievements(of userId: String) async throws -> [Achievement]
 }
 
 // MARK: - Photo Challenge Service Protocol

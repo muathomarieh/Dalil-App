@@ -19,6 +19,7 @@ final class AppContainer {
   let userService: UserServiceProtocol
   let placeService: PlaceServiceProtocol
   let postService: PostServiceProtocol
+  let postCommentService: PostCommentServiceProtocol
   let achievementService: AchievementServiceProtocol
   let bugReportService: BugReportServiceProtocol
   let aiChatService: AIChatServiceProtocol
@@ -51,6 +52,7 @@ final class AppContainer {
        userService: UserServiceProtocol,
        placeService: PlaceServiceProtocol,
        postService: PostServiceProtocol,
+       postCommentService: PostCommentServiceProtocol,
        achievementService: AchievementServiceProtocol,
        bugReportService: BugReportServiceProtocol,
        aiChatService: AIChatServiceProtocol,
@@ -71,6 +73,7 @@ final class AppContainer {
     self.userService = userService
     self.placeService = placeService
     self.postService = postService
+    self.postCommentService = postCommentService
     self.achievementService = achievementService
     self.bugReportService = bugReportService
     self.aiChatService = aiChatService
@@ -121,6 +124,7 @@ final class AppContainer {
       userService: UserService(repository: userRepository, uploads: uploadRepository),
       placeService: PlaceService(repository: SupabasePlaceRepository(client: client, media: media)),
       postService: PostService(repository: SupabasePostRepository(client: client, media: media), uploads: uploadRepository),
+      postCommentService: PostCommentService(repository: SupabasePostCommentRepository(client: client, media: media)),
       achievementService: AchievementService(repository: SupabaseAchievementRepository(client: client)),
       bugReportService: BugReportService(repository: SupabaseBugReportRepository(client: client)),
       aiChatService: AIChatService(repository: SupabaseAIChatRepository(client: client, projectURL: projectURL)),
@@ -170,6 +174,7 @@ final class AppContainer {
       userService: UserService(repository: userRepository, uploads: uploadRepository),
       placeService: PlaceService(repository: InMemoryPlaceRepository(store: store)),
       postService: PostService(repository: InMemoryPostRepository(store: store), uploads: uploadRepository),
+      postCommentService: PostCommentService(repository: InMemoryPostCommentRepository(store: store)),
       achievementService: AchievementService(repository: InMemoryAchievementRepository(store: store)),
       bugReportService: BugReportService(repository: InMemoryBugReportRepository(store: store)),
       aiChatService: AIChatService(repository: InMemoryAIChatRepository(store: store)),
@@ -203,14 +208,23 @@ final class AppContainer {
       }
     )
     #if DEBUG
-    if StoreDemoLaunch.opensStore { viewModel.selectedTap = .store }
-    if let tab = StoreDemoLaunch.tab { viewModel.selectedTap = tab }
+    // The Store tab is switched off (MainScreen), so its demo routes don't open it.
+    // if StoreDemoLaunch.opensStore { viewModel.selectedTap = .store }
+    if let tab = StoreDemoLaunch.tab, tab != .store { viewModel.selectedTap = tab }
     #endif
     return viewModel
   }
 
   func makeEmergencyViewModel() -> EmergencyViewModel {
     EmergencyViewModel(service: emergencyService)
+  }
+
+  func makeUserProfileViewModel(userId: String) -> UserProfileViewModel {
+    UserProfileViewModel(userId: userId, userService: userService, achievementService: achievementService, postService: postService)
+  }
+
+  func makeNewPasswordViewModel() -> NewPasswordViewModel {
+    NewPasswordViewModel(authService: authService)
   }
 
   func makeAuthViewModel(selectedUserType: UserType? = nil) -> AuthViewModel {
@@ -228,6 +242,11 @@ final class AppContainer {
 
   func makeCommunityViewModel() -> CommunityViewModel {
     CommunityViewModel(postService: postService)
+  }
+
+  /// `currentUserId` decides which comments show a Delete option (the server enforces it).
+  func makePostCommentsViewModel(post: Post, currentUserId: String?) -> PostCommentsViewModel {
+    PostCommentsViewModel(post: post, currentUserId: currentUserId, commentService: postCommentService)
   }
 
   func makeBugReportViewModel() -> BugReportViewModel {

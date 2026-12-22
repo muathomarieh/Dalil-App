@@ -16,6 +16,9 @@ struct SettingsScreen: View {
   @State private var isDeleteConfirmationPresented = false
   /// Title of a feature that isn't built yet; shows a "Coming soon" alert while set.
   @State private var comingSoonFeature: String?
+  @State private var isLanguagePickerPresented = false
+  /// The language just chosen, named in that language; shows the "next launch" note while set.
+  @State private var chosenLanguageName: String?
 
   @Environment(\.openURL) private var openURL
   @AppStorage(AppAccessibility.textSizeKey) private var textSize = AppTextSize.system
@@ -27,6 +30,21 @@ struct SettingsScreen: View {
     let code = Bundle.main.preferredLocalizations.first ?? "en"
     let locale = Locale(identifier: code)
     return locale.localizedString(forLanguageCode: code)?.localizedCapitalized ?? code
+  }
+
+  /// A language named in itself ("English", "العربية"), as iOS lists it.
+  private func languageName(_ language: ContentLanguage) -> String {
+    let locale = Locale(identifier: language.rawValue)
+    return locale.localizedString(forLanguageCode: language.rawValue)?.localizedCapitalized ?? language.rawValue
+  }
+
+  /// Saves the per-app language; iOS applies it when the app next launches.
+  private func choose(_ language: ContentLanguage) {
+    let saved = ContentLanguage(identifier: UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first)
+    // Nothing to do when the app already runs in it and no other choice is waiting for a relaunch.
+    guard language != ContentLanguage.current || saved != language else { return }
+    UserDefaults.standard.set([language.rawValue], forKey: "AppleLanguages")
+    chosenLanguageName = languageName(language)
   }
 
   private var appVersion: String {
@@ -83,9 +101,10 @@ struct SettingsScreen: View {
     return VStack(alignment: .leading, spacing: Spacing.sm) {
       SectionHeader(title: "App Preferences")
       VStack(spacing: 0) {
-        // iOS owns the per-app language (Settings → Dalil → Language); changing it relaunches the app.
+        // The choice is the per-app language of iOS (the same setting as Settings → Dalil → Language),
+        // so the whole app, its content and its dates switch together the next time Dalil opens.
         Button {
-          if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+          isLanguagePickerPresented = true
         } label: {
           SettingRow(icon: "globe", title: "Language", showsChevron: true) {
             Text(appLanguageName)
@@ -94,7 +113,23 @@ struct SettingsScreen: View {
           }
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Opens Settings to change the app language")
+        .accessibilityHint("Choose English or Arabic")
+        .confirmationDialog("Language", isPresented: $isLanguagePickerPresented, titleVisibility: .visible) {
+          ForEach(ContentLanguage.allCases, id: \.self) { language in
+            Button(languageName(language)) { choose(language) }
+          }
+          Button("Cancel", role: .cancel) {}
+        } message: {
+          Text("Dalil will open in the language you choose the next time you start it.")
+        }
+        .alert("Language Changed", isPresented: Binding(
+          get: { chosenLanguageName != nil },
+          set: { if !$0 { chosenLanguageName = nil } }
+        )) {
+          Button("OK", role: .cancel) {}
+        } message: {
+          Text("Dalil will open in \(chosenLanguageName ?? "") the next time you start it. To switch now, close Dalil from the App Switcher and open it again.")
+        }
         Divider().padding(.leading, 70)
         ToggleRow(icon: "moon.fill", title: "Dark Mode", isOn: $appViewModel.isDarkModeEnabled)
       }
