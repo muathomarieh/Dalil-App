@@ -273,6 +273,8 @@ final class WatchVoiceViewModel {
               phase = .speaking
               emotion = .happy
             }
+          case .action:
+            break // the watch doesn't ask for actions
           case .finished(let mood):
             emotion = mood
             speaker.finish()

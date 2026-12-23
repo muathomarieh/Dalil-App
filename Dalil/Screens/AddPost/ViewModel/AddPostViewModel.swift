@@ -85,6 +85,19 @@ final class AddPostViewModel {
     images.remove(at: index)
   }
 
+  // MARK: - Guide draft
+
+  /// Fills in a post the guide wrote; attached photos stay.
+  func apply(_ draft: AgentPostDraft) async {
+    title = draft.title ?? ""
+    text = String(draft.text.prefix(maxCharacters))
+    category = CommunityCategories.allCases.first { $0.postCategory == draft.category } ?? .personal
+    clearLocation()
+    if let placeId = draft.placeId, let place = try? await placeService.getPlace(id: placeId) {
+      tag(place)
+    }
+  }
+
   // MARK: - Location
 
   /// Debounced place search for the location sheet: call whenever `placeQuery` changes (the view's

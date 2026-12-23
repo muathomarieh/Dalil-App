@@ -1,9 +1,11 @@
-// AI chat (docs/AI_PLAN.md): POST /ai-chat { message, conversationId?, placeId?, language? }
+// AI chat (docs/AI_PLAN.md): POST /ai-chat { message, conversationId?, placeId?, language?, actions? }
 // Requires the user's JWT. Answers questions about Dalil's places from the RAG knowledge base
 // (public.knowledge_chunks) with OpenAI, streamed back as Server-Sent Events:
 //
 //   event: meta   data: { conversationId, placeId, sources: [{ place, heading }] }
 //   event: delta  data: { text }                 (many; the reply as it is written)
+//   event: action data: { type: open_place | open_screen | draft_post, … }  (only with `actions: true`; at
+//                       most one, see actions.ts; the app performs it once the reply is done)
 //   event: done   data: { conversationId, emotion }   emotion: happy | thinking | sad | idle
 //   event: error  data: { error: true, code, reason } (instead of `done` if the stream breaks)
 //
@@ -13,7 +15,8 @@
 //
 // Steps: verify the user -> ai_chat_start (cap, conversation, user message, history) -> embed the
 // question -> match_knowledge_chunks (current place + general, user's language first) -> OpenAI
-// Responses API (stream) -> strip the <<emotion:x>> tag -> ai_chat_finish (reply + tokens).
+// Responses API (stream; a function call is checked, sent as `action` and confirmed by a second
+// response) -> strip the <<emotion:x>> tag -> ai_chat_finish (reply + tokens).
 //
 // Secrets: OPENAI_API_KEY (required). Optional: OPENAI_CHAT_MODEL (gpt-6-luna),
 // OPENAI_EMBEDDING_MODEL (text-embedding-3-small; must match tools/rag/ingest.py and vector(1536)),
@@ -22,8 +25,27 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { ApiError, isUuid, readJson, serve } from "../_shared/http.ts";
 import { adminClient, requireUser, rpc } from "../_shared/supabase.ts";
+import {
+  ACTION_RULES,
+  type ActionPlace,
+  actionOutput,
+  actionTools,
+  type AgentAction,
+  CONFIRM_RULES,
+  fallbackConfirmation,
+  historyNote,
+  repeatsDraft,
+  resolveAction,
+} from "./actions.ts";
 import { EmotionTagFilter } from "./emotion.ts";
-import { embed, type InputMessage, type OpenAIConfig, streamResponse } from "./openai.ts";
+import {
+  embed,
+  type FunctionCall,
+  type InputItem,
+  type OpenAIConfig,
+  type StreamEvent,
+  streamResponse,
+} from "./openai.ts";
 import { buildContext, detectLanguage, INSTRUCTIONS, type KnowledgeChunk, type Lang, mergeChunks } from "./prompt.ts";
 import { encodeSSE } from "./sse.ts";
 
@@ -39,6 +61,8 @@ interface ChatRequest {
   conversationId?: unknown;
   placeId?: unknown;
   language?: unknown;
+  /** `true` from app versions that can perform `event: action`. */
+  actions?: unknown;
 }
 
 interface ChatStart {
@@ -82,6 +106,13 @@ async function findPlace(value: unknown): Promise<PlaceRef | null> {
   return (data as PlaceRef | null) ?? null;
 }
 
+/** Every place the oryx can open or tag in a post. */
+async function listPlaces(): Promise<ActionPlace[]> {
+  const { data, error } = await adminClient().from("places").select("id, slug, name, name_ar").order("slug");
+  if (error) console.error("Listing places failed", error);
+  return (data as ActionPlace[] | null) ?? [];
+}
+
 async function matchChunks(embedding: number[], count: number, placeId: string | null, lang: Lang): Promise<KnowledgeChunk[]> {
   return await rpc<KnowledgeChunk[]>(adminClient(), "match_knowledge_chunks", {
     query_embedding: embedding,
@@ -118,25 +149,31 @@ serve(async (req) => {
 
   const abort = new AbortController();
   const embedding = await embed(config, message, abort.signal);
-  const [placeChunks, generalChunks] = await Promise.all([
+  const withActions = body.actions === true;
+  const [placeChunks, generalChunks, places] = await Promise.all([
     place ? matchChunks(embedding, PLACE_MATCHES, place.id, lang) : Promise.resolve([]),
     matchChunks(embedding, place ? GENERAL_MATCHES : MAX_CHUNKS, null, lang),
+    withActions ? listPlaces() : Promise.resolve([]),
   ]);
   const chunks = mergeChunks(placeChunks, generalChunks, MIN_SIMILARITY, MAX_CHUNKS);
 
-  const input: InputMessage[] = [
+  const input: InputItem[] = [
     ...start.history.map((m) => ({ role: m.role, content: m.content })),
     { role: "developer", content: buildContext(chunks, place?.name ?? null) },
     { role: "user", content: message },
   ];
   // Opened before the stream so a refused request is still a plain JSON error.
-  const events = await streamResponse(config, INSTRUCTIONS, input, abort.signal);
+  const instructions = withActions ? `${INSTRUCTIONS}\n\n${ACTION_RULES}` : INSTRUCTIONS;
+  const tools = withActions ? actionTools(places) : undefined;
+  const events = await streamResponse(config, instructions, input, abort.signal, tools);
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const filter = new EmotionTagFilter();
+      let filter = new EmotionTagFilter();
       let reply = "";
-      let usage = { inputTokens: 0, outputTokens: 0 };
+      let call: FunctionCall | null = null;
+      let performed: AgentAction | null = null;
+      const usage = { inputTokens: 0, outputTokens: 0 };
       let failed = false;
       const send = (event: string, payload: unknown) => {
         try {
@@ -146,28 +183,62 @@ serve(async (req) => {
         }
       };
 
+      const write = (text: string) => {
+        if (!text) return;
+        reply += text;
+        send("delta", { text });
+      };
+      /** Streams one response to the app; keeps its function call and adds up the tokens. */
+      const relay = async (events: AsyncGenerator<StreamEvent>) => {
+        for await (const event of events) {
+          switch (event.type) {
+            case "delta":
+              write(filter.push(event.text));
+              break;
+            case "call":
+              call ??= event.call;
+              break;
+            case "completed":
+              usage.inputTokens += event.usage.inputTokens;
+              usage.outputTokens += event.usage.outputTokens;
+          }
+        }
+        write(filter.finish());
+      };
+      /** Sends the action the model asked for, then has it confirmed in words if it wrote none. */
+      const perform = async (call: FunctionCall) => {
+        let action = resolveAction(call, places);
+        if (action && repeatsDraft(action, start.history)) action = null;
+        if (action) {
+          performed = action;
+          send("action", action);
+        }
+        if (action && reply.trim()) return;
+
+        filter = new EmotionTagFilter();
+        if (reply.trim()) write("\n\n");
+        const written = reply.length;
+        try {
+          await relay(await streamResponse(config, `${INSTRUCTIONS}\n\n${CONFIRM_RULES}`, [
+            ...input,
+            { type: "function_call", call_id: call.callId, name: call.name, arguments: call.arguments },
+            { type: "function_call_output", call_id: call.callId, output: actionOutput(call, action, lang) },
+          ], abort.signal));
+        } catch (error) {
+          if (abort.signal.aborted) throw error;
+          console.error("Confirming the action failed", error);
+        }
+        if (!reply.slice(written).trim()) write(fallbackConfirmation(action, lang));
+      };
+
       send("meta", {
         conversationId: start.conversationId,
         placeId: place?.id ?? null,
         sources: chunks.map((c) => ({ place: c.place_slug, heading: c.heading })),
       });
       try {
-        for await (const event of events) {
-          if (event.type === "delta") {
-            const text = filter.push(event.text);
-            if (text) {
-              reply += text;
-              send("delta", { text });
-            }
-          } else {
-            usage = event.usage;
-          }
-        }
-        const rest = filter.finish();
-        if (rest) {
-          reply += rest;
-          send("delta", { text: rest });
-        }
+        await relay(events);
+        if (call) await perform(call);
       } catch (error) {
         failed = true;
         if (!abort.signal.aborted) console.error("Streaming the reply failed", error);
@@ -180,7 +251,7 @@ serve(async (req) => {
         await rpc(adminClient(), "ai_chat_finish", {
           p_user_id: userId,
           p_conversation_id: start.conversationId,
-          p_content: reply,
+          p_content: performed ? `${reply.trimEnd()}\n\n${historyNote(performed, places)}` : reply,
           p_emotion: emotion,
           p_model: config.chatModel,
           p_input_tokens: usage.inputTokens,

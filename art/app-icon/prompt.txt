@@ -1,7 +1,0 @@
-Square iOS app icon for "Dalil" (Arabic for "guide"), a travel guide app for Jordan's heritage sites.
-Design: a tall, rounded arch in clean white, shaped like the narrow opening of Petra's Siq canyon, centered and filling about 60% of the height.
-Inside the arch, a minimal flat silhouette of Petra's Treasury (Al-Khazneh) facade in deep terracotta: columns, a pediment and the round tholos on top, simplified to a few bold shapes.
-At the top of the arch, a small eight-pointed star in warm gold that reads both as an Islamic geometric star and as a compass rose, the symbol of a guide.
-Background: full-bleed smooth gradient from deep rose-terracotta (#A8401E) at the bottom to warm sandstone orange (#F2913F) at the top, with soft warm light.
-Style: modern flat vector app icon, bold simple geometry, high contrast, crisp edges, balanced negative space, clearly readable at 60 px.
-Do NOT include any text, letters, rounded corners, borders, frames, device mockups or outer drop shadows. Output the full square artwork; iOS applies the rounded mask itself.

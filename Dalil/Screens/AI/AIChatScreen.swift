@@ -13,7 +13,9 @@ struct AIChatScreen: View {
 
   // MARK: - Private Properties
   @State private var viewModel: AIChatViewModel
+  @State private var isWriting = false
   @Environment(\.dismiss) private var dismiss
+  @Environment(AppViewModel.self) private var appViewModel
 
   // MARK: - Init
   init(viewModel: AIChatViewModel) {
@@ -32,15 +34,25 @@ struct AIChatScreen: View {
         isTalking: viewModel.isMascotTalking,
         waveCount: viewModel.mascotWaveCount
       )
-      .frame(height: viewModel.messages.isEmpty ? 300 : 170)
+      // Shrinks when the keyboard leaves less room: content taller than the screen would push the
+      // text field behind the keyboard.
+      .frame(minHeight: 80, maxHeight: mascotHeight)
       .frame(maxWidth: .infinity)
       .padding(.top, Spacing.xs)
-      .animation(.smooth, value: viewModel.messages.isEmpty)
+      .animation(.smooth, value: mascotHeight)
 
       if viewModel.messages.isEmpty {
-        EmptyStateView(placeName: viewModel.placeName)
-          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-          .padding(.top, Spacing.md)
+        // The greeting takes the height it needs, the oryx gets the rest; scrolls with very large text.
+        ViewThatFits(in: .vertical) {
+          EmptyStateView(placeName: viewModel.placeName)
+          ScrollView { EmptyStateView(placeName: viewModel.placeName) }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, Spacing.md)
+        .layoutPriority(1)
+
+        Spacer(minLength: 0)
+          .layoutPriority(-1)
       } else {
         ScrollView {
           LazyVStack(spacing: Spacing.md) {
@@ -60,19 +72,45 @@ struct AIChatScreen: View {
       }
     }
     .safeAreaInset(edge: .bottom) {
-      AITextField(text: $viewModel.draft, isSendEnabled: viewModel.canSend, onSend: viewModel.send)
+      AITextField(text: $viewModel.draft, isSendEnabled: viewModel.canSend, onSend: viewModel.send,
+                  onFocusChange: { isWriting = $0 })
     }
     .background(Color.appBackground.ignoresSafeArea())
     .toolbar(.hidden, for: .navigationBar)
-    .task { viewModel.greet() }
+    .task {
+      viewModel.greet()
+      #if DEBUG
+      if let question = StoreDemoLaunch.chatQuestion, viewModel.messages.isEmpty {
+        viewModel.draft = question
+        viewModel.send()
+      }
+      #endif
+    }
+    .onChange(of: viewModel.requestedAction) { performRequestedAction() }
     // This screen has its own oryx.
     .hidesVoiceAgent()
     // Leaving the chat cancels a reply in progress.
     .onDisappear { viewModel.stop() }
+  }
+
+  private var mascotHeight: CGFloat {
+    if viewModel.messages.isEmpty { return 300 }
+    return isWriting ? 96 : 170
+  }
+
+  /// "Open Petra", "write a post about…": the guide has answered, now do it.
+  private func performRequestedAction() {
+    guard let action = viewModel.takeAction() else { return }
+    if case .openPlace(let id) = action, id == viewModel.placeId {
+      dismiss() // the place's page is right under this chat
+    } else {
+      appViewModel.perform(action)
+    }
   }
 }
 
 // MARK: - Previews
 #Preview {
   AIChatScreen(viewModel: PreviewContainer.make().makeAIChatViewModel())
+    .previewEnvironment()
 }

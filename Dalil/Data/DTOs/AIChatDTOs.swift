@@ -13,12 +13,14 @@ nonisolated struct AIChatRequestDTO: Encodable, Sendable, Equatable {
   let conversationId: String?
   let placeId: String?
   let language: String?
+  let actions: Bool
 
   init(_ request: AIChatRequest) {
     message = request.message
     conversationId = request.conversationId
     placeId = request.placeId
     language = request.language
+    actions = request.supportsActions
   }
 }
 
@@ -30,6 +32,16 @@ nonisolated struct AIChatMetaDTO: Decodable, Sendable {
 /// `event: delta` — the next piece of the reply.
 nonisolated struct AIChatDeltaDTO: Decodable, Sendable {
   let text: String
+}
+
+/// `event: action` — which fields are set depends on `type`.
+nonisolated struct AIChatActionDTO: Decodable, Sendable {
+  let type: String
+  let placeId: String?
+  let screen: String?
+  let title: String?
+  let text: String?
+  let category: String?
 }
 
 /// `event: done` — the reply is complete.

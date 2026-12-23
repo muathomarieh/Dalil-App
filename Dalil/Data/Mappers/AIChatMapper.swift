@@ -19,12 +19,34 @@ nonisolated enum AIChatMapper {
       return .started(conversationId: try decoder.decode(AIChatMetaDTO.self, from: data).conversationId.lowercased())
     case "delta":
       return .text(try decoder.decode(AIChatDeltaDTO.self, from: data).text)
+    case "action":
+      return action(from: try decoder.decode(AIChatActionDTO.self, from: data)).map(AIChatEvent.action)
     case "done":
       let done = try decoder.decode(AIChatDoneDTO.self, from: data)
       return .finished(emotion: emotion(from: done.emotion))
     case "error":
       let body = try? decoder.decode(APIErrorBody.self, from: data)
       throw APIError.map(code: body?.code, status: 500, reason: body?.reason)
+    default:
+      return nil
+    }
+  }
+
+  /// `nil` for an action this version of the app doesn't know: the reply still shows.
+  static func action(from dto: AIChatActionDTO) -> AgentAction? {
+    switch dto.type {
+    case "open_place":
+      return dto.placeId.map { .openPlace(id: $0.lowercased()) }
+    case "open_screen":
+      return dto.screen.flatMap(AgentScreen.init(rawValue:)).map(AgentAction.openScreen)
+    case "draft_post":
+      guard let text = dto.text, !text.isEmpty else { return nil }
+      return .draftPost(AgentPostDraft(
+        title: dto.title,
+        text: text,
+        category: dto.category.flatMap(PostCategory.init(rawValue:)) ?? .personal,
+        placeId: dto.placeId?.lowercased()
+      ))
     default:
       return nil
     }

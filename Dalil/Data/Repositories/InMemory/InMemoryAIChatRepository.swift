@@ -27,7 +27,8 @@ final class InMemoryAIChatRepository: AIChatRepositoryProtocol {
     guard store.currentUser != nil else {
       return AsyncThrowingStream { $0.finish(throwing: DataError.unauthorized) }
     }
-    let (reply, emotion) = cannedReply(for: request)
+    let action = request.supportsActions ? action(for: request.message) : nil
+    let (reply, emotion) = action.map { (confirmation(of: $0), .happy) } ?? cannedReply(for: request)
     let conversationId = request.conversationId ?? UUID().uuidString.lowercased()
     let delay = wordDelay
 
@@ -35,6 +36,7 @@ final class InMemoryAIChatRepository: AIChatRepositoryProtocol {
       let task = Task {
         do {
           continuation.yield(.started(conversationId: conversationId))
+          if let action { continuation.yield(.action(action)) }
           let words = reply.split(separator: " ", omittingEmptySubsequences: false)
           for (index, word) in words.enumerated() {
             if delay > .zero { try await Task.sleep(for: delay) }
@@ -52,10 +54,37 @@ final class InMemoryAIChatRepository: AIChatRepositoryProtocol {
   }
 
   // MARK: - Private Methods
+
+  /// "Open Petra", "open settings", "write a post about …" (English only; the real guide understands more).
+  private func action(for message: String) -> AgentAction? {
+    let request = message.lowercased()
+    if request.hasPrefix("open ") {
+      let target = request.dropFirst("open ".count)
+      if let place = place(in: request) { return .openPlace(id: place.id) }
+      return AgentScreen.allCases.first { target.contains($0.rawValue) }.map(AgentAction.openScreen)
+    }
+    if let subject = message.range(of: "post about ", options: .caseInsensitive).map({ message[$0.upperBound...] }), !subject.isEmpty {
+      let text = subject.prefix(1).uppercased() + subject.dropFirst()
+      return .draftPost(AgentPostDraft(text: "\(text) #Jordan", category: .personal, placeId: place(in: request)?.id))
+    }
+    return nil
+  }
+
+  private func confirmation(of action: AgentAction) -> String {
+    switch action {
+    case .openPlace, .openScreen: "Sure, opening it for you."
+    case .draftPost: "I wrote a draft for you. Check it, then tap Post."
+    }
+  }
+
+  private func place(in question: String) -> Place? {
+    store.places.first { question.contains($0.name.lowercased()) || question.contains($0.id) }
+  }
+
   private func cannedReply(for request: AIChatRequest) -> (String, MascotEmotion) {
     let question = request.message.lowercased()
     let place = store.places.first { $0.id == request.placeId }
-      ?? store.places.first { question.contains($0.name.lowercased()) || question.contains($0.id) }
+      ?? place(in: question)
 
     guard let place else {
       return ("I'm Dalil's guide for Petra, Qusayr Amra and Qasr Kharana. Ask me about their history, what to see or when to visit!", .happy)

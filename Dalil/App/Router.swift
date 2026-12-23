@@ -10,9 +10,16 @@ import SwiftUI
 @Observable
 class AppRouter {
   var path = NavigationPath()
+  /// `path.count` with the post editor on top; `nil` once it was closed.
+  private var postEditorDepth: Int?
+
+  var isPostEditorOnTop: Bool { postEditorDepth == path.count }
   
   func push(_ route: Route) {
+    // Screens can also close without the router (back swipe), so forget an editor that is gone.
+    if let depth = postEditorDepth, path.count < depth { postEditorDepth = nil }
     path.append(route)
+    if route == .addPost { postEditorDepth = path.count }
   }
   
   func pop() {
@@ -20,6 +27,7 @@ class AppRouter {
   }
   
   func popToRoot() {
+    postEditorDepth = nil
     path = NavigationPath()
   }
 }

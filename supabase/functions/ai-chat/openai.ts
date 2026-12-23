@@ -1,8 +1,9 @@
 // Minimal OpenAI client over fetch (no SDK): embeddings and a streamed Responses API call.
 //   POST https://api.openai.com/v1/embeddings   { model, input }            -> data[0].embedding
 //   POST https://api.openai.com/v1/responses    { model, instructions, input, stream: true, store: false }
-//     SSE events used: response.output_text.delta { delta }, response.completed { response.usage },
-//     response.incomplete, response.failed { response.error }, error { message }.
+//     optional: tools, parallel_tool_calls: false (at most one function call per response)
+//     SSE events used: response.output_text.delta { delta }, response.output_item.done { item } (a
+//     finished function call), response.completed { response.usage }, response.incomplete, response.failed { response.error }, error { message }.
 import { ApiError } from "../_shared/http.ts";
 import { readSSE } from "./sse.ts";
 
@@ -22,6 +23,28 @@ export interface InputMessage {
   content: string;
 }
 
+/** The two items that tell the model what its function call did (`store: false`, so both are resent). */
+export type FunctionItem =
+  | { type: "function_call"; call_id: string; name: string; arguments: string }
+  | { type: "function_call_output"; call_id: string; output: string };
+
+export type InputItem = InputMessage | FunctionItem;
+
+export interface FunctionTool {
+  type: "function";
+  name: string;
+  description: string;
+  strict: true;
+  parameters: Record<string, unknown>;
+}
+
+export interface FunctionCall {
+  callId: string;
+  name: string;
+  /** JSON, as the model wrote it. */
+  arguments: string;
+}
+
 export interface Usage {
   inputTokens: number;
   outputTokens: number;
@@ -29,6 +52,7 @@ export interface Usage {
 
 export type StreamEvent =
   | { type: "delta"; text: string }
+  | { type: "call"; call: FunctionCall }
   | { type: "completed"; usage: Usage; incomplete: boolean };
 
 /** Upstream trouble (quota, outage, bad key) never leaks details to the app. */
@@ -55,8 +79,9 @@ export async function embed(config: OpenAIConfig, text: string, signal?: AbortSi
 export async function streamResponse(
   config: OpenAIConfig,
   instructions: string,
-  input: InputMessage[],
+  input: InputItem[],
   signal?: AbortSignal,
+  tools?: FunctionTool[],
 ): Promise<AsyncGenerator<StreamEvent>> {
   const body: Record<string, unknown> = {
     model: config.chatModel,
@@ -66,6 +91,10 @@ export async function streamResponse(
     store: false,
     max_output_tokens: config.maxOutputTokens,
   };
+  if (tools) {
+    body.tools = tools;
+    body.parallel_tool_calls = false;
+  }
   if (config.reasoningEffort) body.reasoning = { effort: config.reasoningEffort };
 
   const response = await fetch(`${API_BASE}/responses`, {
@@ -82,6 +111,7 @@ interface RawEvent {
   type?: string;
   delta?: string;
   message?: string;
+  item?: { type?: string; call_id?: string; name?: string; arguments?: string };
   response?: {
     usage?: { input_tokens?: number; output_tokens?: number } | null;
     error?: { message?: string } | null;
@@ -89,7 +119,7 @@ interface RawEvent {
   };
 }
 
-/** Turns the Responses API SSE stream into text deltas and one final `completed`. */
+/** Turns the Responses API SSE stream into text deltas, function calls and one final `completed`. */
 export async function* parseResponseStream(body: ReadableStream<Uint8Array>): AsyncGenerator<StreamEvent> {
   for await (const sse of readSSE(body)) {
     if (sse.data === "[DONE]") break;
@@ -103,6 +133,13 @@ export async function* parseResponseStream(body: ReadableStream<Uint8Array>): As
       case "response.output_text.delta":
         if (event.delta) yield { type: "delta", text: event.delta };
         break;
+      case "response.output_item.done": {
+        const item = event.item;
+        if (item?.type === "function_call" && item.call_id && item.name) {
+          yield { type: "call", call: { callId: item.call_id, name: item.name, arguments: item.arguments ?? "" } };
+        }
+        break;
+      }
       case "response.completed":
       case "response.incomplete": {
         const usage = event.response?.usage;

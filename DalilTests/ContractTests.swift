@@ -53,6 +53,18 @@ struct ContractTests {
     #expect(ids == Set(PreviewAppStoreClient.defaultCatalog.map(\.appStoreProductId)))
   }
 
+  /// `ai-chat/actions.ts` and the app name the same screens and post categories.
+  @Test func guideActionsMatchTheServer() throws {
+    let source = try String(contentsOf: Migrations.directory().deletingLastPathComponent()
+      .appending(path: "functions/ai-chat/actions.ts"), encoding: .utf8)
+    func names(_ constant: String) throws -> Set<String> {
+      let line = try #require(source.split(separator: "\n").first { $0.hasPrefix("export const \(constant) = [") })
+      return Set(line.matches(of: /"([a-z_]+)"/).map { String($0.output.1) })
+    }
+    #expect(try names("SCREENS") == Set(AgentScreen.allCases.map(\.rawValue)))
+    #expect(try names("POST_CATEGORIES") == Set(CommunityCategories.allCases.map(\.postCategory.rawValue)))
+  }
+
   @Test(arguments: [
     ProfileRowDTO.columns, UserSettingsRowDTO.columns, UserSummaryRowDTO.columns, PlaceRowDTO.columns,
     ARExperienceRowDTO.columns, AchievementRowDTO.columns, UserAchievementRowDTO.columns,

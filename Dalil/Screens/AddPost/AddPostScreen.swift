@@ -76,7 +76,14 @@ struct AddPostScreen: View {
     .disabled(viewModel.isSubmitting)
     .interactiveDismissDisabled(viewModel.hasDraft)
     .onAppear {
-      focusedField = .body
+      // A post written by the guide is there to be read first, so the keyboard stays down.
+      if appVM.postDraft == nil { focusedField = .body }
+    }
+    .task(id: appVM.postDraft) {
+      guard let draft = appVM.takePostDraft() else { return }
+      focusedField = nil
+      // On its own: taking the draft changes this task's id, which would cancel the place lookup.
+      Task { await viewModel.apply(draft) }
     }
     .onChange(of: pickerItems) { _, items in
       guard !items.isEmpty else { return }

@@ -56,6 +56,29 @@ struct AIChatMapperTests {
     #expect(try AIChatMapper.event(from: .init(event: "message", data: "{}")) == nil)
   }
 
+  @Test func mapsActions() throws {
+    func action(_ json: String) throws -> AIChatEvent? {
+      try AIChatMapper.event(from: .init(event: "action", data: json))
+    }
+    #expect(try action(#"{"type":"open_place","placeId":"ABC-1","placeName":"Petra"}"#) == .action(.openPlace(id: "abc-1")))
+    #expect(try action(#"{"type":"open_screen","screen":"report_problem"}"#) == .action(.openScreen(.reportProblem)))
+    #expect(try action(#"{"type":"draft_post","title":null,"text":"The Siq at dawn.","category":"adventure","placeId":"P-1"}"#)
+      == .action(.draftPost(AgentPostDraft(text: "The Siq at dawn.", category: .adventure, placeId: "p-1"))))
+    // Newer server, older app: the reply still shows, nothing is performed.
+    #expect(try action(#"{"type":"open_ar","placeId":"p-1"}"#) == nil)
+    #expect(try action(#"{"type":"open_screen","screen":"moon"}"#) == nil)
+    #expect(try action(#"{"type":"draft_post","text":""}"#) == nil)
+  }
+
+  @Test func asksForActionsOnlyWhenTheScreenCanPerformThem() throws {
+    func flag(_ request: AIChatRequest) throws -> Bool? {
+      let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(AIChatRequestDTO(request))) as? [String: Any]
+      return json?["actions"] as? Bool
+    }
+    #expect(try flag(AIChatRequest(message: "Hi")) == false)
+    #expect(try flag(AIChatRequest(message: "Hi", supportsActions: true)) == true)
+  }
+
   @Test func unknownOrMissingEmotionIsHappy() {
     #expect(AIChatMapper.emotion(from: "ecstatic") == .happy)
     #expect(AIChatMapper.emotion(from: nil) == .happy)
@@ -194,6 +217,21 @@ struct AIChatServiceTests {
     #expect(text.contains("Petra"))
   }
 
+  @Test func inMemoryGuideOffersActionsOnlyWhenAsked() async throws {
+    let service = AIChatService(repository: InMemoryAIChatRepository(store: SampleData.makeStore(signedIn: true), wordDelay: .zero))
+    func actions(_ message: String, supported: Bool) async throws -> [AgentAction] {
+      var actions: [AgentAction] = []
+      for try await event in service.send(AIChatRequest(message: message, supportsActions: supported)) {
+        if case .action(let action) = event { actions.append(action) }
+      }
+      return actions
+    }
+    #expect(try await actions("Open Petra", supported: true) == [.openPlace(id: "petra")])
+    #expect(try await actions("Open settings", supported: true) == [.openScreen(.settings)])
+    #expect(try await actions("Tell me about Petra", supported: true).isEmpty)
+    #expect(try await actions("Open Petra", supported: false).isEmpty)
+  }
+
   @Test func inMemoryGuideRequiresSignIn() async {
     let service = AIChatService(repository: InMemoryAIChatRepository(store: SampleData.makeStore(signedIn: false), wordDelay: .zero))
     await #expect(throws: DataError.unauthorized) {
@@ -287,6 +325,29 @@ struct AIChatViewModelTests {
     #expect(viewModel.mascotEmotion == .idle)
     await waitUntil { service.cancelled }
     #expect(service.cancelled, "leaving the screen stops the request")
+  }
+
+  @Test func handsOverAnActionOnceWhenTheReplyIsComplete() async {
+    let service = ScriptedAIChatService([
+      .events([.started(conversationId: "c-1"), .action(.openPlace(id: "petra")), .text("Opening Petra."), .finished(emotion: .happy)]),
+      .failure(DataError.network, after: [.action(.openPlace(id: "petra")), .text("Opening")]),
+    ])
+    let viewModel = makeViewModel(service)
+
+    viewModel.draft = "Open Petra"
+    viewModel.send()
+    #expect(viewModel.requestedAction == nil)
+    await waitUntil { !viewModel.isReplying }
+    #expect(service.requests.first?.supportsActions == true)
+    #expect(viewModel.messages.last?.text == "Opening Petra.")
+    #expect(viewModel.takeAction() == .openPlace(id: "petra"))
+    #expect(viewModel.takeAction() == nil)
+
+    // A reply that failed half-way does nothing.
+    viewModel.draft = "Open Petra"
+    viewModel.send()
+    await waitUntil { !viewModel.isReplying }
+    #expect(viewModel.requestedAction == nil)
   }
 
   @Test func aiChatIgnoresBlankDrafts() {

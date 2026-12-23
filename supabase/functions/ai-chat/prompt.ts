@@ -33,7 +33,7 @@ Finish every reply with one last line containing exactly <<emotion:X>>, where X 
 happy (a helpful answer or a greeting), thinking (a nuanced or debated topic), sad (you can't help, or bad news), idle (neutral small talk).
 Write nothing after that line.`;
 
-const ARABIC = /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/g;
+const ARABIC = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/g;
 const LATIN = /[A-Za-z]/g;
 
 /** The language of the question: its script wins; `hint` (the app's language) breaks ties. */

@@ -13,12 +13,16 @@ migrations. **The Apple Watch app (§12) is built**: Explore plus the oryx voice
 watch simulator end to end against the live functions (recorded questions in English and Arabic,
 OpenAI voice). Not tried on a real watch yet.
 
+Status (2026-12-23): **the first agent actions (§9) are built and live** on `ai-chat`: open a place, open
+a screen, draft a post, by text and by voice. The app side needs the next build; older builds and the
+watch don't ask for actions, so nothing changes for them.
+
 ## 1. What we build
 
 | Phase | Feature | Status | What the user gets |
 |---|---|---|---|
 | A | **AI chat** ("Ask the guide") | built | A Jordan travel guide that answers in Arabic or English, grounded in Dalil's own place guides (RAG), streamed while the oryx talks. Opened from the AI tab or from a place's Details screen (then focused on that place). |
-| B | **AI agent** | plan | The same chat, able to *do* things through tools: plan a day, open a place, add a product to the bag, draft a post. Anything that changes data needs a tap to confirm. |
+| B | **AI agent** (§9) | first actions built | The same chat and voice guide, able to *do* things: open a place, open a screen, draft a post. Later: plan a day, add a product to the bag. Anything that changes data needs a tap to confirm. |
 | C | Polish | plan | Saved conversations list, voice input, suggested prompts, the oryx reacting to tool calls. |
 
 ## 2. Architecture
@@ -46,6 +50,7 @@ AIChatScreen ─ AIChatViewModel ─ AIChatServiceProtocol ─ AIChatRepositoryP
 |---|---|---|
 | `meta` | `{ conversationId }` | `.started(conversationId:)`, sent back for follow-ups |
 | `delta` | `{ text }` | `.text(_)` |
+| `action` | `{ type, … }` (§9), only when the request has `actions: true` | `.action(_)`, performed once the reply is done |
 | `done` | `{ conversationId, emotion }` | `.finished(emotion:)` |
 | `error` | `{ error, code, reason }` | throws `DataError` (`AIChatMapper`) |
 
@@ -118,9 +123,13 @@ Leaving the screen cancels the reply (and the HTTP request); text already receiv
 ## 7. Tests
 
 - SQL: `supabase/tests/ai_chat_test.sql` (RLS, cap, Amman day, history, `match_knowledge_chunks`).
-- Deno: `deno test supabase/functions/ai-chat/` (emotion tag stripping, SSE reading and writing, OpenAI stream parsing, language detection, chunk merging, context).
+- Deno: `deno test supabase/functions/ai-chat/` (emotion tag stripping, SSE reading and writing, OpenAI stream parsing, language detection, chunk merging, context, agent actions).
 - iOS: `DalilTests/AIChatTests.swift` (SSE parser, mapper, `SupabaseAIChatRepository` with
-  `StubURLProtocol`, service, view model with a scripted service).
+  `StubURLProtocol`, service, view model with a scripted service) and `AgentActionTests.swift` (§9).
+- UI, against the live backend: `DalilUITests/AgentActionUITests.swift` asks by chat and by voice in the
+  simulator and checks what opens. Skipped unless `TEST_RUNNER_DALIL_SHOTS_DIR`,
+  `TEST_RUNNER_DALIL_TEST_EMAIL` and `TEST_RUNNER_DALIL_TEST_PASSWORD` are set; each run asks OpenAI 5
+  questions.
 
 ## 8. Going live (owner steps)
 
@@ -132,7 +141,29 @@ Leaving the screen cancels the reply (and the HTTP request); text already receiv
 4. Ingest: `SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… OPENAI_API_KEY=… python3 tools/rag/ingest.py`
    (dry run), then the same with `--yes`.
 
-## 9. Phase B: agent tools (plan)
+## 9. Phase B: agent actions
+
+### Built
+
+| Function (`actions.ts`) | What the app does | Limits |
+|---|---|---|
+| `open_place(place)` | Opens the place's page | Only places in the `places` table; for others the oryx says there is no page yet |
+| `open_screen(screen)` | `home`, `community`, `profile`, `settings`, `emergency`, `report_problem` | Opening only: it never calls 911 or changes a setting |
+| `draft_post(title, text, category, place)` | Opens the post editor filled in | The user edits and taps Post; nothing is saved before that |
+
+- **It opens and drafts, never more.** No function publishes, deletes, calls, signs out or touches the account.
+- **Flow:** the app sends `actions: true` → the model may call one function → the server checks the
+  arguments (`resolveAction`) and sends `event: action` → a second, short response confirms it in words →
+  the app performs the action once the reply is done.
+- The saved reply ends with a hidden `[App note: …]` recording the action, so "make it shorter" can
+  rewrite the last draft. The app does not show it.
+- A draft identical to the last one is refused (`repeatsDraft`): "publish it" must not reset the user's edits.
+- A topic is enough for a draft; with no topic at all the oryx asks for one (most of the time: the model
+  sometimes picks a general topic itself).
+- Requests without `actions: true` (older builds, the watch) get the plain chat.
+- An action costs a second response: about twice the tokens of a question, still about $0.001.
+
+### Later (plan)
 
 | Tool | Reads/writes | Confirmation |
 |---|---|---|
@@ -142,7 +173,6 @@ Leaving the screen cancels the reply (and the HTTP request); text already receiv
 | `search_products(query, kind?)` | store catalog | none |
 | `plan_itinerary(days, interests, start_place?)` | reads places, returns a plan | none (nothing saved) |
 | `add_to_bag(product_id, quantity)` | cart | **app shows a confirm card** |
-| `draft_post(title, text, hashtags, place_id?)` | nothing; opens AddPost pre-filled | user posts it |
 
 - Tools run in the Edge Function with a Supabase client built from the *user's* JWT, so RLS applies.
 - Results the app can act on come back as structured blocks, rendered as cards ("Open Petra").

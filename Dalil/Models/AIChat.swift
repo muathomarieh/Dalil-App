@@ -17,16 +17,21 @@ nonisolated struct AIChatRequest: Hashable, Sendable {
   var placeId: String?
   /// The app's language ("en" / "ar"). The guide answers in the question's language; this only breaks ties.
   var language: String?
+  /// This screen can perform `AIChatEvent.action` (the watch can't, so the guide isn't offered them there).
+  var supportsActions = false
 
   static let maxMessageLength = 1000
 }
 
-/// What the guide's reply stream emits, in order: `started`, any number of `text`, then `finished`.
+/// What the guide's reply stream emits, in order: `started`, any number of `text`
+/// (and at most one `action`), then `finished`.
 nonisolated enum AIChatEvent: Hashable, Sendable {
   /// The thread the reply belongs to (send it back as `conversationId` for follow-ups).
   case started(conversationId: String)
   /// The next piece of the reply.
   case text(String)
+  /// The user asked the guide to do something. Perform it once the reply is complete.
+  case action(AgentAction)
   /// The reply is complete; the oryx shows this mood.
   case finished(emotion: MascotEmotion)
 }

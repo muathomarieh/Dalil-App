@@ -34,7 +34,15 @@ struct EmptyStateView: View {
           .foregroundStyle(.secondary)
           .multilineTextAlignment(.center)
           .padding(.horizontal, 40)
+
+        Text("I can also open places and screens for you, or write a post draft.")
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+          .multilineTextAlignment(.center)
+          .padding(.horizontal, 40)
       }
+      // Never cut short to make room for the keyboard.
+      .fixedSize(horizontal: false, vertical: true)
       
     }
     

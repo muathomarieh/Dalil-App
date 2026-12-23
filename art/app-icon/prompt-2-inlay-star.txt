@@ -1,0 +1,4 @@
+Edit the reference app icon. Keep the carved Petra-sandstone Arabic letter dal (د) exactly as it is: same shape, size, position, strata colours and stone texture, and the same cream background.
+Remove the separate gold star floating in the upper left completely, so nothing at all sits above or beside the letter: the letter must read as د and never as ذ (no dot).
+Instead, inlay a small seven-pointed star in polished gold flush INTO the stone surface near the top end of the letter's upper stroke, like a gold inlay set in carved rock, fully inside the letter's outline, with a faint warm glint.
+Leave the rest of the background plain and empty. Modern minimal premium iOS app icon, crisp edges, readable at 60 px. No text, no other letters, no rounded corners, borders or drop shadows; full square artwork.

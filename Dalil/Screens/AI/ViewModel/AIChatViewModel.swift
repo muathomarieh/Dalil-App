@@ -41,8 +41,11 @@ final class AIChatViewModel {
   private(set) var mascotWaveCount = 0
   /// A reply is being streamed.
   private(set) var isReplying = false
+  /// What the user asked the guide to do, once its reply is complete. The screen performs it (`takeAction()`).
+  private(set) var requestedAction: AgentAction?
   /// The place the chat was opened from, shown in the header.
   let placeName: String?
+  let placeId: String?
 
   var draft = "" {
     didSet { updateListening() }
@@ -54,7 +57,6 @@ final class AIChatViewModel {
 
   // MARK: - Dependencies
   private let chatService: AIChatServiceProtocol
-  private let placeId: String?
   private let language: String?
 
   // MARK: - Private Properties
@@ -63,14 +65,17 @@ final class AIChatViewModel {
   private var moodTask: Task<Void, Never>?
   private let moodTiming: MoodTiming
 
-  /// How long the oryx keeps talking / keeps its mood after a reply. Tests pass `.instant`.
+  /// How long the oryx keeps talking / keeps its mood after a reply, and how long the reply stays on
+  /// screen before an action leaves it. Tests pass `.instant`.
   nonisolated struct MoodTiming: Sendable {
     var minTalk: Duration = .seconds(1.5)
     var maxTalk: Duration = .seconds(5)
     var perCharacter: Duration = .milliseconds(30)
     var moodHold: Duration = .seconds(3)
+    var beforeAction: Duration = .seconds(1)
 
-    static let instant = MoodTiming(minTalk: .zero, maxTalk: .zero, perCharacter: .zero, moodHold: .zero)
+    static let instant = MoodTiming(minTalk: .zero, maxTalk: .zero, perCharacter: .zero, moodHold: .zero,
+                                    beforeAction: .zero)
   }
 
   // MARK: - Init
@@ -105,12 +110,19 @@ final class AIChatViewModel {
   func stop() {
     replyTask?.cancel()
     replyTask = nil
+    requestedAction = nil
     moodTask?.cancel()
     moodTask = nil
     finishStreaming()
     isReplying = false
     isMascotTalking = false
     mascotEmotion = .idle
+  }
+
+  /// Hands the requested action to the screen, once.
+  func takeAction() -> AgentAction? {
+    defer { requestedAction = nil }
+    return requestedAction
   }
 
   func startNewChat() {
@@ -129,11 +141,13 @@ final class AIChatViewModel {
     isMascotTalking = false
     mascotEmotion = .thinking
 
-    let request = AIChatRequest(message: text, conversationId: conversationId, placeId: placeId, language: language)
+    let request = AIChatRequest(message: text, conversationId: conversationId, placeId: placeId, language: language,
+                                supportsActions: true)
     let events = chatService.send(request)
 
     replyTask = Task { [weak self] in
       var emotion: MascotEmotion = .happy
+      var action: AgentAction?
       var talkStart: ContinuousClock.Instant?
       do {
         for try await event in events {
@@ -148,6 +162,8 @@ final class AIChatViewModel {
               isMascotTalking = true
             }
             update(id) { $0.text += piece }
+          case .action(let requested):
+            action = requested
           case .finished(let mood):
             emotion = mood
           }
@@ -161,6 +177,11 @@ final class AIChatViewModel {
             $0.isError = true
           }
           emotion = .sad
+        }
+        if let action {
+          // A moment to read the reply before another screen covers it.
+          try await Task.sleep(for: moodTiming.beforeAction)
+          requestedAction = action
         }
         isReplying = false
         replyTask = nil

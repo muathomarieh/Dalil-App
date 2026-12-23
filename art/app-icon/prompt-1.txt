@@ -1,0 +1,8 @@
+Square iOS app icon for "Dalil" (Arabic for "guide"), a travel guide app for Jordan's heritage sites. Keep the composition of the reference image and make it a polished, premium icon.
+
+Main shape: one bold Arabic letter dal (د), the first letter of دليل, centered and large: a thick stroke that starts at the upper middle, runs diagonally down to the right, turns in a soft rounded corner and runs left along the bottom, ending in a small upturned tail. It must read clearly as the Arabic letter د, not as a J or a hook.
+The letter is carved from Petra's rose-red sandstone: soft wavy horizontal strata bands from pale cream and peach at the top through orange and rose-red to deep plum at the bottom, with a subtle carved-stone bevel and fine natural grain, like the banded rock walls of Petra, but clean and modern.
+Upper left, in the open space beside the letter: a small seven-pointed star in warm polished gold (as on the flag of Jordan), the guiding star, with a faint warm glow.
+Background: smooth warm cream gradient (#FBF3E8 at the top to #F1DFC8 at the bottom), plain, with soft light.
+Style: modern minimal app icon in the style of a premium Apple design, one clear focal shape, generous negative space, crisp edges, clearly readable at 60 px.
+Do NOT include any other text or letters, rounded corners, borders, frames, device mockups or outer drop shadows. Output the full square artwork; iOS applies the rounded mask itself.

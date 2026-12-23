@@ -54,6 +54,9 @@ final class VoiceAgentViewModel {
   private(set) var isFollowUp = false
   /// The place screen on top, so questions focus on it.
   private(set) var place: VoicePlaceContext?
+  /// What the user asked the guide to do, once its reply has arrived (the voice keeps reading while the
+  /// screen changes). `RootScreen` performs it (`takeAction()`).
+  private(set) var requestedAction: AgentAction?
 
   /// "يا دليل" / "Hey Dalil" hands-free (off by default: it keeps the microphone open).
   var isWakeWordEnabled: Bool {
@@ -214,6 +217,12 @@ final class VoiceAgentViewModel {
     conversationId = nil
     mascotEmotion = .idle
     returnToRest()
+  }
+
+  /// Hands the requested action to `RootScreen`, once.
+  func takeAction() -> AgentAction? {
+    defer { requestedAction = nil }
+    return requestedAction
   }
 
   func hideOryx() {
@@ -413,9 +422,11 @@ final class VoiceAgentViewModel {
     speaker.start(language: language)
 
     let request = AIChatRequest(message: String(question.prefix(AIChatRequest.maxMessageLength)),
-                                conversationId: conversationId, placeId: place?.id, language: language.rawValue)
+                                conversationId: conversationId, placeId: place?.id, language: language.rawValue,
+                                supportsActions: true)
     let events = chatService.send(request)
     replyTask = Task { [weak self] in
+      var action: AgentAction?
       do {
         for try await event in events {
           guard let self else { return }
@@ -425,6 +436,8 @@ final class VoiceAgentViewModel {
           case .text(let piece):
             reply += piece
             speaker.append(piece)
+          case .action(let requested):
+            action = requested
           case .finished(let mood):
             replyMood = mood
           }
@@ -437,6 +450,7 @@ final class VoiceAgentViewModel {
         } else {
           speaker.finish()
         }
+        requestedAction = action
       } catch {
         guard let self, !(error is CancellationError), !Task.isCancelled else { return }
         replyTask = nil

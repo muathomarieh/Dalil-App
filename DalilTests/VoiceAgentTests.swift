@@ -222,6 +222,24 @@ struct VoiceAgentViewModelTests {
     #expect(viewModel.isPanelVisible)
   }
 
+  @Test func handsOverAnActionWhileTheVoiceKeepsReading() async {
+    let chat = ScriptedAIChatService([
+      .events([.started(conversationId: "c-1"), .action(.openScreen(.settings)), .text("Opening settings."), .finished(emotion: .happy)]),
+    ])
+    let (viewModel, listener, speaker) = makeViewModel(chat: chat)
+    viewModel.activate()
+    viewModel.oryxTapped()
+    await waitUntil { listener.isListening }
+    listener.send(.ready)
+    listener.send(.transcript("Open settings"))
+    await waitUntil { viewModel.requestedAction != nil }
+    #expect(chat.requests.first?.supportsActions == true)
+    #expect(speaker.isComplete)
+    #expect(speaker.text == "Opening settings.")
+    #expect(viewModel.takeAction() == .openScreen(.settings))
+    #expect(viewModel.takeAction() == nil)
+  }
+
   @Test func followUpKeepsTheConversation() async {
     let chat = ScriptedAIChatService([
       .events([.started(conversationId: "c-1"), .text("Petra is pink."), .finished(emotion: .happy)]),

@@ -14,6 +14,8 @@ struct AITextField: View {
   @Binding var text: String
   var isSendEnabled: Bool = true
   var onSend: () -> Void = {}
+  /// `true` while the keyboard is up for this field.
+  var onFocusChange: (Bool) -> Void = { _ in }
 
   // MARK: - Private Properties
   @FocusState private var isFocused: Bool
@@ -50,6 +52,7 @@ struct AITextField: View {
     .padding(.horizontal, 15)
     .padding(.vertical)
     .background(Color.appBackground)
+    .onChange(of: isFocused) { onFocusChange(isFocused) }
   }
 }
 

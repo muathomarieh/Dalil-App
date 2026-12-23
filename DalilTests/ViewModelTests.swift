@@ -254,6 +254,25 @@ struct AddPostViewModelTests {
     #expect(viewModel.images.count == PostDraft.maxImages - 1)
   }
 
+  @Test func appliesADraftWrittenByTheGuide() async {
+    let (viewModel, _) = makeViewModel()
+    viewModel.addImages([ImageUpload(data: Data([1]), contentType: .jpeg)])
+
+    await viewModel.apply(AgentPostDraft(title: "Dawn", text: "The Siq at dawn.", category: .adventure, placeId: "petra"))
+    #expect(viewModel.title == "Dawn")
+    #expect(viewModel.text == "The Siq at dawn.")
+    #expect(viewModel.category.postCategory == .adventure)
+    #expect(viewModel.taggedPlace?.id == "petra")
+    #expect(viewModel.images.count == 1, "photos stay")
+    #expect(viewModel.canPost)
+
+    // A rewrite replaces everything the guide wrote, including the place.
+    await viewModel.apply(AgentPostDraft(text: "Mansaf in Amman.", category: .food))
+    #expect(viewModel.title.isEmpty)
+    #expect(viewModel.text == "Mansaf in Amman.")
+    #expect(viewModel.taggedPlace == nil)
+  }
+
   @Test func parsesUniqueHashtags() {
     let (viewModel, _) = makeViewModel()
     viewModel.text = "Dawn at #Petra with #petra friends #Wadi_Rum! #"

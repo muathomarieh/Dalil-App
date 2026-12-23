@@ -3970,6 +3970,16 @@
         }
       }
     },
+    "I can also open places and screens for you, or write a post draft." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ويمكنني أيضًا أن أفتح لك الأماكن والشاشات، أو أكتب لك مسودة منشور."
+          }
+        }
+      }
+    },
     "I couldn't think of an answer. Try asking another way." : {
       "localizations" : {
         "ar" : {

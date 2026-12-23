@@ -77,6 +77,11 @@ struct RootScreen: View {
       updateVoiceAgent()
       if appViewModel.isAuthenticated, let pendingLink { open(pendingLink) }
     }
+    // "Open Petra", "write a post about…" said to the floating oryx.
+    .onChange(of: voiceAgent.requestedAction) {
+      guard let action = voiceAgent.takeAction() else { return }
+      appViewModel.perform(action, visiblePlaceId: voiceAgent.place?.id)
+    }
     // Widgets keep their own copy of the places; refreshed after sign-in and each launch.
     .task(id: appViewModel.isAuthenticated) {
       guard appViewModel.isAuthenticated else { return }

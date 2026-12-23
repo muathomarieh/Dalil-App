@@ -15,6 +15,8 @@ final class AppViewModel {
   var selectedTap: NavTabs = .home
   var router = AppRouter()
   var searchText: String = ""
+  /// A post the guide wrote; the open post editor picks it up (`takePostDraft()`).
+  private(set) var postDraft: AgentPostDraft?
 
   var user: UserModel? = nil
 
@@ -87,6 +89,7 @@ final class AppViewModel {
     guard let session else {
       user = nil
       achievements = []
+      postDraft = nil
       onSessionEnded()
       // The next account starts fresh, not on the previous user's screens.
       router.popToRoot()
@@ -122,6 +125,44 @@ final class AppViewModel {
       errorMessage = error.localizedDescription
     }
     isLoading = false
+  }
+
+  // MARK: - Guide actions
+
+  /// Does what the user asked the guide to do. `visiblePlaceId`: the place page already on screen.
+  func perform(_ action: AgentAction, visiblePlaceId: String? = nil) {
+    guard isAuthenticated else { return }
+    switch action {
+    case .openPlace(let id):
+      if id != visiblePlaceId { router.push(.detail(placeId: id)) }
+    case .openScreen(let screen):
+      open(screen)
+    case .draftPost(let draft):
+      postDraft = draft
+      // "Make it shorter" while the editor is open changes that post (its photos stay).
+      if !router.isPostEditorOnTop { router.push(.addPost) }
+    }
+  }
+
+  func takePostDraft() -> AgentPostDraft? {
+    defer { postDraft = nil }
+    return postDraft
+  }
+
+  private func open(_ screen: AgentScreen) {
+    switch screen {
+    case .home: showTab(.home)
+    case .community: showTab(.community)
+    case .profile: showTab(.profile)
+    case .settings: router.push(.settings)
+    case .emergency: router.push(.emergency)
+    case .reportProblem: router.push(.bugReport)
+    }
+  }
+
+  private func showTab(_ tab: NavTabs) {
+    router.popToRoot()
+    selectedTap = tab
   }
 
   // MARK: - Load
