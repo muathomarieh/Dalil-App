@@ -18,12 +18,9 @@ struct PlaceImage: View {
   var body: some View {
     Color.subtleFill
       .overlay {
-        if let source, UIImage(named: source) != nil {
-          Image(source)
-            .resizable()
-            .scaledToFill()
-        } else if let source, let url = URL(string: source), url.scheme != nil {
-          AsyncImage(url: url) { phase in
+        // URLs first: looking up a URL in the asset catalog fails slowly, on every redraw.
+        if let source, let url = URL(string: source), url.scheme != nil {
+          CachedImage(url: url) { phase in
             switch phase {
             case .success(let image):
               image
@@ -35,6 +32,10 @@ struct PlaceImage: View {
               ProgressView()
             }
           }
+        } else if let source, UIImage(named: source) != nil {
+          Image(source)
+            .resizable()
+            .scaledToFill()
         } else {
           placeholder
         }

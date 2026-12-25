@@ -47,9 +47,7 @@ struct PhotoGridEditor: View {
         }
         ForEach(Array(newPhotos.enumerated()), id: \.element.id) { index, photo in
           tile(isCover: existingImageURLs.isEmpty && index == 0, onRemove: { onRemoveNew(photo) }) {
-            if let image = UIImage(data: photo.upload.data) {
-              Image(uiImage: image).resizable().scaledToFill()
-            }
+            NewPhotoImage(photo: photo)
           }
         }
         if remainingSlots > 0 {
@@ -147,5 +145,20 @@ struct PhotoGridEditor: View {
   private func fitted(_ size: CGSize, maxSide: CGFloat) -> CGSize {
     let scale = min(1, maxSide / max(size.width, size.height, 1))
     return CGSize(width: size.width * scale, height: size.height * scale)
+  }
+}
+
+// MARK: - New Photo
+/// On its own so a photo is decoded once, not every time the form around the grid redraws.
+private struct NewPhotoImage: View {
+
+  // MARK: - Properties
+  let photo: PendingPhoto
+
+  // MARK: - Body
+  var body: some View {
+    if let image = UIImage(data: photo.upload.data) {
+      Image(uiImage: image).resizable().scaledToFill()
+    }
   }
 }

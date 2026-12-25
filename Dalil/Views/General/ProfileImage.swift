@@ -48,12 +48,14 @@ struct ProfileImage: View {
                 .scaledToFill()
                 .clipShape(Circle())
             } else if let imageUrl = imageUrl, let url = URL(string: imageUrl) {
-              AsyncImage(url: url) { image in
-                image
-                  .resizable()
-                  .scaledToFill()
-              } placeholder: {
-                placeholderView
+              CachedImage(url: url, maxPixelSize: 480) { phase in
+                if let image = phase.image {
+                  image
+                    .resizable()
+                    .scaledToFill()
+                } else {
+                  placeholderView
+                }
               }
               .clipShape(Circle())
             } else {

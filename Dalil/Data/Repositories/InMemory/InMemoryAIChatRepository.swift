@@ -55,25 +55,34 @@ final class InMemoryAIChatRepository: AIChatRepositoryProtocol {
 
   // MARK: - Private Methods
 
-  /// "Open Petra", "open settings", "write a post about …" (English only; the real guide understands more).
+  /// "Open Petra", "open Petra in AR", "open settings", "write a post about …", "review Petra, 4 stars: …" (English only; the
+  /// real guide understands more).
   private func action(for message: String) -> AgentAction? {
     let request = message.lowercased()
     if request.hasPrefix("open ") {
       let target = request.dropFirst("open ".count)
-      if let place = place(in: request) { return .openPlace(id: place.id) }
+      if let place = place(in: request) {
+        return target.split(separator: " ").contains("ar") ? .openAR(placeId: place.id) : .openPlace(id: place.id)
+      }
       return AgentScreen.allCases.first { target.contains($0.rawValue) }.map(AgentAction.openScreen)
     }
     if let subject = message.range(of: "post about ", options: .caseInsensitive).map({ message[$0.upperBound...] }), !subject.isEmpty {
       let text = subject.prefix(1).uppercased() + subject.dropFirst()
       return .draftPost(AgentPostDraft(text: "\(text) #Jordan", category: .personal, placeId: place(in: request)?.id))
     }
+    if request.contains("review"), let place = place(in: request) {
+      let rating = request.firstMatch(of: /([1-5]) stars?/).flatMap { Int($0.1) }
+      let text = message.split(separator: ":", maxSplits: 1).dropFirst().first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+      if rating != nil || !text.isEmpty { return .draftReview(AgentReviewDraft(placeId: place.id, rating: rating, text: text)) }
+    }
     return nil
   }
 
   private func confirmation(of action: AgentAction) -> String {
     switch action {
-    case .openPlace, .openScreen: "Sure, opening it for you."
+    case .openPlace, .openAR, .openScreen: "Sure, opening it for you."
     case .draftPost: "I wrote a draft for you. Check it, then tap Post."
+    case .draftReview: "Your review is ready. Check it and the stars, then tap Save."
     }
   }
 

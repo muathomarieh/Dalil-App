@@ -91,6 +91,115 @@ struct VoicePCMTests {
     #expect(VoiceAudioEngine.playbackBuffer(fromPCM16: Data()) == nil)
     #expect(VoiceAudioEngine.playbackBuffer(fromPCM16: Data([0x01])) == nil)
   }
+
+  @Test func takesTheVoiceFromTheFirstMicrophoneChannel() throws {
+    // Some routes turn the microphone into five channels, with the voice in the first.
+    let layout = try #require(AVAudioChannelLayout(layoutTag: kAudioChannelLayoutTag_DiscreteInOrder | 5))
+    let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channelLayout: layout)
+    let mono = try #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
+    let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 3))
+    buffer.frameLength = 3
+    for channel in 0..<5 {
+      for frame in 0..<3 { buffer.floatChannelData![channel][frame] = channel == 0 ? Float(frame + 1) / 4 : 0 }
+    }
+
+    let voice = try #require(VoiceAudioEngine.firstChannel(of: buffer, format: mono))
+    #expect(voice.format.channelCount == 1)
+    #expect(Array(UnsafeBufferPointer(start: voice.floatChannelData![0], count: Int(voice.frameLength))) == [0.25, 0.5, 0.75])
+
+    buffer.frameLength = 0
+    #expect(VoiceAudioEngine.firstChannel(of: buffer, format: mono) == nil)
+  }
+}
+
+// MARK: - Question Recorder
+
+struct QuestionRecorderTests {
+
+  private let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
+
+  /// `seconds` of a 200 Hz tone at `decibels` (dBFS), in microphone-sized buffers.
+  private func feed(_ recorder: QuestionRecorder, _ converter: QuestionRecorder.Converter,
+                    decibels: Float, seconds: Double) -> [SpeechListenerEvent] {
+    let amplitude = pow(10, decibels / 20) * Float(2).squareRoot()
+    return (0..<Int(seconds * 48_000 / 2_400)).flatMap { _ -> [SpeechListenerEvent] in
+      let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 2_400)!
+      buffer.frameLength = 2_400
+      for frame in 0..<2_400 {
+        buffer.floatChannelData![0][frame] = amplitude * sin(2 * .pi * 200 * Float(frame) / 48_000)
+      }
+      return recorder.add(buffer, with: converter)
+    }
+  }
+
+  private func peak(_ wav: Data) -> Int {
+    wav.dropFirst(44).withUnsafeBytes { raw in
+      (0..<raw.count / 2).map { abs(Int(raw.loadUnaligned(fromByteOffset: $0 * 2, as: Int16.self))) }.max() ?? 0
+    }
+  }
+
+  @Test func hearsQuietSpeechAndBringsItToANormalLevel() throws {
+    let recorder = QuestionRecorder()
+    let converter = try #require(QuestionRecorder.Converter(from: format))
+    recorder.reset()
+    #expect(feed(recorder, converter, decibels: -66, seconds: 1).isEmpty, "nothing to report between questions")
+
+    recorder.start(afterWakeWord: false)
+    #expect(!feed(recorder, converter, decibels: -66, seconds: 1).contains(.speechStarted))
+    let speech = feed(recorder, converter, decibels: -50, seconds: 1.5)
+    #expect(speech.contains(.speechStarted))
+    let pause = feed(recorder, converter, decibels: -66, seconds: 2)
+    #expect(pause.count { $0 == .speechEnded } == 1)
+
+    let wav = try #require(recorder.finish())
+    #expect(peak(wav) > 4_000, "-50 dB is a peak of about 150 before the gain")
+    #expect(recorder.finish() == nil)
+  }
+
+  @Test func neverMakesNormalSpeechQuieterAndSurvivesSilence() {
+    let loud = [Int16](repeating: 20_000, count: 1_000).withUnsafeBytes { Data($0) }
+    #expect(SpeechGain.lifted(loud) == loud)
+    #expect(SpeechGain.lifted(Data()) == Data())
+    #expect(SpeechGain.lifted(Data(count: 2_000)) == Data(count: 2_000))
+  }
+
+  @Test func aQuestionStaysWithinWhatTheServerAccepts() throws {
+    let recorder = QuestionRecorder()
+    let converter = try #require(QuestionRecorder.Converter(from: format))
+    recorder.reset()
+    recorder.start(afterWakeWord: true)
+    _ = feed(recorder, converter, decibels: -20, seconds: 33)
+    let wav = try #require(recorder.finish())
+    #expect(Double(wav.count - 44) / 32_000 <= TranscriptionRequest.maxDuration)
+  }
+}
+
+// MARK: - Word Feed
+
+struct WordFeedTests {
+
+  private func seconds(_ start: Double, _ end: Double) -> CMTimeRange {
+    CMTimeRange(start: CMTime(seconds: start, preferredTimescale: 600), end: CMTime(seconds: end, preferredTimescale: 600))
+  }
+
+  @Test func joinsFinishedPhrasesWithTheCurrentOne() {
+    let words = WordFeed()
+    _ = words.open()
+    #expect(words.add("What", range: nil, isFinal: false) == "What")
+    #expect(words.add("What is Petra?", range: nil, isFinal: true) == "What is Petra?")
+    #expect(words.add("Is it", range: nil, isFinal: false) == "What is Petra? Is it")
+  }
+
+  @Test func lateResultsOfTheLastQuestionDoNotLeakIntoTheNext() {
+    let words = WordFeed()
+    _ = words.open()
+    _ = words.add("Tell me about Petra's health", range: seconds(0, 2), isFinal: false)
+    words.forget()
+    #expect(words.add("health, please", range: seconds(0, 2.2), isFinal: true) == nil, "before the recognizer got there")
+    words.begin(1, at: CMTime(seconds: 2.5, preferredTimescale: 600))
+    #expect(words.add("health, please", range: seconds(0, 2.4), isFinal: true) == nil, "after, but spoken before")
+    #expect(words.add("About mansaf", range: seconds(2.5, 4), isFinal: false) == "About mansaf")
+  }
 }
 
 // MARK: - Supabase Repository
@@ -155,6 +264,7 @@ struct VoiceAgentViewModelTests {
   private func makeViewModel(
     chat: ScriptedAIChatService = ScriptedAIChatService([]),
     microphone: FakeMicrophone = FakeMicrophone(status: .granted),
+    recognition: FakeRecognition? = nil,
     wakeWord: Bool = false
   ) -> (VoiceAgentViewModel, FakeListener, FakeSpeaker) {
     let defaults = UserDefaults(suiteName: "VoiceAgentTests-\(UUID().uuidString)")!
@@ -163,7 +273,7 @@ struct VoiceAgentViewModelTests {
     let listener = FakeListener()
     let speaker = FakeSpeaker()
     let viewModel = VoiceAgentViewModel(chatService: chat, listener: listener, speaker: speaker,
-                                        microphone: microphone, defaults: defaults, timing: Self.timing)
+                                        microphone: microphone, recognition: recognition, defaults: defaults, timing: Self.timing)
     return (viewModel, listener, speaker)
   }
 
@@ -255,9 +365,10 @@ struct VoiceAgentViewModelTests {
     speaker.emit(.finished)
     await waitUntil { viewModel.isFollowUp }
 
-    listener.send(.transcript("What is Petra Is it old"))
+    listener.send(.transcript("Is it old"))
     await waitUntil { chat.requests.count == 2 }
-    #expect(chat.requests[1].message == "Is it old", "only the new words, not the first question again")
+    #expect(chat.requests[1].message == "Is it old", "the first question's words are forgotten")
+    #expect(listener.finishCount == 2)
     #expect(chat.requests[1].conversationId == "c-1")
   }
 
@@ -284,6 +395,110 @@ struct VoiceAgentViewModelTests {
     #expect(chat.requests.first?.placeId == "petra", "questions focus on the open place")
   }
 
+  // MARK: Server transcription
+
+  private func listening(
+    _ chat: ScriptedAIChatService, _ recognition: FakeRecognition, wakeWord: Bool = false
+  ) async -> (VoiceAgentViewModel, FakeListener, FakeSpeaker) {
+    let (viewModel, listener, speaker) = makeViewModel(chat: chat, recognition: recognition, wakeWord: wakeWord)
+    viewModel.activate()
+    if !wakeWord { viewModel.oryxTapped() }
+    await waitUntil { listener.isListening }
+    listener.send(.ready)
+    await waitUntil { viewModel.phase == (wakeWord ? .waitingForWakeWord : .listening) }
+    return (viewModel, listener, speaker)
+  }
+
+  @Test func asksWhatTheServerHeardInsteadOfTheMisheardPreview() async {
+    let chat = ScriptedAIChatService([.hang])
+    let recognition = FakeRecognition(.success("Make a post about mansaf"))
+    let (viewModel, listener, _) = await listening(chat, recognition)
+    #expect(!listener.neededWords, "the server hears the question, so the phone's recognizer is optional")
+
+    listener.send(.speechStarted)
+    listener.send(.level(0.4))
+    listener.send(.transcript("Make a bust"))
+    await waitUntil { viewModel.heard == "Make a bust" }
+    #expect(viewModel.microphoneLevel == 0.4)
+    listener.send(.speechEnded)
+    await waitUntil { !chat.requests.isEmpty }
+    #expect(viewModel.heard == "Make a post about mansaf")
+    #expect(chat.requests.first?.message == "Make a post about mansaf")
+    #expect(chat.requests.first?.isSpoken == true)
+    #expect(recognition.requests.first?.audio == listener.recording)
+  }
+
+  @Test func arabicIsHeardAndAnsweredInArabicWithoutOnDeviceWords() async {
+    let chat = ScriptedAIChatService([.hang])
+    let (viewModel, listener, speaker) = await listening(chat, FakeRecognition(.success("افتح البترا")))
+    listener.send(.speechStarted)
+    listener.send(.speechEnded)
+    await waitUntil { !chat.requests.isEmpty }
+    #expect(chat.requests.first?.message == "افتح البترا")
+    #expect(viewModel.heard == "افتح البترا")
+    #expect(speaker.language == .arabic)
+  }
+
+  @Test func asksTheOnDeviceWordsWhenTheServerCannotBeReached() async {
+    let chat = ScriptedAIChatService([.hang])
+    let (viewModel, listener, _) = await listening(chat, FakeRecognition(.failure(.network)))
+    listener.send(.transcript("What is Petra"))
+    await waitUntil { !chat.requests.isEmpty }
+    #expect(chat.requests.first?.message == "What is Petra")
+    #expect(viewModel.phase == .thinking)
+  }
+
+  @Test func waitsWhileTheVoiceGoesOnWithoutNewWords() async {
+    let chat = ScriptedAIChatService([.hang])
+    let recognition = FakeRecognition(.success("What is Petra"))
+    let (viewModel, listener, _) = await listening(chat, recognition)
+    listener.send(.speechStarted)
+    listener.send(.transcript("What"))
+    try? await Task.sleep(for: .milliseconds(100))
+    #expect(viewModel.phase == .listening, "one pause in the words is not the end")
+    await waitUntil { !chat.requests.isEmpty }
+    #expect(chat.requests.count == 1, "but a noisy room doesn't keep it waiting forever")
+  }
+
+  @Test func aNoiseGetsASecondChanceThenAMessage() async {
+    let recognition = FakeRecognition(.failure(.validation(reason: "Not caught.")))
+    let (viewModel, listener, _) = await listening(ScriptedAIChatService([]), recognition)
+    listener.send(.speechStarted)
+    listener.send(.speechEnded)
+    await waitUntil { recognition.requests.count == 1 && viewModel.phase == .listening }
+    #expect(viewModel.phase == .listening)
+    listener.send(.speechStarted)
+    listener.send(.speechEnded)
+    await waitUntil { viewModel.phase == .problem("Not caught.") }
+    #expect(viewModel.phase == .problem("Not caught."))
+  }
+
+  @Test func aTapSendsSpeechTooQuietToNotice() async {
+    let chat = ScriptedAIChatService([.hang])
+    let (viewModel, _, _) = await listening(chat, FakeRecognition(.success("Open settings")))
+    viewModel.oryxTapped()
+    await waitUntil { !chat.requests.isEmpty }
+    #expect(chat.requests.first?.message == "Open settings")
+  }
+
+  @Test func theWakeWordAloneKeepsListeningForTheQuestion() async {
+    let chat = ScriptedAIChatService([.hang])
+    let recognition = FakeRecognition(.success("Hey Dalil, how old is it?"))
+    let (viewModel, listener, _) = await listening(chat, recognition, wakeWord: true)
+    #expect(listener.neededWords)
+    listener.send(.transcript("Hey Dalil"))
+    await waitUntil { viewModel.phase == .listening }
+    listener.send(.speechStarted)
+    listener.send(.speechEnded)
+    try? await Task.sleep(for: .milliseconds(40))
+    #expect(viewModel.phase == .listening)
+    #expect(recognition.requests.isEmpty)
+
+    listener.send(.transcript("how old is"))
+    await waitUntil { !chat.requests.isEmpty }
+    #expect(chat.requests.first?.message == "how old is it", "without the wake word")
+  }
+
   @Test func tappingWhileItTalksInterruptsAndListensAgain() async {
     let chat = ScriptedAIChatService([.hang])
     let (viewModel, listener, speaker) = makeViewModel(chat: chat)
@@ -297,6 +512,41 @@ struct VoiceAgentViewModelTests {
     let stopsBefore = speaker.stopCount
     viewModel.oryxTapped()
     #expect(viewModel.phase == .listening)
+    #expect(speaker.stopCount > stopsBefore)
+    await waitUntil { chat.cancelled }
+    #expect(chat.cancelled)
+  }
+
+  @Test func closingThePanelStopsListening() async {
+    let (viewModel, listener, _) = makeViewModel()
+    viewModel.activate()
+    viewModel.oryxTapped()
+    await waitUntil { listener.isListening }
+    listener.send(.ready)
+    await waitUntil { viewModel.phase == .listening }
+
+    viewModel.closePanel()
+    #expect(!viewModel.isPanelVisible)
+    #expect(viewModel.phase == .idle)
+    await waitUntil { !listener.isListening }
+    #expect(!listener.isListening)
+  }
+
+  @Test func closingThePanelStopsTheAnswer() async {
+    let chat = ScriptedAIChatService([.hang])
+    let (viewModel, listener, speaker) = makeViewModel(chat: chat)
+    viewModel.activate()
+    viewModel.oryxTapped()
+    await waitUntil { listener.isListening }
+    listener.send(.ready)
+    listener.send(.transcript("Tell me everything"))
+    await waitUntil { viewModel.phase == .thinking }
+
+    let stopsBefore = speaker.stopCount
+    viewModel.closePanel()
+    #expect(!viewModel.isPanelVisible)
+    #expect(viewModel.phase == .idle)
+    #expect(viewModel.reply.isEmpty)
     #expect(speaker.stopCount > stopsBefore)
     await waitUntil { chat.cancelled }
     #expect(chat.cancelled)
@@ -367,9 +617,20 @@ private final class FakeListener: SpeechListenerProtocol {
   private var continuation: AsyncThrowingStream<SpeechListenerEvent, Error>.Continuation?
   private(set) var isListening = false
   private(set) var listenCount = 0
+  private(set) var neededWords = false
+  private(set) var finishCount = 0
+  let recording = Data([1, 2, 3])
 
-  func listen(language: ContentLanguage) -> AsyncThrowingStream<SpeechListenerEvent, Error> {
+  func startQuestion(afterWakeWord: Bool) {}
+  func forgetWords() {}
+  func finishQuestion() -> Data? {
+    finishCount += 1
+    return recording
+  }
+
+  func listen(language: ContentLanguage, needsWords: Bool) -> AsyncThrowingStream<SpeechListenerEvent, Error> {
     listenCount += 1
+    neededWords = needsWords
     let (stream, continuation) = AsyncThrowingStream.makeStream(of: SpeechListenerEvent.self)
     self.continuation = continuation
     isListening = true
@@ -391,12 +652,14 @@ private final class FakeSpeaker: VoiceSpeakerProtocol {
   private(set) var text = ""
   private(set) var isComplete = false
   private(set) var stopCount = 0
+  private(set) var language: ContentLanguage?
 
   init() {
     (updates, continuation) = AsyncStream.makeStream()
   }
 
   func start(language: ContentLanguage) {
+    self.language = language
     text = ""
     isComplete = false
   }
@@ -405,6 +668,22 @@ private final class FakeSpeaker: VoiceSpeakerProtocol {
   func finish() { isComplete = true }
   func stop() { stopCount += 1 }
   func emit(_ update: VoiceSpeakerUpdate) { continuation.yield(update) }
+}
+
+private final class FakeRecognition: SpeechRecognitionServiceProtocol, @unchecked Sendable {
+  private let result: Result<String, DataError>
+  private let lock = NSLock()
+  private var received: [TranscriptionRequest] = []
+  var requests: [TranscriptionRequest] { lock.withLock { received } }
+
+  init(_ result: Result<String, DataError>) {
+    self.result = result
+  }
+
+  func transcribe(_ request: TranscriptionRequest) async throws -> String {
+    lock.withLock { received.append(request) }
+    return try result.get()
+  }
 }
 
 private struct FakeMicrophone: MicrophonePermissionProviding {

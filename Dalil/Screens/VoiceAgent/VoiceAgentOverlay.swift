@@ -19,11 +19,13 @@ struct VoiceAgentOverlay: View {
   @AppStorage("voiceGuide.side") private var storedSide = ""
   /// Distance from the bottom edge to the oryx's center.
   @AppStorage("voiceGuide.bottom") private var bottomOffset = 150.0
-  @State private var dragTranslation: CGSize = .zero
-  @State private var isDragging = false
+  /// How far the finger has moved the oryx; `nil` when it isn't dragged. Resets itself even when the
+  /// system cancels the drag.
+  @GestureState(resetTransaction: Transaction(animation: Self.snap)) private var dragTranslation: CGSize?
 
   private let bubbleSize: CGFloat = 76
   private let edgeMargin: CGFloat = 14
+  private static let snap = Animation.spring(response: 0.45, dampingFraction: 0.75)
 
   // MARK: - Body
   var body: some View {
@@ -32,25 +34,30 @@ struct VoiceAgentOverlay: View {
       let center = bubbleCenter(in: size)
 
       ZStack {
-        if viewModel.isPanelVisible && !isDragging {
+        if viewModel.isPanelVisible && dragTranslation == nil {
           panel(bubbleCenter: center, in: size)
             .transition(.scale(scale: 0.85, anchor: isOnRight ? .bottomTrailing : .bottomLeading).combined(with: .opacity))
         }
 
-        Button(action: viewModel.oryxTapped) {
-          VoiceOryxBubble(
-            phase: viewModel.phase,
-            emotion: viewModel.mascotEmotion,
-            isTalking: viewModel.isMascotTalking,
-            waveCount: viewModel.mascotWaveCount,
-            size: bubbleSize
-          )
+        // Not a `Button`: it moves with the finger, so the end of a drag would count as a tap on it.
+        VoiceOryxBubble(
+          phase: viewModel.phase,
+          emotion: viewModel.mascotEmotion,
+          isTalking: viewModel.isMascotTalking,
+          waveCount: viewModel.mascotWaveCount,
+          size: bubbleSize
+        )
+        .background {
+          if viewModel.isListening { MicrophoneHalo(size: bubbleSize) }
         }
-        .buttonStyle(.plain)
+        .contentShape(.circle)
+        .accessibilityElement()
+        .accessibilityAddTraits(.isButton)
         .accessibilityLabel("Voice guide")
         .accessibilityHint(accessibilityHint)
-        .position(x: center.x + dragTranslation.width, y: center.y + dragTranslation.height)
-        .simultaneousGesture(dragGesture(in: size))
+        .accessibilityAction { viewModel.oryxTapped() }
+        .position(x: center.x + (dragTranslation?.width ?? 0), y: center.y + (dragTranslation?.height ?? 0))
+        .gesture(dragGesture(in: size).exclusively(before: TapGesture().onEnded { viewModel.oryxTapped() }))
       }
       // Positions are computed left-to-right; the panel's text goes back to the app's direction.
       .environment(\.layoutDirection, .leftToRight)
@@ -103,6 +110,7 @@ struct VoiceAgentOverlay: View {
       showsIntro: viewModel.showsIntro,
       isFollowUp: viewModel.isFollowUp,
       isWakeWordEnabled: viewModel.isWakeWordEnabled,
+      isDownloadingModel: viewModel.isDownloadingModel,
       needsMicrophoneSettings: viewModel.needsMicrophoneSettings,
       onClose: viewModel.closePanel,
       onOpenSettings: {
@@ -136,19 +144,16 @@ struct VoiceAgentOverlay: View {
 
   private func dragGesture(in size: CGSize) -> some Gesture {
     DragGesture(minimumDistance: 10)
-      .onChanged { value in
-        isDragging = true
-        dragTranslation = value.translation
+      .updating($dragTranslation) { value, translation, _ in
+        translation = value.translation
       }
       .onEnded { value in
         let center = bubbleCenter(in: size)
         let endX = center.x + value.predictedEndTranslation.width
         let endY = center.y + value.translation.height
-        withAnimation(.spring(response: 0.45, dampingFraction: 0.75)) {
+        withAnimation(Self.snap) {
           storedSide = endX > size.width / 2 ? "right" : "left"
           bottomOffset = clampedBottom(Double(size.height - endY), in: size)
-          dragTranslation = .zero
-          isDragging = false
         }
       }
   }
@@ -159,6 +164,28 @@ struct VoiceAgentOverlay: View {
     case .thinking, .speaking: "Stops the answer and listens again"
     default: "Starts listening for a question"
     }
+  }
+}
+
+// MARK: - Microphone Halo
+/// Grows with the user's voice behind the oryx, so they see that they are heard. Reads the level itself,
+/// as it changes many times a second.
+private struct MicrophoneHalo: View {
+
+  // MARK: - Properties
+  let size: CGFloat
+
+  // MARK: - Private Properties
+  @Environment(VoiceAgentViewModel.self) private var viewModel
+
+  // MARK: - Body
+  var body: some View {
+    Circle()
+      .fill(Color.accentBrand.opacity(0.35))
+      .frame(width: size, height: size)
+      .scaleEffect(1.05 + 0.6 * CGFloat(viewModel.microphoneLevel))
+      .animation(.easeOut(duration: 0.12), value: viewModel.microphoneLevel)
+      .accessibilityHidden(true)
   }
 }
 

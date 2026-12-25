@@ -16,8 +16,7 @@ nonisolated struct SpeechRequest: Hashable, Sendable {
   static let maxTextLength = 1000
 }
 
-/// A recorded voice question to turn into text (`ai-transcribe` Edge Function; the Apple Watch has
-/// no on-device speech recognition).
+/// A recorded voice question to turn into text (`ai-transcribe` Edge Function).
 nonisolated struct TranscriptionRequest: Hashable, Sendable {
   /// WAV: signed 16-bit little-endian PCM, mono, `SpeechRecorder.sampleRate`.
   var audio: Data
@@ -42,14 +41,20 @@ nonisolated enum SpeechRecorderEvent: Equatable, Sendable {
   case noSpeech
 }
 
-/// What the on-device listener reports while the microphone is open.
+/// What the listener reports while the microphone is open.
 nonisolated enum SpeechListenerEvent: Equatable, Sendable {
   /// The speech model is downloading (first use of a language).
   case preparing
-  /// The microphone is open and words will follow.
+  /// The microphone is open.
   case ready
-  /// Everything heard since listening started: finished phrases plus the phrase still being spoken.
+  /// The words recognized on the device since the last `startQuestion` or `forgetWords`: finished
+  /// phrases plus the phrase still being spoken.
   case transcript(String)
+  /// Loudness of the last moment, 0…1, for the listening animation.
+  case level(Float)
+  /// The user started talking / has been quiet for a while, judged by loudness alone.
+  case speechStarted
+  case speechEnded
 }
 
 /// What the voice reports while it speaks a reply.

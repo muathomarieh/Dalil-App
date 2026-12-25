@@ -24,7 +24,7 @@
 | StoreKit 2 | In-app purchases of digital items |
 | ARKit + RealityKit | Augmented reality: placing 3D monument models (USDZ) in the room |
 | Core ML + Vision | Running the landmark classifier on the device |
-| Speech (`SpeechAnalyzer`) | On-device speech recognition for the voice guide |
+| Speech (`SpeechAnalyzer`) | On-device wake word and live captions for the voice guide, and its fallback recognizer |
 | AVFoundation | Recording audio, playing narration and the AI voice |
 | MapKit | Maps, reverse geocoding, nearby hospitals |
 | CoreLocation | The user's location on the Emergency screen |
@@ -75,7 +75,7 @@ server is still in the Git history.
 | OpenAI Responses API (`gpt-6-luna`) | The AI guide's answers, streamed |
 | OpenAI `text-embedding-3-small` (1536 dimensions) | Turning guide text and questions into vectors for search |
 | OpenAI Realtime (`gpt-realtime-2.1-mini`, voice "marin") | The oryx's spoken voice |
-| OpenAI `gpt-transcribe` | Speech-to-text for the Apple Watch |
+| OpenAI `gpt-transcribe` | Speech-to-text for spoken questions (iPhone and Apple Watch) |
 | ElevenLabs text-to-speech | Pre-recorded narration of each place's description (Arabic and English) |
 | PyTorch 2.15, torchvision 0.29 | Training the landmark classifier (MobileNetV3-Large) |
 | coremltools 9.0 | Converting the trained model to Core ML |

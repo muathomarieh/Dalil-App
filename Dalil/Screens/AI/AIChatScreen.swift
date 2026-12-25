@@ -24,8 +24,6 @@ struct AIChatScreen: View {
 
   // MARK: - Body
   var body: some View {
-    @Bindable var viewModel = viewModel
-
     VStack(spacing: 0) {
       AIChatScreenHeader(placeName: viewModel.placeName, onBack: { dismiss() }, onNewChat: viewModel.startNewChat)
 
@@ -72,8 +70,7 @@ struct AIChatScreen: View {
       }
     }
     .safeAreaInset(edge: .bottom) {
-      AITextField(text: $viewModel.draft, isSendEnabled: viewModel.canSend, onSend: viewModel.send,
-                  onFocusChange: { isWriting = $0 })
+      Composer(viewModel: viewModel, onFocusChange: { isWriting = $0 })
     }
     .background(Color.appBackground.ignoresSafeArea())
     .toolbar(.hidden, for: .navigationBar)
@@ -101,11 +98,25 @@ struct AIChatScreen: View {
   /// "Open Petra", "write a post about…": the guide has answered, now do it.
   private func performRequestedAction() {
     guard let action = viewModel.takeAction() else { return }
-    if case .openPlace(let id) = action, id == viewModel.placeId {
+    appViewModel.perform(action, visiblePlaceId: viewModel.placeId)
+    if let placeId = action.placePageId, placeId == viewModel.placeId {
       dismiss() // the place's page is right under this chat
-    } else {
-      appViewModel.perform(action)
     }
+  }
+}
+
+// MARK: - Composer
+/// On its own so typing redraws the text field, not the oryx and every message.
+private struct Composer: View {
+
+  // MARK: - Properties
+  @Bindable var viewModel: AIChatViewModel
+  let onFocusChange: (Bool) -> Void
+
+  // MARK: - Body
+  var body: some View {
+    AITextField(text: $viewModel.draft, isSendEnabled: viewModel.canSend, onSend: viewModel.send,
+                onFocusChange: onFocusChange)
   }
 }
 

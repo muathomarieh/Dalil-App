@@ -88,7 +88,7 @@ struct PostCommentsPopup: View {
         }
       }
       Divider()
-      composer
+      CommentComposer(viewModel: viewModel, isFocused: $isComposerFocused)
     }
     // `surface` is translucent in Dark Mode; the app background under it keeps the card opaque.
     .background {
@@ -234,15 +234,34 @@ struct PostCommentsPopup: View {
     }
   }
 
-  // MARK: - Composer
-  private var composer: some View {
-    @Bindable var viewModel = viewModel
+  // MARK: - Actions
+  /// Fades out, dismisses, then runs `then` (for example opening a profile behind the popup).
+  private func close(then: @escaping @MainActor () -> Void = {}) {
+    isComposerFocused = false
+    withAnimation(reducesMotion ? .none : .easeOut(duration: 0.18)) { isShown = false }
+    Task {
+      try? await Task.sleep(for: .milliseconds(reducesMotion ? 0 : 180))
+      onClose()
+      then()
+    }
+  }
+}
 
-    return VStack(alignment: .trailing, spacing: Spacing.xxs) {
+// MARK: - Composer
+/// On its own so typing doesn't redraw the post and its comments.
+private struct CommentComposer: View {
+
+  // MARK: - Properties
+  @Bindable var viewModel: PostCommentsViewModel
+  @FocusState.Binding var isFocused: Bool
+
+  // MARK: - Body
+  var body: some View {
+    VStack(alignment: .trailing, spacing: Spacing.xxs) {
       HStack(alignment: .bottom, spacing: Spacing.sm) {
         TextField("Add a comment…", text: $viewModel.draft, axis: .vertical)
           .lineLimit(1...4)
-          .focused($isComposerFocused)
+          .focused($isFocused)
           .padding(.horizontal, Spacing.md)
           .padding(.vertical, Spacing.sm)
           .background(Color.appBackground, in: RoundedRectangle(cornerRadius: Radius.lg))
@@ -250,7 +269,7 @@ struct PostCommentsPopup: View {
 
         Button {
           Task {
-            if await viewModel.send() { isComposerFocused = false }
+            if await viewModel.send() { isFocused = false }
           }
         } label: {
           Group {
@@ -278,18 +297,6 @@ struct PostCommentsPopup: View {
       }
     }
     .padding(Spacing.sm)
-  }
-
-  // MARK: - Actions
-  /// Fades out, dismisses, then runs `then` (for example opening a profile behind the popup).
-  private func close(then: @escaping @MainActor () -> Void = {}) {
-    isComposerFocused = false
-    withAnimation(reducesMotion ? .none : .easeOut(duration: 0.18)) { isShown = false }
-    Task {
-      try? await Task.sleep(for: .milliseconds(reducesMotion ? 0 : 180))
-      onClose()
-      then()
-    }
   }
 }
 

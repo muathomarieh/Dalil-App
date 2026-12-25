@@ -22,7 +22,8 @@ final class VoiceSpeaker: VoiceSpeakerProtocol {
 
   // MARK: - Private Properties
   private let continuation: AsyncStream<VoiceSpeakerUpdate>.Continuation
-  private let synthesizer = AVSpeechSynthesizer()
+  /// Created when the on-device voice is first needed.
+  private lazy var synthesizer = AVSpeechSynthesizer()
   private var chunker = SpeechChunker()
   private var queue: [String] = []
   private var worker: Task<Void, Never>?
@@ -84,7 +85,7 @@ final class VoiceSpeaker: VoiceSpeakerProtocol {
     isComplete = true
     hasReportedFinish = true
     buffersPlaying = 0
-    synthesizer.stopSpeaking(at: .immediate)
+    if useOnDeviceVoice { synthesizer.stopSpeaking(at: .immediate) }
     engine.stopPlayback()
     setTalking(false)
   }

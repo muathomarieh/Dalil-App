@@ -30,7 +30,7 @@ Dalil is a bilingual (Arabic and English) mobile guide with three parts:
 | Explore | Cities and places, search, place details (photos, info cards, opening info), maps |
 | Content | Guide text per place in Arabic and English. Narrated audio, voiced with ElevenLabs and stored in Supabase Storage |
 | AI guide | Chat that streams its answer while the animated oryx mascot reacts. Grounded in Dalil's own guides (RAG) |
-| Voice guide | A floating oryx you can talk to. Wake word "يا دليل" / "Hey Dalil". Listens on the device, answers with a natural voice |
+| Voice guide | A floating oryx you can talk to. Wake word "يا دليل" / "Hey Dalil". The wake word is heard on the device; questions are understood on the server and answered with a natural voice |
 | AR | 3D monument models placed in the room through augmented reality |
 | Photo challenge | Take a photo at the site. An on-device neural network checks that it is that place |
 | Community | Posts with photos, likes, comments, hashtags, place reviews |

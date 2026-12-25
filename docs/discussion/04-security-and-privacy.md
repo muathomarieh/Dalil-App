@@ -97,9 +97,9 @@ holds the publishable key plus the signed-in user's own token.
 
 - **Location** is requested only on the Emergency screen, only "while using the app", and is never
   sent to Dalil's server. The address and hospital search use Apple Maps.
-- **Microphone and speech:** the iPhone voice guide recognises speech **on the device** (Apple's
-  `SpeechAnalyzer`). Only the recognised text is sent to the AI. The Apple Watch can't run that
-  recognizer, so it sends a short recording (30 seconds at most) to `ai-transcribe`. That recording is not stored.
+- **Microphone and speech:** the wake word is recognised **on the device** (Apple's `SpeechAnalyzer`), so
+  nothing is sent while the app only waits for it. When the user asks a question, a short recording of it (30
+  seconds at most) goes to `ai-transcribe`, which has OpenAI turn it into text. Dalil does not store the recording.
 - **Photo challenge:** the photo is classified **on the device** with Core ML. It is never uploaded.
 - **Account deletion** (required by the App Store): the `delete-account` function first deletes every
   file the user uploaded in every bucket, then the account. Database rows are removed by cascade.

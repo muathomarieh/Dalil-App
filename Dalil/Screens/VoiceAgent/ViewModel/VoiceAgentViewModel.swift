@@ -10,10 +10,14 @@ import Foundation
 /// The floating oryx you can talk to from any screen.
 ///
 /// A turn: the user taps the oryx (or says "يا دليل" / "Hey Dalil" when the wake word is on) →
-/// `listening` while they speak, ending after a short silence → `thinking` while the guide (the same
-/// RAG chat as the AI screen) starts answering → `speaking` while the voice reads the reply sentence
-/// by sentence → a few seconds of follow-up listening without the wake word → back to waiting.
-/// Tapping or saying the wake word while it talks interrupts it.
+/// `listening` while they speak, ending after a short silence → `thinking` while the server turns the
+/// recording into text and the guide (the same RAG chat as the AI screen) starts answering → `speaking`
+/// while the voice reads the reply sentence by sentence → a few seconds of follow-up listening without
+/// the wake word → back to waiting. Tapping while it talks interrupts it.
+///
+/// The words shown while the user talks come from the phone's own recognizer. They are a preview: the
+/// server hears names and Arabic better, so its text is what gets asked, and the preview only steps in
+/// when the server can't be reached.
 ///
 /// The microphone is open only while the wake word is on (and the app is in front) or during a turn.
 @MainActor
@@ -52,6 +56,10 @@ final class VoiceAgentViewModel {
   private(set) var needsMicrophoneSettings = false
   /// Listening again right after a reply, without the wake word.
   private(set) var isFollowUp = false
+  /// How loud the user is right now, 0…1, so they can see that the guide hears them.
+  private(set) var microphoneLevel: Float = 0
+  /// The phone's speech model is on its way (first use of the wake word in a language).
+  private(set) var isDownloadingModel = false
   /// The place screen on top, so questions focus on it.
   private(set) var place: VoicePlaceContext?
   /// What the user asked the guide to do, once its reply has arrived (the voice keeps reading while the
@@ -85,6 +93,8 @@ final class VoiceAgentViewModel {
   private let listener: SpeechListenerProtocol
   private let speaker: VoiceSpeakerProtocol
   private let microphone: MicrophonePermissionProviding
+  /// Turns the recorded question into text; without it the on-device words are asked.
+  private let recognition: SpeechRecognitionServiceProtocol?
   private let defaults: UserDefaults
   private let timing: Timing
 
@@ -98,10 +108,14 @@ final class VoiceAgentViewModel {
   private var replyTask: Task<Void, Never>?
   private var speakerTask: Task<Void, Never>?
   private var timerTask: Task<Void, Never>?
-  /// Everything heard since the microphone opened.
-  private var transcript = ""
-  /// How much of `transcript` is already used up (earlier questions, the oryx's own voice…).
-  private var transcriptBase = 0
+  /// The user's voice was noticed in this question, and hasn't paused since.
+  private var didSpeak = false
+  private var isSpeaking = false
+  private var followsWakeWord = false
+  /// A noise was taken for a question once in this turn; the user gets another chance without a message.
+  private var hasRetried = false
+  /// How often the end of the words was ignored because the voice went on.
+  private var extensions = 0
   private var conversationId: String?
   private var replyMood: MascotEmotion = .happy
   private var language: ContentLanguage { ContentLanguage.current }
@@ -118,6 +132,8 @@ final class VoiceAgentViewModel {
     var endOfSpeech: Duration = .seconds(1.3)
     /// Nothing said after a tap: give up.
     var noSpeech: Duration = .seconds(7)
+    /// The longest question.
+    var maxQuestion: Duration = .seconds(28)
     /// Listening for a follow-up after a reply.
     var followUp: Duration = .seconds(6)
     /// The panel stays up this long after a turn.
@@ -134,12 +150,14 @@ final class VoiceAgentViewModel {
        listener: SpeechListenerProtocol,
        speaker: VoiceSpeakerProtocol,
        microphone: MicrophonePermissionProviding,
+       recognition: SpeechRecognitionServiceProtocol? = nil,
        defaults: UserDefaults = .standard,
        timing: Timing = Timing()) {
     self.chatService = chatService
     self.listener = listener
     self.speaker = speaker
     self.microphone = microphone
+    self.recognition = recognition
     self.defaults = defaults
     self.timing = timing
     isWakeWordEnabled = defaults.bool(forKey: Keys.wakeWord)
@@ -183,7 +201,7 @@ final class VoiceAgentViewModel {
   func oryxTapped() {
     switch phase {
     case .listening:
-      finishQuestion()
+      finishQuestion(tapped: true)
     case .thinking, .speaking:
       interruptReply()
       beginListening(afterWakeWord: false)
@@ -191,6 +209,7 @@ final class VoiceAgentViewModel {
       break
     case .idle, .waitingForWakeWord, .problem:
       needsMicrophoneSettings = false
+      hasRetried = false
       if listenTask == nil {
         heard = ""
         reply = ""
@@ -295,9 +314,8 @@ final class VoiceAgentViewModel {
 
     phase = .preparing
     phaseWhenReady = target
-    transcript = ""
-    transcriptBase = 0
-    let events = listener.listen(language: language)
+    let events = listener.listen(language: language,
+                                 needsWords: recognition == nil || target == .waitingForWakeWord)
     listenTask = Task { [weak self] in
       do {
         for try await event in events {
@@ -316,13 +334,16 @@ final class VoiceAgentViewModel {
   private func stopListening() {
     listenTask?.cancel()
     listenTask = nil
+    microphoneLevel = 0
+    isDownloadingModel = false
   }
 
   private func handle(_ event: SpeechListenerEvent) {
     switch event {
     case .preparing:
-      break
+      isDownloadingModel = true
     case .ready:
+      isDownloadingModel = false
       guard phase == .preparing else { return }
       if phaseWhenReady == .listening {
         beginListening(afterWakeWord: false)
@@ -331,11 +352,24 @@ final class VoiceAgentViewModel {
       }
     case .transcript(let text):
       receive(text)
+    case .level(let level):
+      if phase == .listening { microphoneLevel = level }
+    case .speechStarted:
+      guard phase == .listening else { return }
+      didSpeak = true
+      isSpeaking = true
+      after(timing.maxQuestion) { $0.finishQuestion() }
+    case .speechEnded:
+      guard phase == .listening else { return }
+      isSpeaking = false
+      pausedSpeaking()
     }
   }
 
   private func listenerEnded(with error: Error?) {
     listenTask = nil
+    microphoneLevel = 0
+    isDownloadingModel = false
     if let error {
       interruptReply()
       if error as? VoiceAgentError == .speechRecognitionDenied { needsMicrophoneSettings = true }
@@ -347,37 +381,30 @@ final class VoiceAgentViewModel {
     }
   }
 
-  /// A new transcript from the listener: wake word, the question, or an interruption.
+  /// New on-device words: the wake word, the question, or an interruption.
   private func receive(_ text: String) {
-    transcript = text
-    if transcriptBase > text.count { transcriptBase = text.count }
-    let fresh = String(text.dropFirst(transcriptBase))
-
     switch phase {
     case .waitingForWakeWord, .thinking, .speaking, .problem:
-      guard let command = WakeWordMatcher.command(afterWakeWordIn: fresh) else {
+      guard let command = WakeWordMatcher.command(afterWakeWordIn: text) else {
         // Forget long stretches of talk that never named the guide.
-        if phase == .waitingForWakeWord && fresh.count > 400 { transcriptBase = text.count }
+        if phase == .waitingForWakeWord && text.count > 400 { listener.forgetWords() }
         return
       }
       interruptReply()
       beginListening(afterWakeWord: true)
       updateQuestion(command)
     case .listening:
-      updateQuestion(WakeWordMatcher.command(afterWakeWordIn: fresh) ?? fresh.trimmingCharacters(in: WakeWordMatcher.trimmed))
+      updateQuestion(WakeWordMatcher.command(afterWakeWordIn: text) ?? text.trimmingCharacters(in: WakeWordMatcher.trimmed))
     case .idle, .preparing:
       break
     }
   }
 
   /// Starts hearing a question. After a tap the question starts now; after the wake word it starts
-  /// right after the wake word, which is already in the transcript.
+  /// right after the wake word, which has already been heard.
   private func beginListening(afterWakeWord: Bool) {
-    timerTask?.cancel()
-    if !afterWakeWord { transcriptBase = transcript.count }
-    phase = .listening
+    startQuestion(afterWakeWord: afterWakeWord)
     isFollowUp = false
-    heard = ""
     reply = ""
     showsIntro = false
     needsMicrophoneSettings = false
@@ -385,6 +412,18 @@ final class VoiceAgentViewModel {
     isMascotTalking = false
     mascotEmotion = .listening
     after(timing.noSpeech) { $0.finishQuestion() }
+  }
+
+  private func startQuestion(afterWakeWord: Bool) {
+    timerTask?.cancel()
+    phase = .listening
+    heard = ""
+    microphoneLevel = 0
+    didSpeak = false
+    isSpeaking = false
+    extensions = 0
+    followsWakeWord = afterWakeWord
+    listener.startQuestion(afterWakeWord: afterWakeWord)
   }
 
   private func updateQuestion(_ text: String) {
@@ -396,20 +435,93 @@ final class VoiceAgentViewModel {
       mascotEmotion = .listening
     }
     heard = text
-    if !text.isEmpty { after(timing.endOfSpeech) { $0.finishQuestion() } }
+    extensions = 0
+    if !text.isEmpty { after(timing.endOfSpeech) { $0.wordsStopped() } }
   }
 
-  private func finishQuestion() {
+  /// No new words for a while. The recognizer may just be behind, or not know the language: while the
+  /// voice goes on, wait a little longer (not forever, as a noisy room sounds like a voice).
+  private func wordsStopped() {
+    guard isSpeaking && extensions < 3 else { return finishQuestion() }
+    extensions += 1
+    after(timing.endOfSpeech) { $0.wordsStopped() }
+  }
+
+  /// The voice went quiet. After the wake word alone, the question is still to come.
+  private func pausedSpeaking() {
+    guard followsWakeWord && heard.isEmpty else { return finishQuestion() }
+    startQuestion(afterWakeWord: false)
+    after(timing.noSpeech) { $0.finishQuestion() }
+  }
+
+  /// The question is over: turn the recording into text and ask it.
+  private func finishQuestion(tapped: Bool = false) {
     timerTask?.cancel()
-    let question = heard.trimmingCharacters(in: .whitespacesAndNewlines)
-    transcriptBase = transcript.count
-    guard !question.isEmpty else {
-      isFollowUp = false
+    let words = heard.trimmingCharacters(in: .whitespacesAndNewlines)
+    let wasFollowUp = isFollowUp
+    let recording = listener.finishQuestion()
+    microphoneLevel = 0
+    isFollowUp = false
+
+    // A tap sends what was said even when it was too quiet to notice.
+    guard didSpeak || tapped || !words.isEmpty, let recognition, let recording else {
+      if words.isEmpty {
+        nothingHeard(quietly: wasFollowUp, String(localized: "I didn't hear anything. Tap me and ask again."))
+      } else {
+        ask(words)
+      }
+      return
+    }
+
+    phase = .thinking
+    mascotEmotion = .thinking
+    let request = TranscriptionRequest(audio: recording, language: language.rawValue)
+    replyTask = Task { [weak self] in
+      let result: Result<String, Error>
+      do {
+        result = .success(try await recognition.transcribe(request))
+      } catch {
+        result = .failure(error)
+      }
+      guard let self, !Task.isCancelled else { return }
+      replyTask = nil
+      transcribed(result, words: words, wasFollowUp: wasFollowUp, tapped: tapped)
+    }
+  }
+
+  /// - Parameter words: what the phone itself understood, for when the server didn't.
+  private func transcribed(_ result: Result<String, Error>, words: String, wasFollowUp: Bool, tapped: Bool) {
+    switch result {
+    case .success(let text):
+      let command = WakeWordMatcher.command(afterWakeWordIn: text) ?? ""
+      let question = command.isEmpty ? text : command
+      heard = question
+      if wasFollowUp { reply = "" }
+      ask(question)
+    case .failure where !words.isEmpty:
+      ask(words)
+    case .failure(let error):
+      if case .validation(let reason) = error as? DataError {
+        if !wasFollowUp && !tapped && !hasRetried && listenTask != nil {
+          hasRetried = true
+          return beginListening(afterWakeWord: false)
+        }
+        nothingHeard(quietly: wasFollowUp, reason)
+      } else {
+        showProblem(Self.message(for: error))
+      }
+    }
+  }
+
+  /// Says so, except after an answer: then the user simply had no further question.
+  private func nothingHeard(quietly: Bool, _ message: String) {
+    guard !quietly else {
+      mascotEmotion = replyMood
       returnToRest()
       lingerThenHide()
       return
     }
-    ask(question)
+    showProblem(message)
   }
 
   // MARK: - Replying
@@ -419,11 +531,11 @@ final class VoiceAgentViewModel {
     reply = ""
     replyMood = .happy
     mascotEmotion = .thinking
-    speaker.start(language: language)
+    speaker.start(language: ContentLanguage.spoken(in: question))
 
     let request = AIChatRequest(message: String(question.prefix(AIChatRequest.maxMessageLength)),
                                 conversationId: conversationId, placeId: place?.id, language: language.rawValue,
-                                supportsActions: true)
+                                supportsActions: true, isSpoken: true)
     let events = chatService.send(request)
     replyTask = Task { [weak self] in
       var action: AgentAction?
@@ -489,10 +601,8 @@ final class VoiceAgentViewModel {
       lingerThenHide()
       return
     }
-    phase = .listening
+    startQuestion(afterWakeWord: false)
     isFollowUp = true
-    heard = ""
-    transcriptBase = transcript.count
     after(timing.followUp) { $0.finishQuestion() }
   }
 

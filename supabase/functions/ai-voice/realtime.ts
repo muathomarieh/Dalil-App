@@ -16,7 +16,7 @@ export interface VoiceConfig {
   apiKey: string;
   model: string;
   voice: string;
-  /** Gives up when OpenAI is silent this long (connect, first audio, or between chunks). */
+  /** Gives up when the voice service is silent this long (connect, first audio, or between chunks). */
   idleTimeoutMs: number;
 }
 
@@ -32,18 +32,50 @@ export function speechLanguage(text: string, appLanguage: unknown): Lang {
   return appLanguage === "ar" && !/[A-Za-z]/.test(text) ? "ar" : "en";
 }
 
+/** Arabic is written without short vowels, so names are given with them. */
+const ARABIC_PRONUNCIATIONS = [
+  "البترا: البَتْرا", "البتراء: البَتْراء", "قصير عمرة: قُصَيْر عَمْرة", "قصر الخرانة: قَصْر الخَرّانة", "وادي رم: وادي رَمّ",
+  "عمّان: عَمّان", "جرش: جَرَش", "العقبة: العَقَبة", "مادبا: مادَبا", "الكرك: الكَرَك", "عجلون: عَجْلون",
+  "السلط: السَّلْط", "المغطس: المَغْطَس", "البحر الميت: البَحْر المَيِّت", "أم قيس: أُمّ قَيْس", "السيق: السِّيق",
+  "الخزنة: الخَزْنة", "الأنباط: الأَنْباط", "الأمويون: الأُمَوِيّون", "الحارث: الحارِث", "منسف: مَنْسَف", "دليل: دَليل",
+];
+
+/** Said the way an English-speaking guide who knows Jordan says them. */
+const ENGLISH_PRONUNCIATIONS = [
+  "Petra: PET-ruh", "Qusayr Amra: koo-SAYR AHM-ruh", "Qasr Kharana: KAH-ser khah-RAH-nuh", "Wadi Rum: WAH-dee RUM",
+  "Amman: ah-MAHN", "Jerash: JEH-rahsh", "Aqaba: AH-kah-buh", "Madaba: MAH-duh-buh", "Karak: KEH-rahk", "Ajloun: ahj-LOON",
+  "Umm Qais: oom KICE", "Siq: SEEK", "Al-Khazneh: al-KHAZ-neh", "Nabataeans: nab-uh-TEE-unz", "Umayyad: oo-MY-ad",
+  "Aretas: AIR-uh-tus", "Mansaf: MAHN-saf", "Bedouin: BED-oo-in", "Dalil: dah-LEEL",
+];
+
 /** The model only reads aloud; it must never answer the text it is given. */
 export function voiceInstructions(lang: Lang): string {
-  const accent = lang === "ar"
-    ? "The text is Arabic: read it in clear Modern Standard Arabic with a warm, natural Jordanian tone."
-    : "The text is English: read it in clear, natural English.";
+  const language = lang === "ar"
+    ? [
+      "# Language",
+      "The text is Arabic. Read it in clear Modern Standard Arabic with the warm accent of an educated guide from Amman, never with a foreign accent.",
+      "Pronounce ق, ع, ح, خ, ض, ط and ص fully, double the letters with a shadda, and choose the short vowels from the meaning of the sentence. Stop on a sukoon at the end of a sentence.",
+      "Read numbers and years as Arabic words in the correct grammatical form. Read \"ق.م\" as \"قبل الميلاد\" and \"م\" after a year as \"ميلادي\".",
+      "Say a word in Latin letters the way it is said in its own language, then go on in Arabic.",
+      "# Reference pronunciations",
+      ...ARABIC_PRONUNCIATIONS,
+    ]
+    : [
+      "# Language",
+      "The text is English. Read it in clear, natural English, and say Arabic names gently and correctly, without spelling them out.",
+      "Read years as years (1812 is \"eighteen twelve\") and BC, BCE, AD and CE as letters.",
+      "# Reference pronunciations",
+      ...ENGLISH_PRONUNCIATIONS,
+    ];
   return [
+    "# Role",
     "You are the voice of Dalil's friendly oryx tour guide. You never write or answer anything:",
     "you only read the user's text aloud, exactly as written, word for word, from start to end.",
     "Do not add greetings, comments, questions or translations, and do not skip or change words.",
-    "Speak warmly and a little upbeat, like a tour guide, at a relaxed pace.",
-    accent,
-  ].join(" ");
+    "Speak warmly and a little upbeat, like a tour guide, at a relaxed and even pace, with every word easy to understand.",
+    ...language,
+    "The list only shows how names sound. Never read the list itself.",
+  ].join("\n");
 }
 
 export function sessionUpdate(config: VoiceConfig, lang: Lang): Record<string, unknown> {

@@ -25,6 +25,8 @@ final class AppContainer {
   let aiChatService: AIChatServiceProtocol
   /// The oryx's voice (`ai-voice`); the in-memory one makes the speaker use the on-device voice.
   let speechRepository: SpeechSynthesisRepositoryProtocol
+  /// Turns spoken questions into text (`ai-transcribe`); without it the phone's own recognizer does.
+  let speechRecognition: SpeechRecognitionServiceProtocol?
   let photoChallengeService: PhotoChallengeServiceProtocol
   let reviewService: ReviewServiceProtocol
   let arExperienceService: ARExperienceServiceProtocol
@@ -63,6 +65,7 @@ final class AppContainer {
        arCapabilities: ARCapabilityProviding,
        makeNarrationPlayer: @escaping @MainActor () -> NarrationPlayerProtocol = { AVNarrationPlayer() },
        speechRepository: SpeechSynthesisRepositoryProtocol = InMemorySpeechRepository(),
+       speechRecognition: SpeechRecognitionServiceProtocol? = nil,
        commerce: CommerceServices,
        googleSignIn: GoogleSignInProviding,
        isUsingAPI: Bool,
@@ -84,6 +87,7 @@ final class AppContainer {
     self.arCapabilities = arCapabilities
     self.makeNarrationPlayer = makeNarrationPlayer
     self.speechRepository = speechRepository
+    self.speechRecognition = speechRecognition
     self.landmarkRecognition = landmarkRecognition
     self.commerce = commerce
     self.googleSignIn = googleSignIn
@@ -134,6 +138,7 @@ final class AppContainer {
       arModelLoader: ARModelLoader(),
       arCapabilities: ARKitCapabilityProvider(),
       speechRepository: SupabaseSpeechRepository(client: client, projectURL: projectURL),
+      speechRecognition: SpeechRecognitionService(repository: SupabaseTranscriptionRepository(client: client)),
       commerce: .supabase(client: client, media: media, uploads: uploadRepository, appStore: appStore),
       googleSignIn: googleSignIn,
       isUsingAPI: true,
@@ -286,7 +291,8 @@ final class AppContainer {
       chatService: aiChatService,
       listener: SpeechAnalyzerListener(engine: engine),
       speaker: VoiceSpeaker(repository: speechRepository, engine: engine),
-      microphone: SystemMicrophonePermission()
+      microphone: SystemMicrophonePermission(),
+      recognition: speechRecognition
     )
   }
 }

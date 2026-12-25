@@ -11,7 +11,6 @@ import SwiftUI
 struct DalilApp: App {
 
   // MARK: - Properties
-  /// Built once for the app's lifetime; everything else receives dependencies from it.
   @State private var container = AppContainer.live(config: .current)
 
   // MARK: - Body

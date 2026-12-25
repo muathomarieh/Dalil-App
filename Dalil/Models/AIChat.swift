@@ -19,6 +19,8 @@ nonisolated struct AIChatRequest: Hashable, Sendable {
   var language: String?
   /// This screen can perform `AIChatEvent.action` (the watch can't, so the guide isn't offered them there).
   var supportsActions = false
+  /// The question was spoken: it may contain misheard words, and the answer will be read aloud.
+  var isSpoken = false
 
   static let maxMessageLength = 1000
 }

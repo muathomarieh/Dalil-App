@@ -41,9 +41,7 @@ struct AnimatedBottomBarAdvanced<LeadingAction: View, TrailingAction: View, Main
                   .contentShape(.rect)
               }
             }
-            .compositingGroup()
             .allowsHitTesting(isFocused)
-            .blur(radius: isFocused ? 0 : 6)
             .opacity(isFocused ? 1 : 0)
             .scaleEffect(isFocused ? 1 : 0.5)
             
@@ -66,10 +64,11 @@ struct AnimatedBottomBarAdvanced<LeadingAction: View, TrailingAction: View, Main
         .padding(.bottom, isFocused ? 10 : 0)
         .padding(.top, isFocused ? 20 : 0)
         .background {
+          // A plain fill and one shadow: a material blurs what is behind it again on every frame.
           shape
-            .fill(.bar)
-            .shadow(color: .black.opacity(0.1), radius: 5, x: 0, y: 5)
-            .shadow(color: .black.opacity(0.1), radius: 15, x: 0, y: -5)
+            .fill(Color.appBackground)
+            .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+            .overlay { shape.fill(Color.surface) }
         }
         
         if !isFocused {
@@ -79,9 +78,9 @@ struct AnimatedBottomBarAdvanced<LeadingAction: View, TrailingAction: View, Main
             .scaleEffect(isFocused ? 0.8 : 1)
             .background {
               Circle()
-                .fill(.bar)
-                .shadow(color: .black.opacity(isFocused ? 0.05 : 0.1), radius: 5, x: 0, y: 5)
-                .shadow(color: .black.opacity(isFocused ? 0.05 : 0.1), radius: 15, x: 0, y: -5)
+                .fill(Color.appBackground)
+                .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+                .overlay { Circle().fill(Color.surface) }
                 .scaleEffect(isFocused ? 1.2 : 1)
                 .opacity(isFocused ? 0 : 1)
             }
@@ -89,7 +88,7 @@ struct AnimatedBottomBarAdvanced<LeadingAction: View, TrailingAction: View, Main
       }
     }
     .geometryGroup()
-    .animation(.spring(response: 0.6, dampingFraction: 1, blendDuration: 0), value: isFocused)
+    .animation(.spring(response: 0.35, dampingFraction: 1), value: isFocused)
     
   }
 }

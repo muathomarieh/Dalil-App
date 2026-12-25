@@ -29,7 +29,7 @@ final class SupabaseTranscriptionRepository: SpeechRecognitionRepositoryProtocol
           query: request.language.map { [URLQueryItem(name: "language", value: $0)] } ?? [],
           headers: ["Content-Type": "audio/wav"],
           body: request.audio,
-          timeoutInterval: 30
+          timeoutInterval: 15
         )
       )
       return response.text.trimmingCharacters(in: .whitespacesAndNewlines)

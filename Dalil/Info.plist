@@ -20,9 +20,9 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Dalil uses your location only on the Emergency screen, to show where you are and the nearest hospitals.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Dalil listens when you talk to the oryx guide, so you can ask about places by voice.</string>
+	<string>Dalil listens when you talk to the oryx guide, so you can ask about places by voice. The recording of your question is sent to Dalil’s AI service to understand it.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Dalil turns your voice questions into text on your iPhone so the oryx guide can answer them.</string>
+	<string>Dalil recognizes speech on your iPhone to hear “Hey Dalil” and to show your words while you talk.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

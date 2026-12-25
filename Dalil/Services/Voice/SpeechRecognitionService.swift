@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// Server speech-to-text for the Apple Watch: checks the recording, then asks `ai-transcribe`.
+/// Server speech-to-text for voice questions: checks the recording, then asks `ai-transcribe`.
 final class SpeechRecognitionService: SpeechRecognitionServiceProtocol {
 
   // MARK: - Dependencies

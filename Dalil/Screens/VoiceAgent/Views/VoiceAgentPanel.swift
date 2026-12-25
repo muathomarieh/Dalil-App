@@ -19,9 +19,12 @@ struct VoiceAgentPanel: View {
   let showsIntro: Bool
   let isFollowUp: Bool
   let isWakeWordEnabled: Bool
+  var isDownloadingModel = false
   let needsMicrophoneSettings: Bool
   let onClose: () -> Void
   let onOpenSettings: () -> Void
+
+  private static let closePadding: CGFloat = 8
 
   // MARK: - Body
   var body: some View {
@@ -87,6 +90,7 @@ struct VoiceAgentPanel: View {
       Text(title)
         .font(.subheadline.weight(.semibold))
         .foregroundStyle(Color.accentBrand)
+      if phase == .listening { MicrophoneBars() }
       if let placeName, !showsIntro {
         Text(placeName)
           .font(.caption.weight(.medium))
@@ -102,8 +106,12 @@ struct VoiceAgentPanel: View {
           .foregroundStyle(.secondary)
           .frame(width: 28, height: 28)
           .background(Color.subtleFill, in: .circle)
+          // A finger needs 44 pt; the circle stays small and the layout as it is.
+          .padding(Self.closePadding)
+          .contentShape(.rect)
       }
       .buttonStyle(.plain)
+      .padding(-Self.closePadding)
       .accessibilityLabel("Close")
     }
   }
@@ -130,7 +138,8 @@ struct VoiceAgentPanel: View {
     case .idle, .waitingForWakeWord: return "Dalil"
     case .preparing: return "Getting ready…"
     case .listening: return isFollowUp ? "Anything else?" : "Listening…"
-    case .thinking: return "Thinking…"
+    // The answer can be on screen before the voice starts.
+    case .thinking: return reply.isEmpty ? "Thinking…" : "Dalil"
     case .speaking: return "Dalil"
     case .problem: return "Oops"
     }
@@ -144,13 +153,38 @@ struct VoiceAgentPanel: View {
       return "Go ahead, I'm listening."
     case .listening:
       return "Tap me when you're done."
-    case .speaking:
-      return isWakeWordEnabled ? "Tap me or say “Hey Dalil” to interrupt." : "Tap me to interrupt."
-    case .preparing:
+    case .speaking,
+         .thinking where !reply.isEmpty:
+      return "Tap me to interrupt."
+    case .preparing where isDownloadingModel:
       return "The first time, the speech model downloads. This takes a moment."
     default:
       return nil
     }
+  }
+}
+
+// MARK: - Microphone Bars
+/// Five bars that follow the user's voice. Reads the level itself, as it changes many times a second.
+private struct MicrophoneBars: View {
+
+  // MARK: - Private Properties
+  @Environment(VoiceAgentViewModel.self) private var viewModel
+
+  private let weights: [CGFloat] = [0.5, 0.8, 1, 0.8, 0.5]
+
+  // MARK: - Body
+  var body: some View {
+    HStack(spacing: 2.5) {
+      ForEach(weights.indices, id: \.self) { bar in
+        Capsule()
+          .fill(Color.accentBrand)
+          .frame(width: 3, height: 4 + 14 * weights[bar] * CGFloat(viewModel.microphoneLevel))
+      }
+    }
+    .frame(height: 18)
+    .animation(.easeOut(duration: 0.12), value: viewModel.microphoneLevel)
+    .accessibilityHidden(true)
   }
 }
 

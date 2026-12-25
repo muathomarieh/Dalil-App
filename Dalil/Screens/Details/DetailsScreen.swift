@@ -87,6 +87,13 @@ struct DetailsScreen: View {
       if StoreDemoLaunch.photoChallengeAsset != nil { isPhotoChallengePresented = true }
       #endif
     }
+    // "Review Petra…" said to the guide.
+    .task(id: appViewModel.reviewDraft) {
+      guard let draft = appViewModel.takeReviewDraft(placeId: viewModel.placeId) else { return }
+      selectedTab = .reviews
+      // On its own: taking the draft changes this task's id, which would cancel the loading.
+      Task { await viewModel.reviews.startWriting(from: draft) }
+    }
     .onDisappear {
       viewModel.stopNarration()
     }

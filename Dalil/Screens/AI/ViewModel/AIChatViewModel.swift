@@ -249,7 +249,9 @@ final class AIChatViewModel {
   private func updateListening() {
     guard replyTask == nil, moodTask == nil else { return }
     let isTyping = !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    mascotEmotion = isTyping ? .listening : .idle
+    let emotion: MascotEmotion = isTyping ? .listening : .idle
+    // Runs on every keystroke: only a change should redraw the screen.
+    if mascotEmotion != emotion { mascotEmotion = emotion }
   }
 
   static func friendlyMessage(for error: Error) -> String {

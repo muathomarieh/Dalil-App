@@ -31,6 +31,8 @@ final class ReviewsViewModel {
   var editorError: String?
   private(set) var isSaving = false
   private(set) var isDeleting = false
+  /// A review written by the guide, waiting for the user's own review to load.
+  private var guideDraft: AgentReviewDraft?
 
   /// Called after a review was saved or deleted (the place's rating and count changed).
   var onChange: (() async -> Void)?
@@ -69,6 +71,7 @@ final class ReviewsViewModel {
       reviews = firstPage.items.filter { $0.id != myReview?.id }
       nextCursor = firstPage.nextCursor
       hasLoaded = true
+      openGuideDraft()
     } catch is CancellationError {
     } catch {
       errorMessage = error.localizedDescription
@@ -98,6 +101,25 @@ final class ReviewsViewModel {
     draft = myReview.map { ReviewDraft(rating: $0.rating, text: $0.text) } ?? ReviewDraft(rating: 0, text: "")
     editorError = nil
     isEditorPresented = true
+  }
+
+  /// Opens the editor with a review the guide wrote. What the user didn't mention (stars or text) stays
+  /// as it is in the open editor or in the review they already have.
+  func startWriting(from draft: AgentReviewDraft) async {
+    guideDraft = draft
+    if hasLoaded {
+      openGuideDraft()
+    } else {
+      await load()
+    }
+  }
+
+  private func openGuideDraft() {
+    guard let guideDraft else { return }
+    self.guideDraft = nil
+    if !isEditorPresented { startWriting() }
+    if let rating = guideDraft.rating { draft.rating = rating }
+    if !guideDraft.text.isEmpty { draft.text = guideDraft.text }
   }
 
   /// Creates or updates the user's review. Returns `true` when saved (the editor can close).

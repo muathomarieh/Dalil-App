@@ -16,10 +16,13 @@ struct OryxMascotView: View {
   let isTalking: Bool
   /// Each change plays the wave once.
   let waveCount: Int
+  /// Holds still while the keyboard is up, so typing gets the main thread and the GPU to itself.
+  var pausesWhileTyping = false
 
   // MARK: - Private Properties
   @State private var rive: Rive?
   @State private var instance: ViewModelInstance?
+  @State private var isKeyboardUp = false
 
   private static let emotionProperty = EnumProperty(path: "emotion")
   private static let isTalkingProperty = BoolProperty(path: "isTalking")
@@ -28,6 +31,9 @@ struct OryxMascotView: View {
   // MARK: - Body
   var body: some View {
     RiveUIViewRepresentable(rive: rive)
+      // Plenty for this animation, at a quarter of the work of a 120 Hz screen.
+      .frameRate(.fps(30))
+      .paused(pausesWhileTyping && isKeyboardUp)
       .accessibilityHidden(true)
       .task { await load() }
       .onChange(of: emotion) { _, newValue in
@@ -38,6 +44,12 @@ struct OryxMascotView: View {
       }
       .onChange(of: waveCount) {
         instance?.fire(trigger: Self.waveProperty)
+      }
+      .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+        isKeyboardUp = true
+      }
+      .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+        isKeyboardUp = false
       }
   }
 

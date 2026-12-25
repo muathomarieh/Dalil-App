@@ -33,22 +33,23 @@ final class SpeechRecorder: SpeechRecorderProtocol {
   func record(timing: VoiceActivityDetector.Timing) -> AsyncThrowingStream<SpeechRecorderEvent, Error> {
     let engine = engine
     let finishRequested = finishRequested
+    let user = UUID()
     finishRequested.set(false)
     return AsyncThrowingStream { continuation in
       let task = Task.detached {
         do {
-          try await Self.run(timing: timing, engine: engine, finishRequested: finishRequested) { continuation.yield($0) }
+          try await Self.run(timing: timing, engine: engine, user: user, finishRequested: finishRequested) { continuation.yield($0) }
           continuation.finish()
         } catch is CancellationError {
           continuation.finish()
         } catch {
           continuation.finish(throwing: error)
         }
-        engine.stop()
+        engine.stop(user)
       }
       continuation.onTermination = { _ in
         task.cancel()
-        engine.stop()
+        engine.stop(user)
       }
     }
   }
@@ -64,10 +65,11 @@ final class SpeechRecorder: SpeechRecorderProtocol {
   private nonisolated static func run(
     timing: VoiceActivityDetector.Timing,
     engine: VoiceAudioEngine,
+    user: UUID,
     finishRequested: FinishRequest,
     yield: @escaping @Sendable (SpeechRecorderEvent) -> Void
   ) async throws {
-    let microphone = try engine.start()
+    let microphone = try await engine.start(user)
     guard let outputFormat = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: sampleRate, channels: 1, interleaved: true),
           let converter = AVAudioConverter(from: microphone.format, to: outputFormat) else {
       throw VoiceAgentError.audioUnavailable
@@ -83,7 +85,9 @@ final class SpeechRecorder: SpeechRecorderProtocol {
         let duration = Double(buffer.frameLength) / buffer.format.sampleRate
         let decibels = Self.decibels(of: buffer)
         yield(.level(VoiceActivityDetector.displayLevel(decibels: decibels)))
-        if let converted = convert(buffer, with: converter, to: outputFormat) { samples.append(converted) }
+        if let converted = VoiceAudioEngine.convert(buffer, with: converter), let bytes = VoiceAudioEngine.pcm16(converted) {
+          samples.append(bytes)
+        }
 
         let decision = detector.process(decibels: decibels, duration: duration)
         if !detector.hasSpeech, samples.count > preRollBytes {
@@ -91,20 +95,20 @@ final class SpeechRecorder: SpeechRecorderProtocol {
         }
         if finishRequested.isSet {
           // A tap before any speech was detected still sends what was said quietly.
-          return detector.hasSpeech || detector.elapsed > 1 ? .finished(WAVEncoder.wav(pcm16: samples, sampleRate: Int(sampleRate))) : .noSpeech
+          return detector.hasSpeech || detector.elapsed > 1 ? .finished(WAVEncoder.wav(pcm16: SpeechGain.lifted(samples), sampleRate: Int(sampleRate))) : .noSpeech
         }
         switch decision {
         case .keepListening: continue
         case .speechStarted: yield(.speechStarted)
-        case .finished: return .finished(WAVEncoder.wav(pcm16: samples, sampleRate: Int(sampleRate)))
+        case .finished: return .finished(WAVEncoder.wav(pcm16: SpeechGain.lifted(samples), sampleRate: Int(sampleRate)))
         case .noSpeech: return .noSpeech
         }
       }
       return nil
     } onCancel: {
-      engine.stop()
+      engine.stop(user)
     }
-    engine.stop()
+    engine.stop(user)
     try Task.checkCancellation()
     // The microphone closed early (a call, another app): nothing to send.
     yield(outcome ?? .noSpeech)
@@ -119,28 +123,6 @@ final class SpeechRecorder: SpeechRecorderProtocol {
     let rms = (sum / Float(frames)).squareRoot()
     return rms > 0 ? 20 * log10(rms) : -160
   }
-
-  /// One microphone buffer as 16 kHz signed 16-bit little-endian bytes.
-  private nonisolated static func convert(_ buffer: AVAudioPCMBuffer, with converter: AVAudioConverter,
-                                          to format: AVAudioFormat) -> Data? {
-    let ratio = format.sampleRate / buffer.format.sampleRate
-    let capacity = AVAudioFrameCount((Double(buffer.frameLength) * ratio).rounded(.up)) + 32
-    guard let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return nil }
-    var consumed = false
-    var error: NSError?
-    // Not `.endOfStream`: the converter keeps its resampling state between microphone buffers.
-    converter.convert(to: output, error: &error) { _, status in
-      if consumed {
-        status.pointee = .noDataNow
-        return nil
-      }
-      consumed = true
-      status.pointee = .haveData
-      return buffer
-    }
-    guard error == nil, output.frameLength > 0, let channel = output.int16ChannelData?[0] else { return nil }
-    return Data(bytes: channel, count: Int(output.frameLength) * 2)
-  }
 }
 
 /// The "send it now" tap, shared between the main actor and the recording loop.
@@ -151,6 +133,48 @@ private nonisolated final class FinishRequest: Sendable {
 
   func set(_ value: Bool) {
     flag.withLock { $0 = value }
+  }
+}
+
+/// Brings quiet speech up to a normal level before it is transcribed, so nobody has to speak up.
+nonisolated enum SpeechGain {
+
+  /// How loud the loud parts of the speech should be, and the most it is amplified (30 dB).
+  private static let target: Float = 0.35
+  private static let maximum: Float = 32
+
+  /// `pcm16`: signed 16-bit little-endian samples. Never makes a recording quieter.
+  static func lifted(_ pcm16: Data) -> Data {
+    let gain = gain(for: pcm16)
+    guard gain > 1.1 else { return pcm16 }
+    var samples = samples(in: pcm16)
+    for index in samples.indices {
+      samples[index] = Int16(max(min(Float(Int16(littleEndian: samples[index])) * gain, 32_767), -32_768)).littleEndian
+    }
+    return samples.withUnsafeBytes { Data($0) }
+  }
+
+  /// From the level only the loudest 1% of the samples exceed, so one click doesn't decide it.
+  private static func gain(for pcm16: Data) -> Float {
+    let samples = samples(in: pcm16)
+    guard !samples.isEmpty else { return 1 }
+    var counts = [Int](repeating: 0, count: 2_049)
+    for sample in samples { counts[Int(Int16(littleEndian: sample).magnitude) >> 4] += 1 }
+    var remaining = max(samples.count / 100, 1)
+    var level = counts.count - 1
+    while level > 0 {
+      remaining -= counts[level]
+      if remaining <= 0 { break }
+      level -= 1
+    }
+    let loudness = Float(level * 16 + 8) / 32_768
+    return min(target / loudness, maximum)
+  }
+
+  private static func samples(in pcm16: Data) -> [Int16] {
+    [Int16](unsafeUninitializedCapacity: pcm16.count / 2) { buffer, count in
+      count = pcm16.copyBytes(to: buffer) / 2
+    }
   }
 }
 

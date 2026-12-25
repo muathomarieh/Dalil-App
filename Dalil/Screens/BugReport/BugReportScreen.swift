@@ -81,28 +81,16 @@ struct BugReportScreen: View {
           HStack {
             Text("Sent with Dalil \(viewModel.device.appVersion) · \(viewModel.device.osVersion) · \(viewModel.device.deviceModel)")
             Spacer(minLength: Spacing.xs)
-            Text(viewModel.remainingCharacters, format: .number)
-              .monospacedDigit()
-              .foregroundStyle(viewModel.remainingCharacters < 0 ? .red : .secondary)
-              .accessibilityLabel("\(viewModel.remainingCharacters) characters left")
+            CharactersLeft(viewModel: viewModel)
           }
           .font(.caption)
           .foregroundStyle(.secondary)
         }
 
-        Button {
+        SendButton(viewModel: viewModel) {
           focusedField = nil
           Task { await viewModel.submit() }
-        } label: {
-          if viewModel.isSubmitting {
-            ProgressView().tint(.white)
-          } else {
-            Label("Send Report", systemImage: "paperplane.fill")
-          }
         }
-        .buttonStyle(RoundedGradientButtonStyle())
-        .disabled(!viewModel.canSubmit)
-        .opacity(viewModel.canSubmit || viewModel.isSubmitting ? 1 : 0.5)
       }
       .padding(Spacing.screen)
     }
@@ -152,6 +140,44 @@ struct BugReportScreen: View {
         .padding(.horizontal, Spacing.screen)
         .padding(.bottom, Spacing.lg)
     }
+  }
+}
+
+// MARK: - Typing
+// The views that follow the text are on their own, so a keystroke redraws them and not the whole form.
+
+private struct CharactersLeft: View {
+
+  // MARK: - Properties
+  let viewModel: BugReportViewModel
+
+  // MARK: - Body
+  var body: some View {
+    Text(viewModel.remainingCharacters, format: .number)
+      .monospacedDigit()
+      .foregroundStyle(viewModel.remainingCharacters < 0 ? .red : .secondary)
+      .accessibilityLabel("\(viewModel.remainingCharacters) characters left")
+  }
+}
+
+private struct SendButton: View {
+
+  // MARK: - Properties
+  let viewModel: BugReportViewModel
+  let onSend: () -> Void
+
+  // MARK: - Body
+  var body: some View {
+    Button(action: onSend) {
+      if viewModel.isSubmitting {
+        ProgressView().tint(.white)
+      } else {
+        Label("Send Report", systemImage: "paperplane.fill")
+      }
+    }
+    .buttonStyle(RoundedGradientButtonStyle())
+    .disabled(!viewModel.canSubmit)
+    .opacity(viewModel.canSubmit || viewModel.isSubmitting ? 1 : 0.5)
   }
 }
 

@@ -9,7 +9,8 @@ import SwiftUI
 import Testing
 @testable import Dalil
 
-/// What the app does when the user asks the guide for something: open a place, a screen or the post editor.
+/// What the app does when the user asks the guide for something: open a place, a screen, the post editor or the
+/// review editor.
 @MainActor
 struct AgentActionTests {
 
@@ -62,5 +63,63 @@ struct AgentActionTests {
     #expect(!viewModel.router.isPostEditorOnTop)
     viewModel.perform(.draftPost(first))
     #expect(viewModel.router.path.count == 2)
+  }
+
+  // MARK: - AR
+
+  @Test func theARViewOpensOverItsPlace() async {
+    let viewModel = await makeAppViewModel()
+    viewModel.perform(.openAR(placeId: "petra"))
+    #expect(viewModel.router.path.count == 2, "leaving AR shows the place's page")
+
+    viewModel.router.path.removeLast()
+    viewModel.perform(.openAR(placeId: "petra"), visiblePlaceId: "petra")
+    #expect(viewModel.router.path.count == 2, "the page is already on screen")
+  }
+
+  // MARK: - Reviews
+
+  private func makeReviews() -> ReviewsViewModel {
+    let store = SampleData.makeStore(signedIn: true)
+    return ReviewsViewModel(placeId: "petra", reviewService: ReviewService(repository: InMemoryReviewRepository(store: store)))
+  }
+
+  @Test func aReviewOpensItsPlaceAndIsTakenOnlyThere() async {
+    let viewModel = await makeAppViewModel()
+    let draft = AgentReviewDraft(placeId: "petra", rating: 4, text: "Quiet.")
+    viewModel.perform(.draftReview(draft), visiblePlaceId: "qusayr-amra")
+    #expect(viewModel.router.path.count == 1)
+    #expect(viewModel.takeReviewDraft(placeId: "qusayr-amra") == nil)
+    #expect(viewModel.takeReviewDraft(placeId: "petra") == draft)
+    #expect(viewModel.takeReviewDraft(placeId: "petra") == nil)
+
+    viewModel.perform(.draftReview(draft), visiblePlaceId: "petra")
+    #expect(viewModel.router.path.count == 1, "the page is already on screen")
+  }
+
+  @Test func aReviewDraftFillsTheEditorAndIsNotSaved() async {
+    let reviews = makeReviews()
+    await reviews.startWriting(from: AgentReviewDraft(placeId: "petra", rating: nil, text: "The Siq was quiet."))
+    #expect(reviews.isEditorPresented)
+    #expect(reviews.draft == ReviewDraft(rating: 0, text: "The Siq was quiet."))
+    #expect(!reviews.canSave, "the user still picks the stars")
+    #expect(reviews.myReview == nil)
+
+    // "Give it 4 stars" while the editor is open keeps the text, edits included.
+    reviews.draft.text = "The Siq was very quiet."
+    await reviews.startWriting(from: AgentReviewDraft(placeId: "petra", rating: 4, text: ""))
+    #expect(reviews.draft == ReviewDraft(rating: 4, text: "The Siq was very quiet."))
+    #expect(reviews.canSave)
+  }
+
+  @Test func aReviewDraftChangesTheReviewTheUserAlreadyHas() async {
+    let reviews = makeReviews()
+    await reviews.load()
+    reviews.draft = ReviewDraft(rating: 3, text: "Busy at noon.")
+    #expect(await reviews.save())
+
+    await reviews.startWriting(from: AgentReviewDraft(placeId: "petra", rating: 5, text: ""))
+    #expect(reviews.draft == ReviewDraft(rating: 5, text: "Busy at noon."))
+    #expect(reviews.myReview?.rating == 3, "nothing changes until the user taps Save")
   }
 }

@@ -120,8 +120,10 @@ hour were grouped. Each group stays in one split. The test set was used only onc
 When the calibrated confidence is below 0.72 it says so instead of guessing. That threshold was
 chosen on validation for at least 95% precision on place claims (96.3% on test).
 
-**Why run speech and the classifier on the device?**
-Privacy (audio and photos don't leave the phone), no network cost, and it works offline.
+**Why run the classifier and the wake word on the device?**
+Privacy (photos, and everything said before a question is asked, don't leave the phone), no network cost, and
+it works offline. Spoken questions do go to the server: the on-device recognizer misheard quiet speech and
+Jordanian names, and the answer needs the network anyway.
 
 ## Platform, accessibility and testing
 

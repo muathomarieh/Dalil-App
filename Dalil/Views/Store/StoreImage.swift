@@ -37,7 +37,7 @@ struct StoreImage: View {
         .resizable()
         .scaledToFill()
     case .remote(let url):
-      AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.25))) { phase in
+      CachedImage(url: url, animation: .easeOut(duration: 0.25)) { phase in
         switch phase {
         case .success(let image):
           image.resizable().scaledToFill()

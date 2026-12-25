@@ -37,6 +37,8 @@ nonisolated enum AIChatMapper {
     switch dto.type {
     case "open_place":
       return dto.placeId.map { .openPlace(id: $0.lowercased()) }
+    case "open_ar":
+      return dto.placeId.map { .openAR(placeId: $0.lowercased()) }
     case "open_screen":
       return dto.screen.flatMap(AgentScreen.init(rawValue:)).map(AgentAction.openScreen)
     case "draft_post":
@@ -47,6 +49,12 @@ nonisolated enum AIChatMapper {
         category: dto.category.flatMap(PostCategory.init(rawValue:)) ?? .personal,
         placeId: dto.placeId?.lowercased()
       ))
+    case "draft_review":
+      guard let placeId = dto.placeId else { return nil }
+      let rating = dto.rating.flatMap { ReviewDraft.ratingRange.contains($0) ? $0 : nil }
+      let text = dto.text ?? ""
+      guard rating != nil || !text.isEmpty else { return nil }
+      return .draftReview(AgentReviewDraft(placeId: placeId.lowercased(), rating: rating, text: text))
     default:
       return nil
     }

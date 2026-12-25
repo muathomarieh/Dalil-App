@@ -8,13 +8,14 @@ import {
   fallbackConfirmation,
   historyNote,
   MAX_POST_TEXT,
+  MAX_REVIEW_TEXT,
   repeatsDraft,
   resolveAction,
   UNLISTED_PLACE,
 } from "./actions.ts";
 import { EmotionTagFilter } from "./emotion.ts";
 import { parseResponseStream } from "./openai.ts";
-import { buildContext, detectLanguage, type KnowledgeChunk, mergeChunks } from "./prompt.ts";
+import { buildContext, detectLanguage, INSTRUCTIONS, type KnowledgeChunk, mergeChunks, VOICE_RULES } from "./prompt.ts";
 import { encodeSSE, readSSE } from "./sse.ts";
 
 function streamOf(...parts: string[]): ReadableStream<Uint8Array> {
@@ -131,15 +132,15 @@ Deno.test("a finished function call is read from the stream", async () => {
 });
 
 Deno.test("every tool follows strict mode: all properties required, nothing extra", () => {
-  for (const tool of [...actionTools(PLACES), ...actionTools([])]) {
+  for (const tool of [...actionTools(PLACES, true, true), ...actionTools([], true, true)]) {
     const parameters = tool.parameters as { properties: object; required: string[]; additionalProperties: boolean };
     assertEquals(tool.strict, true);
     assertEquals(parameters.required, Object.keys(parameters.properties));
     assertEquals(parameters.additionalProperties, false);
   }
-  assertEquals(actionTools(PLACES).map((t) => t.name), ["open_place", "open_screen", "draft_post"]);
+  assertEquals(actionTools(PLACES).map((t) => t.name), ["open_place", "open_screen", "draft_post", "ask_post_topic"]);
   // An empty enum is not valid, so open_place is left out when there are no places.
-  assertEquals(actionTools([]).map((t) => t.name), ["open_screen", "draft_post"]);
+  assertEquals(actionTools([]).map((t) => t.name), ["open_screen", "draft_post", "ask_post_topic"]);
 });
 
 Deno.test("open_place and open_screen are resolved, unknown ones refused", () => {
@@ -201,7 +202,93 @@ Deno.test("the model hears whether the action worked, and a reply is never empty
   assertEquals(JSON.parse(actionOutput(home, action, "en")).success, true);
   assertEquals(JSON.parse(actionOutput(home, null, "en")).success, false);
   for (const lang of ["en", "ar"] as const) {
-    assertEquals(fallbackConfirmation(action, lang).length > 0, true);
-    assertEquals(fallbackConfirmation(null, lang).length > 0, true);
+    assertEquals(fallbackConfirmation(home, action, lang).length > 0, true);
+    assertEquals(fallbackConfirmation(home, null, lang).length > 0, true);
   }
+});
+
+Deno.test("voice rules: keep the emotion tag's rule in charge and don't shorten posts", () => {
+  assertEquals(INSTRUCTIONS.includes("<<emotion:X>>"), true);
+  assertEquals(VOICE_RULES.includes("emotion"), false);
+  assertEquals(VOICE_RULES.includes("a post or review you write with a function keeps its own rules"), true);
+});
+
+Deno.test("a post without a topic: the oryx asks instead of doing something", () => {
+  const call = { callId: "c", name: "ask_post_topic", arguments: "{}" };
+  assertEquals(resolveAction(call, PLACES), null);
+  assertEquals(JSON.parse(actionOutput(call, null, "en")).result.includes("ask the user"), true);
+  assertEquals(fallbackConfirmation(call, null, "ar"), "عن ماذا تريد أن يكون المنشور؟");
+});
+
+Deno.test("review drafts are only offered to apps that can open them", () => {
+  const names = (withReviews: boolean) => actionTools(PLACES, withReviews).map((t) => t.name);
+  assertEquals(names(false).some((name) => name.includes("review")), false);
+  assertEquals(names(true).slice(-2), ["draft_review", "ask_review_details"]);
+  assertEquals(actionTools([], true).some((t) => t.name.includes("review")), false);
+});
+
+Deno.test("the AR view is only offered to apps that can open it", () => {
+  const names = (withAR: boolean) => actionTools(PLACES, true, withAR).map((t) => t.name);
+  assertEquals(names(false).includes("open_ar"), false);
+  assertEquals(names(true).at(-1), "open_ar");
+  assertEquals(actionTools([], true, true).some((t) => t.name === "open_ar"), false);
+});
+
+Deno.test("open_ar opens the AR view of a place we have", () => {
+  const ar = call("open_ar", { place: "qusayr-amra" });
+  const action = resolveAction(ar, PLACES)!;
+  assertEquals(action, { type: "open_ar", placeId: "p2", placeName: "Qusayr Amra" });
+  assertEquals(JSON.parse(actionOutput(ar, action, "en")).result.includes("AR view of Qusayr Amra"), true);
+  assertEquals(historyNote(action, PLACES), "[App note: opened the AR view of Qusayr Amra.]");
+  assertEquals(fallbackConfirmation(ar, action, "en").includes("in AR"), true);
+
+  const unlisted = call("open_ar", { place: UNLISTED_PLACE });
+  assertEquals(resolveAction(unlisted, PLACES), null);
+  assertEquals(JSON.parse(actionOutput(unlisted, null, "en")).result.includes("no AR view"), true);
+});
+
+Deno.test("draft_review keeps what the user said and never invents stars", () => {
+  const review = (args: unknown) => resolveAction(call("draft_review", args), PLACES);
+  assertEquals(review({ place: "petra", rating: 4, text: " The Siq was quiet. " }), {
+    type: "draft_review",
+    placeId: "p1",
+    placeName: "Petra",
+    rating: 4,
+    text: "The Siq was quiet.",
+  });
+  const noStars = review({ place: "petra", rating: 9, text: "كلمة ".repeat(200) });
+  if (noStars?.type !== "draft_review") throw new Error("expected a review");
+  assertEquals(noStars.rating, null);
+  assertEquals([...noStars.text].length <= MAX_REVIEW_TEXT, true);
+  // Stars alone are a review; nothing at all is not.
+  assertEquals(review({ place: "petra", rating: 5, text: "" })?.type, "draft_review");
+  assertEquals(review({ place: "petra", rating: null, text: " " }), null);
+  assertEquals(review({ place: UNLISTED_PLACE, rating: 5, text: "Great" }), null);
+});
+
+Deno.test("the model hears what is left to do for a review", () => {
+  const output = (args: unknown) => {
+    const c = call("draft_review", args);
+    return JSON.parse(actionOutput(c, resolveAction(c, PLACES), "en"));
+  };
+  assertEquals(output({ place: "petra", rating: null, text: "Quiet." }).result.includes("pick the stars"), true);
+  assertEquals(output({ place: "petra", rating: 5, text: "Quiet." }).result.includes("pick the stars"), false);
+  assertEquals(output({ place: "petra", rating: null, text: "" }).success, false);
+  assertEquals(output({ place: UNLISTED_PLACE, rating: 5, text: "Quiet." }).result.includes("can't be reviewed"), true);
+  const ask = call("ask_review_details", {});
+  assertEquals(resolveAction(ask, PLACES), null);
+  assertEquals(JSON.parse(actionOutput(ask, null, "ar")).success, true);
+  assertEquals(fallbackConfirmation(ask, null, "en").endsWith("?"), true);
+});
+
+Deno.test("the same review again is refused, new stars are not", () => {
+  const draft = resolveAction(call("draft_review", { place: "petra", rating: null, text: "Quiet." }), PLACES)!;
+  assertEquals(historyNote(draft, PLACES), "[App note: opened the review editor with this draft. Place: Petra. Stars: none. Text: Quiet.]");
+  const history = [
+    { role: "assistant", content: `Done!\n\n${historyNote(draft, PLACES)}` },
+    { role: "assistant", content: "You're welcome!" },
+  ];
+  assertEquals(repeatsDraft(draft, history), true);
+  assertEquals(repeatsDraft({ ...draft, rating: 4 } as typeof draft, history), false);
+  assertEquals(repeatsDraft(draft, []), false);
 });

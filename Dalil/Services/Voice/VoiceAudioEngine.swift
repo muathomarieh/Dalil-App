@@ -8,107 +8,148 @@
 import AVFoundation
 
 /// One `AVAudioEngine` for the voice guide: the microphone (for the listener) and a player node (for
-/// the voice). Both go through the same voice-processing I/O unit, so iOS cancels the oryx's own
-/// voice from the microphone and the user can interrupt it by speaking.
+/// the voice). The microphone is used as it is, without iOS's voice processing for calls: that
+/// removes quiet speech as background noise, so people had to raise their voice. Instead of cancelling
+/// the oryx's own voice, the microphone is ignored while the loudspeaker plays it (tapping interrupts
+/// it; with headphones the wake word does too).
 ///
-/// Called from the main actor (the voice) and from the listener's or recorder's task (the
-/// microphone), so `start`, `stop`, `schedule` and `stopPlayback` run one at a time; the microphone
-/// tap runs on an audio thread and only touches the stream, behind its own lock.
+/// When the audio hardware changes (headphones, a call that ended), iOS stops the engine; it starts
+/// again by itself and the microphone stream goes on.
+///
+/// Opening, closing and changing the audio hardware can take a second or more on a real iPhone, so
+/// all of it happens on `queue`, one step at a time and in order. No caller waits for it: the main
+/// actor (the voice, the panel's close button) must never freeze. The microphone tap runs on an audio
+/// thread and only touches the stream, behind its own lock.
 nonisolated final class VoiceAudioEngine: @unchecked Sendable {
 
   // MARK: - Properties
   /// What the player node plays: Float32 mono 24 kHz (the `ai-voice` rate). The mixer converts to the output rate.
   static let playbackFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 24_000, channels: 1, interleaved: false)!
 
+  /// The open microphone: its buffers (one channel) and their format.
+  struct Microphone: @unchecked Sendable {
+    let buffers: AsyncStream<AVAudioPCMBuffer>
+    let format: AVAudioFormat
+  }
+
   // MARK: - Private Properties
+  /// Everything below that isn't behind `lock` is only touched here.
+  private let queue = DispatchQueue(label: "com.eightbitbiss.Dalil.voice-audio", qos: .userInitiated)
   private var engine = AVAudioEngine()
   private var player = AVAudioPlayerNode()
   private let audioSession: AVAudioSession
   private let lock = NSLock()
-  /// Serializes the public methods: `start` can replace `engine` and `player`.
-  private let operations = NSRecursiveLock()
+  /// Who opened the microphone, so a listener that ends late can't close it for the next one.
+  private var microphoneUser: UUID?
   private var microphone: AsyncStream<AVAudioPCMBuffer>.Continuation?
   private var isConfigured = false
   /// The engine ran without the microphone (`startForPlayback`); a fresh one takes the microphone.
   private var isPlaybackOnly = false
+  /// Buffers scheduled and not heard yet, behind `lock`.
+  private var queuedBuffers = 0
+  /// Counts how often the queue was dropped, so late callbacks don't touch the new one. Behind `lock`.
+  private var queueNumber = 0
+  /// The microphone hears the loudspeaker until this moment (system uptime), behind `lock`.
+  private var echoEnd: TimeInterval = 0
+  /// The voice plays into the user's ears, not into the microphone, behind `lock`.
+  private var usesHeadphones = false
+  /// What the microphone stream carries, whatever the hardware changes to later.
+  private var microphoneFormat: AVAudioFormat?
+  private var observers: [NSObjectProtocol] = []
+  /// How long the room still echoes the last word.
+  private static let echoTail: TimeInterval = 0.3
 
   // MARK: - Init
   init(audioSession: AVAudioSession = .sharedInstance()) {
     self.audioSession = audioSession
+    observeAudioChanges()
+  }
+
+  deinit {
+    observers.forEach { NotificationCenter.default.removeObserver($0) }
   }
 
   // MARK: - Methods
-  /// Opens the microphone and starts the engine. The stream ends when `stop()` is called.
-  /// - Returns: the microphone buffers and their format.
-  func start() throws -> (buffers: AsyncStream<AVAudioPCMBuffer>, format: AVAudioFormat) {
-    operations.lock()
-    defer { operations.unlock() }
+  /// Opens the microphone for `user` and starts the engine. The buffers end when `stop(_:)` is called
+  /// with the same `user`, or when somebody else starts.
+  func start(_ user: UUID) async throws -> Microphone {
+    try await withCheckedThrowingContinuation { continuation in
+      queue.async { continuation.resume(with: Result { try self.open(for: user) }) }
+    }
+  }
+
+  /// Closes the microphone, drops queued speech and gives the audio session back to other apps.
+  /// Does nothing when `user` isn't the one using the microphone (anymore).
+  func stop(_ user: UUID) {
+    queue.async { [self] in
+      guard microphoneUser == user else { return }
+      microphoneUser = nil
+      guard halt() else { return }
+      try? audioSession.setActive(false, options: .notifyOthersOnDeactivation)
+    }
+  }
+
+  /// Queues `buffer` (in `playbackFormat`) after what is already playing; `played` runs on another
+  /// thread once it has been heard (or dropped by `stopPlayback()`). Starts the engine when the
+  /// microphone is closed (Apple Watch speaks between recordings).
+  func schedule(_ buffer: AVAudioPCMBuffer, played: @escaping @Sendable () -> Void) {
+    nonisolated(unsafe) let buffer = buffer
+    queue.async { self.play(buffer, played: played) }
+  }
+
+  /// Drops everything queued for the voice; the microphone keeps running.
+  func stopPlayback() {
+    queue.async { [self] in
+      dropPlayback()
+      if engine.isRunning { player.play() }
+    }
+  }
+
+  // MARK: - Private Methods
+  private func open(for user: UUID) throws -> Microphone {
+    microphoneUser = user
     // The session stays active between the voice and the microphone: switching it off and on
     // again leaves the audio device reconfiguring, with no input format yet.
     halt()
     if isPlaybackOnly { rebuild() }
     try activateSession()
-    configureIfNeeded()
-
-    let input = engine.inputNode
-    let format = input.outputFormat(forBus: 0)
-    guard format.sampleRate > 0, format.channelCount > 0 else { throw VoiceAgentError.audioUnavailable }
 
     let (buffers, continuation) = AsyncStream.makeStream(of: AVAudioPCMBuffer.self, bufferingPolicy: .bufferingNewest(64))
+    microphoneFormat = nil
     lock.withLock { microphone = continuation }
-    input.installTap(onBus: 0, bufferSize: 2048, format: format) { [weak self] buffer, _ in
-      self?.deliver(buffer)
-    }
-
-    engine.prepare()
     do {
-      try engine.start()
+      try openMicrophone()
     } catch {
-      input.removeTap(onBus: 0)
       lock.withLock { microphone = nil }
       continuation.finish()
-      throw VoiceAgentError.audioUnavailable
+      throw error
     }
-    player.play()
-    return (buffers, format)
+    guard let microphoneFormat else { throw VoiceAgentError.audioUnavailable }
+    return Microphone(buffers: buffers, format: microphoneFormat)
   }
 
-  /// Closes the microphone, drops queued speech and gives the audio session back to other apps.
-  func stop() {
-    operations.lock()
-    defer { operations.unlock() }
-    guard halt() else { return }
-    try? audioSession.setActive(false, options: .notifyOthersOnDeactivation)
-  }
-
-  /// Queues `buffer` (in `playbackFormat`) after what is already playing; `played` runs on an audio
-  /// thread once it has been heard (or dropped by `stopPlayback()`). Starts the engine when the
-  /// microphone is closed (Apple Watch speaks between recordings).
-  func schedule(_ buffer: AVAudioPCMBuffer, played: @escaping @Sendable () -> Void) {
-    operations.lock()
-    defer { operations.unlock() }
+  private func play(_ buffer: AVAudioPCMBuffer, played: @escaping @Sendable () -> Void) {
     guard engine.isRunning || startForPlayback() else {
       played()
       return
     }
     if !player.isPlaying { player.play() }
-    player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { _ in played() }
+    let number = lock.withLock {
+      queuedBuffers += 1
+      return queueNumber
+    }
+    player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
+      self?.bufferPlayed(queueNumber: number)
+      played()
+    }
   }
 
-  /// Drops everything queued for the voice; the microphone keeps running.
-  func stopPlayback() {
-    operations.lock()
-    defer { operations.unlock() }
-    player.stop()
-    if engine.isRunning { player.play() }
-  }
-
-  // MARK: - Private Methods
   private func activateSession() throws {
     do {
       #if os(watchOS)
       try audioSession.setCategory(.playAndRecord, mode: .default, options: [.duckOthers])
       #else
+      // Not a chat mode: those turn the microphone down and filter it for calls.
       try audioSession.setCategory(.playAndRecord, mode: .default,
                                    options: [.defaultToSpeaker, .allowBluetoothHFP, .allowBluetoothA2DP, .duckOthers])
       #endif
@@ -120,14 +161,100 @@ nonisolated final class VoiceAudioEngine: @unchecked Sendable {
 
   private func configureIfNeeded() {
     guard !isConfigured else { return }
-    #if !os(watchOS)
-    // Echo cancellation; the simulator and some routes don't support it, which only costs barge-in
-    // quality. The watch never listens while it speaks, so it doesn't need it.
-    try? engine.inputNode.setVoiceProcessingEnabled(true)
-    #endif
     engine.attach(player)
     engine.connect(player, to: engine.mainMixerNode, format: Self.playbackFormat)
     isConfigured = true
+  }
+
+  /// Taps the microphone into the current stream and starts the engine. The first call decides the
+  /// stream's format; later ones (after a hardware change) resample to it.
+  private func openMicrophone() throws {
+    configureIfNeeded()
+    let input = engine.inputNode
+    let format = input.outputFormat(forBus: 0)
+    guard format.sampleRate > 0, format.channelCount > 0,
+          let monoFormat = AVAudioFormat(standardFormatWithSampleRate: format.sampleRate, channels: 1) else {
+      throw VoiceAgentError.audioUnavailable
+    }
+    let streamFormat = microphoneFormat ?? monoFormat
+    microphoneFormat = streamFormat
+    let resampler = streamFormat == monoFormat ? nil : AVAudioConverter(from: monoFormat, to: streamFormat)
+    updateRoute()
+
+    input.installTap(onBus: 0, bufferSize: 2048, format: format) { [weak self] buffer, _ in
+      guard let mono = Self.firstChannel(of: buffer, format: monoFormat) else { return }
+      if let resampler {
+        if let resampled = Self.convert(mono, with: resampler) { self?.deliver(resampled) }
+      } else {
+        self?.deliver(mono)
+      }
+    }
+    engine.prepare()
+    do {
+      try engine.start()
+    } catch {
+      input.removeTap(onBus: 0)
+      throw VoiceAgentError.audioUnavailable
+    }
+    player.play()
+  }
+
+  private func observeAudioChanges() {
+    let names = [Notification.Name.AVAudioEngineConfigurationChange,
+                 AVAudioSession.interruptionNotification,
+                 AVAudioSession.mediaServicesWereResetNotification]
+    observers = names.map { name in
+      NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { [weak self] notification in
+        // While another app or a call holds the audio there is nothing to do yet.
+        if let type = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+           type == AVAudioSession.InterruptionType.began.rawValue { return }
+        // Later: the engine must not be replaced from inside its own notification.
+        self?.queue.async { self?.recover() }
+      }
+    }
+  }
+
+  /// iOS stopped the engine while the microphone was in use: start a fresh one on the same stream. During
+  /// a call that fails, and the end of the interruption tries again.
+  private func recover() {
+    guard lock.withLock({ microphone != nil }) else { return }
+    guard !engine.isRunning else { return updateRoute() }
+    // Speech that was queued counts as heard, so the voice doesn't wait for it forever.
+    dropPlayback()
+    let old = engine
+    rebuild()
+    do {
+      try activateSession()
+      try openMicrophone()
+    } catch {
+      // Still interrupted.
+    }
+    withExtendedLifetime(old) {}
+  }
+
+  private func updateRoute() {
+    let headphones: Set<AVAudioSession.Port> = [.headphones, .bluetoothA2DP, .bluetoothHFP, .bluetoothLE, .usbAudio]
+    let outputs = audioSession.currentRoute.outputs
+    lock.withLock { usesHeadphones = !outputs.isEmpty && outputs.allSatisfy { headphones.contains($0.portType) } }
+  }
+
+  /// Silences the player; its queued buffers report as played.
+  private func dropPlayback() {
+    if player.engine != nil { player.stop() }
+    lock.withLock {
+      if queuedBuffers > 0 { echoEnd = ProcessInfo.processInfo.systemUptime + Self.echoTail }
+      queuedBuffers = 0
+      queueNumber += 1
+    }
+  }
+
+  /// Runs on an audio thread.
+  private func bufferPlayed(queueNumber number: Int) {
+    lock.withLock {
+      guard number == queueNumber else { return }
+      queuedBuffers -= 1
+      echoEnd = ProcessInfo.processInfo.systemUptime + Self.echoTail
+    }
   }
 
   /// The engine without the microphone tap, just to play the voice. `false` when audio is unavailable.
@@ -154,8 +281,8 @@ nonisolated final class VoiceAudioEngine: @unchecked Sendable {
       return microphone
     }
     guard continuation != nil || engine.isRunning else { return false }
-    if !isPlaybackOnly { engine.inputNode.removeTap(onBus: 0) }
-    player.stop()
+    if !isPlaybackOnly && isConfigured { engine.inputNode.removeTap(onBus: 0) }
+    dropPlayback()
     engine.stop()
     continuation?.finish()
     return true
@@ -169,14 +296,59 @@ nonisolated final class VoiceAudioEngine: @unchecked Sendable {
     isPlaybackOnly = false
   }
 
+  /// Passes a microphone buffer on, unless it carries the oryx's own voice.
   private func deliver(_ buffer: AVAudioPCMBuffer) {
-    let continuation = lock.withLock { microphone }
+    let continuation = lock.withLock {
+      let hearsItself = queuedBuffers > 0 || ProcessInfo.processInfo.systemUptime < echoEnd
+      return hearsItself && !usesHeadphones ? nil : microphone
+    }
     continuation?.yield(buffer)
   }
 }
 
 // MARK: - PCM Conversion
 extension VoiceAudioEngine {
+
+  /// The first channel of a microphone buffer. Some routes deliver several channels, and
+  /// `AVAudioConverter` turns more than two of them into silence when it mixes them to one.
+  static func firstChannel(of buffer: AVAudioPCMBuffer, format: AVAudioFormat) -> AVAudioPCMBuffer? {
+    guard let source = buffer.floatChannelData?[0], buffer.frameLength > 0,
+          let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: buffer.frameLength),
+          let target = output.floatChannelData?[0] else { return nil }
+    let stride = buffer.stride
+    for frame in 0..<Int(buffer.frameLength) { target[frame] = source[frame * stride] }
+    output.frameLength = buffer.frameLength
+    return output
+  }
+
+  /// The next microphone buffer in the converter's output format. The converter keeps its resampling
+  /// state between buffers, so use one converter per stream.
+  nonisolated static func convert(_ buffer: AVAudioPCMBuffer, with converter: AVAudioConverter) -> AVAudioPCMBuffer? {
+    let format = converter.outputFormat
+    if buffer.format == format { return buffer }
+    let ratio = format.sampleRate / buffer.format.sampleRate
+    let capacity = AVAudioFrameCount((Double(buffer.frameLength) * ratio).rounded(.up)) + 32
+    guard let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return nil }
+    var consumed = false
+    var error: NSError?
+    // Not `.endOfStream`, which would end the converter's stream.
+    converter.convert(to: output, error: &error) { _, status in
+      if consumed {
+        status.pointee = .noDataNow
+        return nil
+      }
+      consumed = true
+      status.pointee = .haveData
+      return buffer
+    }
+    return error == nil && output.frameLength > 0 ? output : nil
+  }
+
+  /// 16-bit samples of a mono Int16 buffer as little-endian bytes.
+  nonisolated static func pcm16(_ buffer: AVAudioPCMBuffer) -> Data? {
+    guard let channel = buffer.int16ChannelData?[0], buffer.frameLength > 0 else { return nil }
+    return Data(bytes: channel, count: Int(buffer.frameLength) * 2)
+  }
 
   /// Raw signed 16-bit little-endian mono samples as a `playbackFormat` buffer.
   static func playbackBuffer(fromPCM16 data: Data) -> AVAudioPCMBuffer? {

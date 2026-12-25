@@ -17,6 +17,9 @@ Status (2026-12-23): **the first agent actions (§9) are built and live** on `ai
 a screen, draft a post, by text and by voice. The app side needs the next build; older builds and the
 watch don't ask for actions, so nothing changes for them.
 
+Status (2026-12-23, later): **the iPhone's oryx hears questions through `ai-transcribe`** (§11) and
+`ai-voice` got pronunciation rules. Both functions are live; the app side needs the next build.
+
 ## 1. What we build
 
 | Phase | Feature | Status | What the user gets |
@@ -127,7 +130,7 @@ Leaving the screen cancels the reply (and the HTTP request); text already receiv
 - iOS: `DalilTests/AIChatTests.swift` (SSE parser, mapper, `SupabaseAIChatRepository` with
   `StubURLProtocol`, service, view model with a scripted service) and `AgentActionTests.swift` (§9).
 - UI, against the live backend: `DalilUITests/AgentActionUITests.swift` asks by chat and by voice in the
-  simulator and checks what opens. Skipped unless `TEST_RUNNER_DALIL_SHOTS_DIR`,
+  simulator and checks what opens (`testReviewDrafts` and the keyboard tests run on in-memory data and cost nothing). Skipped unless `TEST_RUNNER_DALIL_SHOTS_DIR`,
   `TEST_RUNNER_DALIL_TEST_EMAIL` and `TEST_RUNNER_DALIL_TEST_PASSWORD` are set; each run asks OpenAI 5
   questions.
 
@@ -148,8 +151,12 @@ Leaving the screen cancels the reply (and the HTTP request); text already receiv
 | Function (`actions.ts`) | What the app does | Limits |
 |---|---|---|
 | `open_place(place)` | Opens the place's page | Only places in the `places` table; for others the oryx says there is no page yet |
+| `open_ar(place)` | Opens the place's AR view, over its page | Same places. The oryx hides in AR, so its voice stops there |
 | `open_screen(screen)` | `home`, `community`, `profile`, `settings`, `emergency`, `report_problem` | Opening only: it never calls 911 or changes a setting |
 | `draft_post(title, text, category, place)` | Opens the post editor filled in | The user edits and taps Post; nothing is saved before that |
+| `ask_post_topic()` | Nothing: the oryx asks what the post should be about | Never reaches the app |
+| `draft_review(place, rating, text)` | Opens the place's page and its review editor filled in | The user checks it and taps Save. Stars only when the user said a number; otherwise they pick them |
+| `ask_review_details()` | Nothing: the oryx asks which place, or what they thought of it | Never reaches the app |
 
 - **It opens and drafts, never more.** No function publishes, deletes, calls, signs out or touches the account.
 - **Flow:** the app sends `actions: true` → the model may call one function → the server checks the
@@ -158,8 +165,15 @@ Leaving the screen cancels the reply (and the HTTP request); text already receiv
 - The saved reply ends with a hidden `[App note: …]` recording the action, so "make it shorter" can
   rewrite the last draft. The app does not show it.
 - A draft identical to the last one is refused (`repeatsDraft`): "publish it" must not reset the user's edits.
-- A topic is enough for a draft; with no topic at all the oryx asks for one (most of the time: the model
-  sometimes picks a general topic itself).
+- A topic is enough for a draft; with no topic at all the model calls `ask_post_topic` and the oryx asks
+  for one. (Asking for this in the prompt alone wasn't reliable: the model made topics up.)
+- **Reviews** hold only what the user said: no facts, praise or stars of the oryx's own. If the user already has a
+  review of the place, the editor opens it with the changes; "give it 4 stars" keeps the text.
+- Review drafts need `actionsVersion: 2` in the request (`AgentAction.supportedVersion`). Builds 4 to 7 send
+  only `actions: true` and can't open the review editor, so they are never offered it. `open_ar` (the AR view)
+  needs version 3. A new action needs a new version.
+- `voice: true` marks a spoken question. It adds `VOICE_RULES`: names and words may be misheard ("make a
+  bust" is "make a post").
 - Requests without `actions: true` (older builds, the watch) get the plain chat.
 - An action costs a second response: about twice the tokens of a question, still about $0.001.
 
@@ -198,8 +212,8 @@ are spoken.
   has its own oryx), and can be turned off in Settings → Voice Guide.
 - **Talk:** tap the oryx → it listens (rings pulse, live captions) → a short silence sends the question →
   it thinks → it speaks while the answer appears in the caption panel → it listens about 6 s more for a
-  follow-up without the wake word, then rests. Tap while it listens to send early; tap or say the wake
-  word while it talks to interrupt.
+  follow-up without the wake word, then rests. Tap while it listens to send early; tap while it talks to
+  interrupt (with headphones, the wake word interrupts too).
 - **Wake word** (Settings → Voice Guide → "Hey Dalil", off by default): "يا دليل" / "Hey Dalil" works
   hands-free while the app is open. iOS never lets a third-party app listen in the background.
 - **Place-aware:** on a place's Details screen, questions are about that place (`placeId`).
@@ -209,15 +223,23 @@ are spoken.
 
 ```
 VoiceAgentOverlay ─ VoiceAgentViewModel ─┬─ SpeechAnalyzerListener ─┐
-                                          │   (on-device; SpeechTranscriber, else DictationTranscriber)
+                                          │   (on-device: wake word, live captions, fallback)
+                                          │    └─ QuestionRecorder → SpeechRecognitionService → ai-transcribe
                                           ├─ AIChatService (ai-chat, same as §2)            ├─ VoiceAudioEngine
                                           └─ VoiceSpeaker ──────────────────────────────────┘  (one AVAudioEngine,
-                                               ├─ SupabaseSpeechRepository → ai-voice           mic + player,
-                                               └─ AVSpeechSynthesizer fallback                  echo cancellation)
+                                               ├─ SupabaseSpeechRepository → ai-voice           mic + player)
+                                               └─ AVSpeechSynthesizer fallback
 ```
 
-- **Listening is on the device.** Apple's `SpeechAnalyzer` transcribes (the model downloads on first use);
-  nothing leaves the phone until a question is sent to `ai-chat`. `WakeWordMatcher` needs a greeting before
+- **The question is understood on the server.** `QuestionRecorder` keeps the question's audio (16 kHz WAV,
+  28 s at most) and `ai-transcribe` turns it into text, because Apple's recognizer misheard real questions
+  ("Make a post" became "Make a bust", "mansaf" became "Men's health"). The recording is only sent when a
+  question ends, and Dalil doesn't store it. If the server can't be reached, the device's words are used.
+- **Quiet voices:** the end of a question is judged against the room's own noise (`VoiceActivityDetector`), and
+  the recording is raised to a normal level before it is sent (`SpeechGain`, up to ×32).
+- **The wake word and live captions stay on the device.** Apple's `SpeechAnalyzer` (`SpeechTranscriber`, else
+  `DictationTranscriber`; the model downloads on first use) runs them, so nothing leaves the phone until a
+  question is asked. `WakeWordMatcher` needs a greeting before
   the name ("يا دليل", "hey dalil", plus common English mishearings), so the oryx saying "Dalil" doesn't wake
   itself.
 - **Speaking starts after the first sentence.** `SpeechChunker` cuts the streamed reply into sentences;
@@ -226,10 +248,13 @@ VoiceAgentOverlay ─ VoiceAgentViewModel ─┬─ SpeechAnalyzerListener ─�
   `tts-1`) shut down on **2027-01-06**; the replacement is `gpt-realtime-2.1-mini` through the Realtime
   API. The function opens a short WebSocket session per piece (audio-only output, PCM 24 kHz,
   read-verbatim instructions) and streams the PCM back. The key stays on the server.
+- **Pronunciation:** the instructions in `realtime.ts` list how to say Jordan's place names in Arabic and
+  English. Add a name there when the oryx says one wrong.
 - **Never silent:** if `ai-voice` fails (offline, daily limit, outage) the rest of the reply is spoken
   with the best installed on-device voice. The in-memory backend always uses the on-device voice.
-- **Echo cancellation:** microphone and playback share one voice-processing `AVAudioEngine`, so the user
-  can interrupt by speaking.
+- **No echo:** microphone and playback share one `AVAudioEngine` without voice processing (it made the
+  microphone too quiet). On the loudspeaker the microphone is ignored while the oryx talks, so it doesn't hear
+  itself; with headphones it keeps listening for the wake word.
 
 ### Cost and limits
 
@@ -238,12 +263,14 @@ VoiceAgentOverlay ─ VoiceAgentViewModel ─┬─ SpeechAnalyzerListener ─�
 - `AI_VOICE_DAILY_CHARS` (default 8000 characters, about 8–10 minutes of speech) per user per Amman
   day, counted in `ai_voice_start` before any OpenAI call. Over the limit, the app keeps speaking with
   the on-device voice. Questions still count against `AI_DAILY_LIMIT` (they go through `ai-chat`).
+- Listening costs about $0.0045 per minute of audio and shares `AI_TRANSCRIBE_DAILY_SECONDS` (600 s per day)
+  with the watch. Over the limit, the device's own words are used.
 
 ### Going live (owner steps)
 
 1. Apply migration `20261208000100_ai_voice.sql`.
 2. `supabase functions deploy ai-voice` (uses the same `OPENAI_API_KEY`).
-3. Try on a real iPhone: the simulator's microphone and echo cancellation are unreliable. Check that
+3. Try on a real iPhone: the simulator's microphone is unreliable. Check that
    Arabic dictation works on the device (Settings → General → Keyboard → Dictation languages).
 
 ### Tests

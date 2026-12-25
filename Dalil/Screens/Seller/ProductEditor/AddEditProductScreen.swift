@@ -23,6 +23,8 @@ struct AddEditProductScreen: View {
   // MARK: - Body
   var body: some View {
     @Bindable var viewModel = viewModel
+    // Checked once per redraw: after a failed save, every keystroke checks the whole listing again.
+    let issues = viewModel.issues
 
     ScrollView {
       VStack(alignment: .leading, spacing: 22) {
@@ -30,7 +32,7 @@ struct AddEditProductScreen: View {
           existingImageURLs: viewModel.existingImageURLs,
           newPhotos: viewModel.newPhotos,
           remainingSlots: viewModel.remainingPhotoSlots,
-          error: viewModel.issues[.photos],
+          error: issues[.photos],
           onAdd: viewModel.addPhotos,
           onRemoveExisting: viewModel.removeExistingImage,
           onRemoveNew: viewModel.removeNewPhoto
@@ -51,17 +53,17 @@ struct AddEditProductScreen: View {
 
         StoreFormPicker(label: "Category", selection: $viewModel.category,
                         options: ProductCategory.categories(for: viewModel.kind), title: { $0.title },
-                        error: viewModel.issues[.category])
+                        error: issues[.category])
 
         StoreFormField(label: "Title", placeholder: viewModel.kind == .physical ? "Hand-hammered silver cuff" : "Sunset jeep safari",
-                       text: $viewModel.title, error: viewModel.issues[.title], capitalization: .words)
+                       text: $viewModel.title, error: issues[.title], capitalization: .words)
 
         StoreFormField(label: "Description", placeholder: "Materials, size, what's included, how long it takes…",
-                       text: $viewModel.description, error: viewModel.issues[.description], axis: .vertical)
+                       text: $viewModel.description, error: issues[.description], axis: .vertical)
 
         ViewThatFits(in: .horizontal) {
-          HStack(alignment: .top, spacing: 12) { priceAndStock(viewModel: viewModel) }
-          VStack(alignment: .leading, spacing: 16) { priceAndStock(viewModel: viewModel) }
+          HStack(alignment: .top, spacing: 12) { priceAndStock(viewModel: viewModel, issues: issues) }
+          VStack(alignment: .leading, spacing: 16) { priceAndStock(viewModel: viewModel, issues: issues) }
         }
 
         if viewModel.kind == .physical {
@@ -129,14 +131,14 @@ struct AddEditProductScreen: View {
   }
 
   @ViewBuilder
-  private func priceAndStock(viewModel: ProductEditorViewModel) -> some View {
+  private func priceAndStock(viewModel: ProductEditorViewModel, issues: [ProductField: String]) -> some View {
     @Bindable var viewModel = viewModel
     StoreFormField(label: viewModel.kind == .experience ? "Price per person" : "Price", placeholder: "12.500",
-                   text: $viewModel.priceText, error: viewModel.issues[.price], keyboard: .decimalPad,
+                   text: $viewModel.priceText, error: issues[.price], keyboard: .decimalPad,
                    capitalization: .never, prefix: Money.defaultCurrency)
     if viewModel.tracksStock {
       StoreFormField(label: "In stock", placeholder: "5", text: $viewModel.stockText,
-                     error: viewModel.issues[.stock], keyboard: .numberPad, capitalization: .never)
+                     error: issues[.stock], keyboard: .numberPad, capitalization: .never)
     }
   }
 }

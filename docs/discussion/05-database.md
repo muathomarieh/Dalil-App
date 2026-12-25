@@ -96,7 +96,7 @@ Narration example: `place-audio/petra/narration.en.mp3`. The `places` table stor
 |---|---|---|
 | `ai-chat` | AI guide with RAG, streamed answer, daily limit | Yes |
 | `ai-voice` | Text-to-speech for the oryx (OpenAI Realtime), daily allowance | Yes |
-| `ai-transcribe` | Speech-to-text for the Apple Watch, daily allowance | Yes |
+| `ai-transcribe` | Speech-to-text for spoken questions (iPhone and Apple Watch), daily allowance | Yes |
 | `watch-session` | One-time token so the watch signs in through the iPhone | Yes |
 | `checkout` | Create an order atomically and start the payment | Yes |
 | `payment-webhook` | Receive payment provider events (signature checked) | No, uses a signature instead |

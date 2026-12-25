@@ -5,8 +5,8 @@ Dalil uses AI in four places. Two run in the cloud through Dalil's server, and t
 | Feature | Where it runs | Model |
 |---|---|---|
 | AI guide (chat) | Server → OpenAI | `gpt-6-luna` + `text-embedding-3-small` (RAG) |
-| Voice guide: listening (iPhone) | **On device** | Apple `SpeechAnalyzer` |
-| Voice guide: listening (Apple Watch) | Server → OpenAI | `gpt-transcribe` |
+| Voice guide: wake word and live captions (iPhone) | **On device** | Apple `SpeechAnalyzer` |
+| Voice guide: understanding the question (iPhone and Apple Watch) | Server → OpenAI | `gpt-transcribe` |
 | Voice guide: speaking | Server → OpenAI | `gpt-realtime-2.1-mini` |
 | Place narration | Generated once, stored as MP3 | ElevenLabs text-to-speech |
 | Photo challenge | **On device** | Dalil's own Core ML model (MobileNetV3-Large) |
@@ -50,9 +50,12 @@ question's language, in a short, friendly tour-guide tone.
 
 - **Wake word:** "يا دليل" / "Hey Dalil". A voice-activity detector and a wake-word matcher run on
   the device (`Services/Voice/`).
-- **Speech-to-text on iPhone:** Apple's on-device `SpeechAnalyzer` (iOS 26), so speech audio never leaves the phone.
-- **Speech-to-text on Apple Watch:** a short WAV recording (30 seconds at most) goes to `ai-transcribe`
-  (OpenAI `gpt-transcribe`, with the place names as hints). Limit: 600 seconds per user per day.
+- **Speech-to-text (iPhone and Apple Watch):** a short WAV recording of the question (30 seconds at most) goes
+  to `ai-transcribe` (OpenAI `gpt-transcribe`, with the place names as hints). Dalil does not store it. Limit:
+  600 seconds per user per day. It replaced on-device recognition on the iPhone, which misheard quiet speech and
+  local names.
+- **On the iPhone itself:** Apple's `SpeechAnalyzer` (iOS 26) hears the wake word, shows live captions and is the
+  fallback when the server can't be reached.
 - **Text-to-speech:** `ai-voice` uses the OpenAI Realtime model as a voice over a WebSocket and streams raw
   audio (PCM, 24 kHz) back while it is generated. Limit: 8,000 characters per user per day (about 8 to 10 minutes).
 
@@ -134,6 +137,6 @@ Full report with plots (confusion matrix, ROC, PR, reliability diagram): [`ml/la
 
 - Grounded answers (RAG) reduce invented facts. The model is told not to make up prices or opening hours.
 - Per-user daily limits on every paid AI feature, enforced on the server. The setup guide also says to set a monthly budget on the OpenAI project.
-- Speech and photos are processed on the device where possible.
+- Photos and the wake word are processed on the device. A spoken question is sent only once it is asked, and Dalil does not store the recording.
 - Training data uses only openly licensed images, with attribution recorded.
 - The classifier can say "not sure" instead of guessing.

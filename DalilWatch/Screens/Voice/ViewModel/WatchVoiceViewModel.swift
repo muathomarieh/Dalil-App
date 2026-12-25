@@ -255,9 +255,10 @@ final class WatchVoiceViewModel {
   private func ask(_ question: String) {
     phase = .thinking
     reply = ""
-    speaker.start(language: Self.language(of: question))
+    speaker.start(language: ContentLanguage.spoken(in: question))
     let request = AIChatRequest(message: question, conversationId: conversationId, placeId: place?.id,
-                                language: ContentLanguage.current.rawValue)
+                                language: ContentLanguage.current.rawValue,
+                                isSpoken: true)
     let events = chatService.send(request)
     chatTask = Task { [weak self] in
       do {
@@ -336,13 +337,6 @@ final class WatchVoiceViewModel {
     speaker.stop()
     level = 0
     isTalking = false
-  }
-
-  /// Arabic letters in the question mean an Arabic answer; Latin letters an English one.
-  private static func language(of text: String) -> ContentLanguage {
-    if text.unicodeScalars.contains(where: { (0x0600...0x06FF).contains($0.value) }) { return .arabic }
-    if text.unicodeScalars.contains(where: { CharacterSet.letters.contains($0) && $0.isASCII }) { return .english }
-    return .current
   }
 
   static func message(for error: Error) -> String {

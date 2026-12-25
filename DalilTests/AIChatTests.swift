@@ -64,8 +64,14 @@ struct AIChatMapperTests {
     #expect(try action(#"{"type":"open_screen","screen":"report_problem"}"#) == .action(.openScreen(.reportProblem)))
     #expect(try action(#"{"type":"draft_post","title":null,"text":"The Siq at dawn.","category":"adventure","placeId":"P-1"}"#)
       == .action(.draftPost(AgentPostDraft(text: "The Siq at dawn.", category: .adventure, placeId: "p-1"))))
+    #expect(try action(#"{"type":"draft_review","placeId":"P-1","placeName":"Petra","rating":4,"text":"Quiet."}"#)
+      == .action(.draftReview(AgentReviewDraft(placeId: "p-1", rating: 4, text: "Quiet."))))
+    #expect(try action(#"{"type":"draft_review","placeId":"p-1","rating":9,"text":"Quiet."}"#)
+      == .action(.draftReview(AgentReviewDraft(placeId: "p-1", rating: nil, text: "Quiet."))))
+    #expect(try action(#"{"type":"draft_review","placeId":"p-1","rating":null,"text":""}"#) == nil)
+    #expect(try action(#"{"type":"open_ar","placeId":"P-1","placeName":"Petra"}"#) == .action(.openAR(placeId: "p-1")))
     // Newer server, older app: the reply still shows, nothing is performed.
-    #expect(try action(#"{"type":"open_ar","placeId":"p-1"}"#) == nil)
+    #expect(try action(#"{"type":"open_moon","placeId":"p-1"}"#) == nil)
     #expect(try action(#"{"type":"open_screen","screen":"moon"}"#) == nil)
     #expect(try action(#"{"type":"draft_post","text":""}"#) == nil)
   }
@@ -73,6 +79,7 @@ struct AIChatMapperTests {
   @Test func asksForActionsOnlyWhenTheScreenCanPerformThem() throws {
     func flag(_ request: AIChatRequest) throws -> Bool? {
       let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(AIChatRequestDTO(request))) as? [String: Any]
+      #expect(json?["actionsVersion"] as? Int == 3, "the server offers review drafts from version 2, the AR view from 3")
       return json?["actions"] as? Bool
     }
     #expect(try flag(AIChatRequest(message: "Hi")) == false)
@@ -228,6 +235,8 @@ struct AIChatServiceTests {
     }
     #expect(try await actions("Open Petra", supported: true) == [.openPlace(id: "petra")])
     #expect(try await actions("Open settings", supported: true) == [.openScreen(.settings)])
+    #expect(try await actions("Review Petra, 4 stars: The Siq was quiet.", supported: true)
+      == [.draftReview(AgentReviewDraft(placeId: "petra", rating: 4, text: "The Siq was quiet."))])
     #expect(try await actions("Tell me about Petra", supported: true).isEmpty)
     #expect(try await actions("Open Petra", supported: false).isEmpty)
   }

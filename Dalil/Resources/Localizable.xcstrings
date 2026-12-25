@@ -7121,16 +7121,6 @@
         }
       }
     },
-    "Tap me or say “Hey Dalil” to interrupt." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اضغط عليّ أو قل «يا دليل» لمقاطعتي."
-          }
-        }
-      }
-    },
     "Tap me to ask." : {
       "localizations" : {
         "ar" : {

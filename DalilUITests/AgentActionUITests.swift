@@ -8,7 +8,7 @@
 import XCTest
 
 /// The AI guide does what it's asked: a question typed in the chat or asked of the floating oryx opens
-/// a place, a screen or the post editor with a draft. Nothing is posted. Needs the live backend and an
+/// a place, a screen, or the post or review editor with a draft. Nothing is posted. Needs the live backend and an
 /// account (`TEST_RUNNER_DALIL_TEST_EMAIL`, `TEST_RUNNER_DALIL_TEST_PASSWORD`), and saves a PNG of each
 /// step in `TEST_RUNNER_DALIL_SHOTS_DIR`; skipped otherwise. Each test asks OpenAI real questions.
 final class AgentActionUITests: XCTestCase {
@@ -88,6 +88,103 @@ final class AgentActionUITests: XCTestCase {
     }
   }
 
+  /// "Review Petra…" opens the review editor filled in, wherever it was said; nothing is saved. In-memory build only.
+  @MainActor
+  func testReviewDrafts() throws {
+    try XCTSkipUnless(ProcessInfo.processInfo.environment["DALIL_TEST_OFFLINE"] == "1", "in-memory build only")
+    let request = "Review Petra, 4 stars: The Siq was quiet at dawn."
+    let hooks = [
+      "review-chat": ["DALIL_DEMO_ROUTE": "chat", "DALIL_DEMO_CHAT": request],
+      "review-place-chat": ["DALIL_DEMO_ROUTE": "chat:petra", "DALIL_DEMO_CHAT": request],
+      "review-voice": ["DALIL_DEMO_VOICE": request],
+      "review-place-voice": ["DALIL_DEMO_ROUTE": "detail:petra", "DALIL_DEMO_VOICE": request],
+    ]
+    for (name, hook) in hooks.sorted(by: { $0.key < $1.key }) {
+      launch(hook)
+      XCTAssertTrue(app.navigationBars["Write a review"].waitForExistence(timeout: 30), name)
+      sleep(1)
+      snap(name)
+      XCTAssertTrue(app.buttons["4 stars"].isSelected, name)
+      XCTAssertTrue(app.buttons["Save"].isEnabled, name)
+      app.buttons["Cancel"].tap()
+      sleep(1)
+      snap("\(name)-cancelled")
+      XCTAssertTrue(app.buttons["Write a review"].firstMatch.waitForExistence(timeout: 5), "\(name): nothing was saved")
+    }
+  }
+
+  /// "Open Petra in AR" opens the AR view from the voice guide and from the chat. In-memory build only.
+  @MainActor
+  func testOpensAR() throws {
+    try XCTSkipUnless(ProcessInfo.processInfo.environment["DALIL_TEST_OFFLINE"] == "1", "in-memory build only")
+    let hooks = [
+      "ar-voice": ["DALIL_DEMO_VOICE": "Open Petra in AR"],
+      "ar-place-voice": ["DALIL_DEMO_ROUTE": "detail:petra", "DALIL_DEMO_VOICE": "Open Petra in AR"],
+      "ar-chat": ["DALIL_DEMO_ROUTE": "chat", "DALIL_DEMO_CHAT": "Open Petra in AR"],
+    ]
+    for (name, hook) in hooks.sorted(by: { $0.key < $1.key }) {
+      launch(hook)
+      XCTAssertTrue(app.staticTexts["The Treasury of Petra"].waitForExistence(timeout: 30), name)
+      sleep(3)
+      snap(name)
+    }
+  }
+
+  /// Dragging the oryx only moves it, whether it rests or talks, and the panel's X closes the panel. In-memory build only.
+  @MainActor
+  func testOryxDragAndClose() throws {
+    try XCTSkipUnless(ProcessInfo.processInfo.environment["DALIL_TEST_OFFLINE"] == "1", "in-memory build only")
+    launch(["DALIL_DEMO_ROUTE": "detail:petra", "DALIL_DEMO_VOICE": "How old is Petra?"])
+    let oryx = app.buttons["Voice guide"]
+    let close = app.buttons["Close"]
+    let answer = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Here' AND label CONTAINS 'Petra'")).firstMatch
+    XCTAssertTrue(answer.waitForExistence(timeout: 15), "the oryx answers")
+
+    // Short, long and slow drags, while it answers.
+    for (index, offset) in [CGVector(dx: -30, dy: -40), CGVector(dx: -250, dy: -200), CGVector(dx: 60, dy: 20)].enumerated() {
+      drag(oryx, by: offset)
+      snap("drag-answering-\(index)")
+      XCTAssertTrue(answer.waitForExistence(timeout: 3), "drag \(index) keeps the answer")
+      XCTAssertFalse(app.staticTexts["Listening…"].exists, "drag \(index) doesn't start listening")
+    }
+
+    XCTAssertTrue(close.isHittable)
+    close.tap()
+    sleep(1)
+    snap("closed")
+    XCTAssertFalse(close.exists, "X closes the panel")
+    XCTAssertFalse(answer.exists)
+
+    drag(oryx, by: CGVector(dx: 200, dy: 150))
+    sleep(1)
+    snap("drag-resting")
+    XCTAssertFalse(close.exists, "a drag doesn't wake the oryx")
+  }
+
+  /// The panel's X closes it with the microphone open too: while listening, and while an answer is on screen.
+  /// In-memory build only; the simulator app needs the microphone permission.
+  @MainActor
+  func testCloseWhileTheMicrophoneIsOpen() throws {
+    try XCTSkipUnless(ProcessInfo.processInfo.environment["DALIL_TEST_OFFLINE"] == "1", "in-memory build only")
+    launch(["DALIL_DEMO_ROUTE": "detail:petra"])
+    let oryx = app.buttons["Voice guide"]
+    let close = app.buttons["Close"]
+    XCTAssertTrue(oryx.waitForExistence(timeout: 15))
+    if close.waitForExistence(timeout: 2) { close.tap() } // the first-launch hello
+    sleep(1)
+    for round in 0..<3 {
+      oryx.tap()
+      XCTAssertTrue(close.waitForExistence(timeout: 5), "round \(round)")
+      sleep(UInt32(round))
+      snap("listening-\(round)")
+      let tapped = Date()
+      close.tap()
+      XCTAssertTrue(close.waitForNonExistence(timeout: 2), "round \(round): X stops listening")
+      XCTAssertLessThan(Date().timeIntervalSince(tapped), 3, "round \(round): at once, whatever the audio hardware does")
+      snap("listening-closed-\(round)")
+    }
+  }
+
   // MARK: - Helpers
 
   /// Launches with the demo hooks, signing in first when the app is signed out.
@@ -122,6 +219,13 @@ final class AgentActionUITests: XCTestCase {
     snap(name)
     XCTAssertLessThanOrEqual(app.buttons[language == "ar" ? "إرسال" : "Send"].frame.maxY, keyboard.frame.minY)
     XCTAssertGreaterThanOrEqual(app.buttons[language == "ar" ? "محادثة جديدة" : "New chat"].frame.minY, 20)
+  }
+
+  @MainActor
+  private func drag(_ element: XCUIElement, by offset: CGVector) {
+    let start = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+    start.press(forDuration: 0.05, thenDragTo: start.withOffset(offset), withVelocity: .slow, thenHoldForDuration: 0.1)
+    sleep(1)
   }
 
   private func snapSeries(_ name: String) {

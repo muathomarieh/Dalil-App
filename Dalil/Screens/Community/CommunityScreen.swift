@@ -69,9 +69,7 @@ struct CommunityScreen: View {
       // Runs on every appearance, so a post created in AddPost shows up on return.
       await viewModel.refresh()
     }
-    .task(id: viewModel.searchText) {
-      await viewModel.searchTextChanged()
-    }
+    .background { SearchTask(viewModel: viewModel) }
     // A popup in the middle of the screen over everything (tab bar included); it animates itself,
     // so the cover's own slide is turned off when it opens and closes.
     .fullScreenCover(item: $commentsPost) { post in
@@ -188,6 +186,19 @@ struct CommunityScreen: View {
   private func visitAction(for post: Post) -> (() -> Void)? {
     guard let placeId = post.placeId else { return nil }
     return { appViewModel.router.push(.detail(placeId: placeId)) }
+  }
+}
+
+// MARK: - Search Task
+/// Searches as the text changes. On its own so typing doesn't redraw the feed.
+private struct SearchTask: View {
+  let viewModel: CommunityViewModel
+
+  var body: some View {
+    Color.clear
+      .task(id: viewModel.searchText) {
+        await viewModel.searchTextChanged()
+      }
   }
 }
 

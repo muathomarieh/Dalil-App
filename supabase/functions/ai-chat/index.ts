@@ -1,11 +1,12 @@
-// AI chat (docs/AI_PLAN.md): POST /ai-chat { message, conversationId?, placeId?, language?, actions? }
+// AI chat (docs/AI_PLAN.md): POST /ai-chat { message, conversationId?, placeId?, language?, actions?, actionsVersion?, voice? }
 // Requires the user's JWT. Answers questions about Dalil's places from the RAG knowledge base
 // (public.knowledge_chunks) with OpenAI, streamed back as Server-Sent Events:
 //
 //   event: meta   data: { conversationId, placeId, sources: [{ place, heading }] }
 //   event: delta  data: { text }                 (many; the reply as it is written)
-//   event: action data: { type: open_place | open_screen | draft_post, … }  (only with `actions: true`; at
-//                       most one, see actions.ts; the app performs it once the reply is done)
+//   event: action data: { type: open_place | open_ar | open_screen | draft_post | draft_review, … }  (only with
+//                       `actions: true`, draft_review also needs `actionsVersion: 2`, open_ar 3; at most
+//                       one, see actions.ts; the app performs it once the reply is done)
 //   event: done   data: { conversationId, emotion }   emotion: happy | thinking | sad | idle
 //   event: error  data: { error: true, code, reason } (instead of `done` if the stream breaks)
 //
@@ -30,12 +31,16 @@ import {
   type ActionPlace,
   actionOutput,
   actionTools,
+  AR_RULES,
+  AR_VERSION,
   type AgentAction,
   CONFIRM_RULES,
   fallbackConfirmation,
   historyNote,
   repeatsDraft,
   resolveAction,
+  REVIEW_RULES,
+  REVIEWS_VERSION,
 } from "./actions.ts";
 import { EmotionTagFilter } from "./emotion.ts";
 import {
@@ -46,7 +51,15 @@ import {
   type StreamEvent,
   streamResponse,
 } from "./openai.ts";
-import { buildContext, detectLanguage, INSTRUCTIONS, type KnowledgeChunk, type Lang, mergeChunks } from "./prompt.ts";
+import {
+  buildContext,
+  detectLanguage,
+  INSTRUCTIONS,
+  type KnowledgeChunk,
+  type Lang,
+  mergeChunks,
+  VOICE_RULES,
+} from "./prompt.ts";
 import { encodeSSE } from "./sse.ts";
 
 const MAX_MESSAGE_LENGTH = 1000;
@@ -63,6 +76,10 @@ interface ChatRequest {
   language?: unknown;
   /** `true` from app versions that can perform `event: action`. */
   actions?: unknown;
+  /** Which actions that app knows; missing in the first builds with actions. */
+  actionsVersion?: unknown;
+  /** `true` when the question was spoken and the reply will be read aloud. */
+  voice?: unknown;
 }
 
 interface ChatStart {
@@ -106,7 +123,7 @@ async function findPlace(value: unknown): Promise<PlaceRef | null> {
   return (data as PlaceRef | null) ?? null;
 }
 
-/** Every place the oryx can open or tag in a post. */
+/** Every place the oryx can open, review or tag in a post. */
 async function listPlaces(): Promise<ActionPlace[]> {
   const { data, error } = await adminClient().from("places").select("id, slug, name, name_ar").order("slug");
   if (error) console.error("Listing places failed", error);
@@ -150,6 +167,9 @@ serve(async (req) => {
   const abort = new AbortController();
   const embedding = await embed(config, message, abort.signal);
   const withActions = body.actions === true;
+  const actionsVersion = withActions && typeof body.actionsVersion === "number" ? body.actionsVersion : 0;
+  const withReviews = actionsVersion >= REVIEWS_VERSION;
+  const withAR = actionsVersion >= AR_VERSION;
   const [placeChunks, generalChunks, places] = await Promise.all([
     place ? matchChunks(embedding, PLACE_MATCHES, place.id, lang) : Promise.resolve([]),
     matchChunks(embedding, place ? GENERAL_MATCHES : MAX_CHUNKS, null, lang),
@@ -163,8 +183,14 @@ serve(async (req) => {
     { role: "user", content: message },
   ];
   // Opened before the stream so a refused request is still a plain JSON error.
-  const instructions = withActions ? `${INSTRUCTIONS}\n\n${ACTION_RULES}` : INSTRUCTIONS;
-  const tools = withActions ? actionTools(places) : undefined;
+  const instructions = [
+    INSTRUCTIONS,
+    withActions && ACTION_RULES,
+    withReviews && REVIEW_RULES,
+    withAR && AR_RULES,
+    body.voice === true && VOICE_RULES,
+  ].filter(Boolean).join("\n\n");
+  const tools = withActions ? actionTools(places, withReviews, withAR) : undefined;
   const events = await streamResponse(config, instructions, input, abort.signal, tools);
 
   const stream = new ReadableStream<Uint8Array>({
@@ -228,7 +254,7 @@ serve(async (req) => {
           if (abort.signal.aborted) throw error;
           console.error("Confirming the action failed", error);
         }
-        if (!reply.slice(written).trim()) write(fallbackConfirmation(action, lang));
+        if (!reply.slice(written).trim()) write(fallbackConfirmation(call, action, lang));
       };
 
       send("meta", {

@@ -57,13 +57,13 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يستمع دليل إليك عندما تتحدث مع المها المرشد، لتسأل عن الأماكن بصوتك."
+            "value" : "يستمع دليل إليك عندما تتحدث مع المها المرشد، لتسأل عن الأماكن بصوتك. يُرسل تسجيل سؤالك إلى خدمة الذكاء الاصطناعي في دليل لفهمه."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dalil listens when you talk to the oryx guide, so you can ask about places by voice."
+            "value" : "Dalil listens when you talk to the oryx guide, so you can ask about places by voice. The recording of your question is sent to Dalil’s AI service to understand it."
           }
         }
       }
@@ -75,13 +75,13 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يحوّل دليل أسئلتك الصوتية إلى نص على جهازك ليجيب عنها المها المرشد."
+            "value" : "يتعرّف دليل على الكلام في جهازك ليسمع عبارة «يا دليل» ويعرض كلماتك وأنت تتحدث."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dalil turns your voice questions into text on your iPhone so the oryx guide can answer them."
+            "value" : "Dalil recognizes speech on your iPhone to hear “Hey Dalil” and to show your words while you talk."
           }
         }
       }

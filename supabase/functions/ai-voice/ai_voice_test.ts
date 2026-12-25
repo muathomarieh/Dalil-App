@@ -2,6 +2,7 @@
 //   deno test supabase/functions/ai-voice/
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { ApiError } from "../_shared/http.ts";
+import { speakArabic, spokenArabic } from "./elevenlabs.ts";
 import {
   decodeBase64,
   parseServerEvent,
@@ -11,7 +12,9 @@ import {
   type SpeechEvent,
   speechLanguage,
   type VoiceConfig,
+  voiceInstructions,
 } from "./realtime.ts";
+import { startSpeech } from "./speech.ts";
 
 const config: VoiceConfig = { apiKey: "sk-test", model: "gpt-realtime-2.1-mini", voice: "marin", idleTimeoutMs: 200 };
 
@@ -151,4 +154,101 @@ Deno.test("speak stops quietly when aborted", async () => {
     }
     assertEquals(events.length, 1);
   });
+});
+
+Deno.test("instructions: each language gets its own pronunciations", () => {
+  const arabic = voiceInstructions("ar");
+  const english = voiceInstructions("en");
+  assertEquals(arabic.includes("قُصَيْر عَمْرة"), true);
+  assertEquals(arabic.includes("PET-ruh"), false);
+  assertEquals(english.includes("Qusayr Amra: koo-SAYR AHM-ruh"), true);
+  assertEquals(/[\u0600-\u06FF]/.test(english), false);
+});
+
+const arabicConfig: VoiceConfig = { apiKey: "el-test", model: "eleven_flash_v2_5", voice: "voice/1", idleTimeoutMs: 200 };
+
+/** Replaces the global fetch with `reply` and records what was asked. */
+async function withFakeFetch(
+  reply: (signal: AbortSignal) => Response | Promise<Response>,
+  run: (requests: { url: string; init: any }[]) => Promise<void>,
+) {
+  const requests: { url: string; init: any }[] = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = ((url: string, init: any) => {
+    requests.push({ url, init });
+    return Promise.resolve(reply(init.signal));
+  }) as typeof fetch;
+  try {
+    await run(requests);
+  } finally {
+    globalThis.fetch = original;
+  }
+}
+
+function audioBody(...chunks: number[][]): ReadableStream<Uint8Array> {
+  return new ReadableStream({
+    start(controller) {
+      for (const chunk of chunks) controller.enqueue(new Uint8Array(chunk));
+      controller.close();
+    },
+  });
+}
+
+Deno.test("spokenArabic adds the vowels to names, also after a joined letter, and leaves other words alone", () => {
+  assertEquals(spokenArabic("زر البترا وجرش."), "زر البَتْرا وجَرَش.");
+  assertEquals(spokenArabic("البتراء وقصير عمرة"), "البَتْراء وقُصَيْر عَمْرة");
+  assertEquals(spokenArabic("من عمان إلى العقبة"), "من عَمّان إلى العَقَبة");
+  assertEquals(spokenArabic("سلطنة عمان"), "سَلْطَنة عُمان");
+  assertEquals(spokenArabic("الجرشي"), "الجرشي");
+  assertEquals(spokenArabic("القرن الرابع ق.م."), "القرن الرابع قبل الميلاد.");
+});
+
+Deno.test("speakArabic asks ElevenLabs for 24 kHz PCM and streams it", async () => {
+  await withFakeFetch(() => new Response(audioBody([1, 0], [2, 0])), async (requests) => {
+    const events = await collect(speakArabic(arabicConfig, "أهلا في جرش", new AbortController().signal));
+    assertEquals(events, [
+      { type: "audio", bytes: new Uint8Array([1, 0]) },
+      { type: "audio", bytes: new Uint8Array([2, 0]) },
+      { type: "done", audioTokens: 0 },
+    ]);
+    assertEquals(requests[0].url, "https://api.elevenlabs.io/v1/text-to-speech/voice%2F1/stream?output_format=pcm_24000");
+    assertEquals(requests[0].init.headers["xi-api-key"], "el-test");
+    assertEquals(JSON.parse(requests[0].init.body), {
+      text: "أهلا في جَرَش",
+      model_id: "eleven_flash_v2_5",
+      language_code: "ar",
+    });
+  });
+});
+
+Deno.test("speakArabic is unavailable when refused, empty or silent", async () => {
+  const silent = (signal: AbortSignal) =>
+    new Promise<Response>((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+  const replies = [() => new Response("quota_exceeded", { status: 401 }), () => new Response(audioBody()), silent];
+  for (const reply of replies) {
+    await withFakeFetch(reply, async () => {
+      const error = await assertRejects(() => collect(speakArabic(arabicConfig, "أهلا", new AbortController().signal)));
+      assertEquals((error as ApiError).code, "unavailable");
+    });
+  }
+});
+
+Deno.test("startSpeech uses the spare voice only when the first one can't speak", async () => {
+  const used: string[] = [];
+  async function* voice(name: string, works: boolean): AsyncGenerator<SpeechEvent> {
+    used.push(name);
+    if (!works) throw ApiError.unavailable(name);
+    yield { type: "audio", bytes: new Uint8Array([1, 0]) };
+    yield { type: "done", audioTokens: 5 };
+  }
+  const spare = await startSpeech([() => voice("arabic", false), () => voice("openai", true)]);
+  assertEquals(spare.first.type, "audio");
+  assertEquals(await collect(spare.rest), [{ type: "done", audioTokens: 5 }]);
+  assertEquals(used, ["arabic", "openai"]);
+
+  await startSpeech([() => voice("arabic", true), () => voice("openai", true)]);
+  assertEquals(used, ["arabic", "openai", "arabic"]);
+
+  const error = await assertRejects(() => startSpeech([() => voice("arabic", false), () => voice("openai", false)]));
+  assertEquals((error as ApiError).message, "openai");
 });

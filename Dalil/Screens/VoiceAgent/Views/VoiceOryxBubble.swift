@@ -25,7 +25,8 @@ struct VoiceOryxBubble: View {
         ListeningRings(size: size)
       }
 
-      OryxMascotView(emotion: emotion, isTalking: isTalking, waveCount: waveCount)
+      OryxMascotView(emotion: emotion, isTalking: isTalking, waveCount: waveCount,
+                     pausesWhileTyping: phase == .idle || phase == .waitingForWakeWord)
         .frame(width: size * 1.25, height: size * 1.25)
         .offset(y: size * 0.06)
         .frame(width: size, height: size)

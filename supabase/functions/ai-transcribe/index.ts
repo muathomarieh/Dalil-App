@@ -1,6 +1,7 @@
 // AI listening (docs/AI_PLAN.md §12): POST /ai-transcribe?language=en|ar   body: the WAV recording
-// Requires the user's JWT. The Apple Watch has no Speech framework, so it records the question
-// (16-bit PCM WAV, at most 30 s) and this turns it into text with OpenAI:
+// Requires the user's JWT. The iPhone's oryx and the Apple Watch record the question (16-bit PCM WAV,
+// at most 30 s) and this turns it into text with OpenAI, which hears names and Arabic better than the
+// phone does (the watch has no Speech framework at all):
 //
 //   200 { text }   ("" when nothing was understood)
 //
@@ -16,7 +17,7 @@ import { adminClient, requireUser, rpc } from "../_shared/supabase.ts";
 import { languageHint, parseWav, transcribe, type TranscribeConfig } from "./transcribe.ts";
 
 const MAX_SECONDS = 30.5;
-/** 30 s of 48 kHz 16-bit mono plus headers; the watch sends 16 kHz (about 1 MB a minute less). */
+/** 30 s of 48 kHz 16-bit mono plus headers; the apps send 16 kHz (about 1 MB a minute less). */
 const MAX_BYTES = 3_000_000;
 
 function intEnv(name: string, fallback: number): number {

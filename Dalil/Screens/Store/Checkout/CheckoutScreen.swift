@@ -22,8 +22,6 @@ struct CheckoutScreen: View {
 
   // MARK: - Body
   var body: some View {
-    @Bindable var viewModel = viewModel
-
     Group {
       switch viewModel.phase {
       case .confirmed(let order):
@@ -38,7 +36,7 @@ struct CheckoutScreen: View {
         )
         .transition(.opacity.combined(with: .scale(scale: 0.96)))
       default:
-        form(address: $viewModel.address)
+        form
       }
     }
     .animation(.snappy, value: viewModel.phase)
@@ -56,7 +54,7 @@ struct CheckoutScreen: View {
 
   // MARK: - Form
 
-  private func form(address: Binding<Address>) -> some View {
+  private var form: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 28) {
         steps
@@ -65,7 +63,7 @@ struct CheckoutScreen: View {
           paymentCard(result)
         } else if viewModel.requiresAddress {
           section(eyebrow: "Step 1", title: "Where should we deliver?") {
-            AddressForm(address: address, issues: viewModel.addressIssues)
+            AddressStep(viewModel: viewModel)
           }
         } else {
           Label("Experiences only — no delivery needed. Your hosts will contact you with meeting details.", systemImage: "figure.hiking")
@@ -215,6 +213,19 @@ struct CheckoutScreen: View {
         .foregroundStyle(emphasized ? .primary : Color.textSecondary)
     }
     .accessibilityElement(children: .combine)
+  }
+}
+
+// MARK: - Address Step
+/// On its own: once errors show, the address is checked on every keystroke, and that shouldn't redraw the order.
+private struct AddressStep: View {
+
+  // MARK: - Properties
+  @Bindable var viewModel: CheckoutViewModel
+
+  // MARK: - Body
+  var body: some View {
+    AddressForm(address: $viewModel.address, issues: viewModel.addressIssues)
   }
 }
 

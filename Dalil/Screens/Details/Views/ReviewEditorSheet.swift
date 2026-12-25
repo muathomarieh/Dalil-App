@@ -40,10 +40,7 @@ struct ReviewEditorSheet: View {
               .glassMorphism(cornerRadius: Radius.md)
             HStack {
               Spacer()
-              Text(viewModel.remainingCharacters, format: .number)
-                .monospacedDigit()
-                .foregroundStyle(viewModel.remainingCharacters < 0 ? .red : .secondary)
-                .accessibilityLabel("\(viewModel.remainingCharacters) characters left")
+              CharactersLeft(viewModel: viewModel)
             }
             .font(.caption)
           }
@@ -68,7 +65,7 @@ struct ReviewEditorSheet: View {
           if viewModel.isSaving {
             ProgressView()
           } else {
-            Button("Save") {
+            SaveButton(viewModel: viewModel) {
               isTextFocused = false
               Task {
                 if await viewModel.save() {
@@ -76,13 +73,37 @@ struct ReviewEditorSheet: View {
                 }
               }
             }
-            .disabled(!viewModel.canSave)
           }
         }
       }
       .disabled(viewModel.isSaving)
     }
     .presentationDetents([.medium, .large])
+  }
+}
+
+// MARK: - Typing
+// The views that follow the text are on their own, so a keystroke redraws them and not the sheet
+// with its navigation bar.
+
+private struct CharactersLeft: View {
+  let viewModel: ReviewsViewModel
+
+  var body: some View {
+    Text(viewModel.remainingCharacters, format: .number)
+      .monospacedDigit()
+      .foregroundStyle(viewModel.remainingCharacters < 0 ? .red : .secondary)
+      .accessibilityLabel("\(viewModel.remainingCharacters) characters left")
+  }
+}
+
+private struct SaveButton: View {
+  let viewModel: ReviewsViewModel
+  let onSave: () -> Void
+
+  var body: some View {
+    Button("Save", action: onSave)
+      .disabled(!viewModel.canSave)
   }
 }
 

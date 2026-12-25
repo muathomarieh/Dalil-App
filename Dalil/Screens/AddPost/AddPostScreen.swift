@@ -22,7 +22,7 @@ struct AddPostScreen: View {
   @State private var isLocationSheetPresented = false
   @State private var isDiscardDialogPresented = false
 
-  private enum Field {
+  fileprivate enum Field {
     case title, body
   }
 
@@ -49,11 +49,8 @@ struct AddPostScreen: View {
 
           VStack(alignment: .leading, spacing: 10) {
             authorHeader
-            composer
-
-            if !viewModel.hashtags.isEmpty {
-              HashtagsRow(hashtags: viewModel.hashtags)
-            }
+            PostComposer(viewModel: viewModel, focusedField: $focusedField)
+            TypedHashtags(viewModel: viewModel)
 
             if !thumbnails.isEmpty {
               imagesGrid
@@ -74,7 +71,6 @@ struct AddPostScreen: View {
       bottomToolbar
     }
     .disabled(viewModel.isSubmitting)
-    .interactiveDismissDisabled(viewModel.hasDraft)
     .onAppear {
       // A post written by the guide is there to be read first, so the keyboard stays down.
       if appVM.postDraft == nil { focusedField = .body }
@@ -129,29 +125,7 @@ struct AddPostScreen: View {
 
       Spacer()
 
-      Button {
-        Task {
-          if await viewModel.submit() { dismiss() }
-        }
-      } label: {
-        Group {
-          if viewModel.isSubmitting {
-            ProgressView().tint(.white)
-          } else {
-            Text("Post")
-          }
-        }
-        .font(.subheadline.bold())
-        .foregroundStyle(.white)
-        .padding(.horizontal, 18)
-        .padding(.vertical, Spacing.xs)
-        .background(LinearGradient.coral)
-        .clipShape(Capsule())
-        .opacity(viewModel.canPost || viewModel.isSubmitting ? 1 : 0.4)
-        .frame(minHeight: Layout.minTapTarget)
-      }
-      .disabled(!viewModel.canPost)
-      .accessibilityLabel(viewModel.isSubmitting ? "Posting" : "Post")
+      PostButton(viewModel: viewModel, onPosted: { dismiss() })
     }
     .padding(.horizontal, Spacing.md)
     .padding(.vertical, Spacing.xxs)
@@ -186,22 +160,6 @@ struct AddPostScreen: View {
       }
       .accessibilityLabel("Category")
       .accessibilityValue(viewModel.category.title)
-    }
-  }
-
-  // MARK: - Composer
-  private var composer: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      TextField("Title (optional)", text: $viewModel.title)
-        .font(.headline)
-        .focused($focusedField, equals: .title)
-        .submitLabel(.next)
-        .onSubmit { focusedField = .body }
-
-      TextField("Share your travel moment...", text: $viewModel.text, axis: .vertical)
-        .font(.body)
-        .lineLimit(3...)
-        .focused($focusedField, equals: .body)
     }
   }
 
@@ -294,7 +252,7 @@ struct AddPostScreen: View {
 
         Spacer()
 
-        characterCounter
+        CharacterCounter(viewModel: viewModel)
       }
       .foregroundStyle(Color.accentBrand)
       .padding(.horizontal, Spacing.xs)
@@ -307,34 +265,6 @@ struct AddPostScreen: View {
     Image(systemName: name)
       .font(.title3)
       .frame(width: Layout.minTapTarget, height: Layout.minTapTarget)
-  }
-
-  private var characterCounter: some View {
-    let remaining = viewModel.remainingCharacters
-    let progress = min(Double(viewModel.text.count) / Double(viewModel.maxCharacters), 1)
-    let ringColor: Color = remaining < 0 ? .red : (remaining <= 20 ? .orange : .accentBrand)
-
-    return ZStack {
-      Circle()
-        .stroke(Color.subtleFill, lineWidth: 2.5)
-      Circle()
-        .trim(from: 0, to: progress)
-        .stroke(ringColor, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-        .rotationEffect(.degrees(-90))
-
-      if remaining <= 20 {
-        Text(remaining, format: .number)
-          .font(.caption2.weight(.semibold))
-          .minimumScaleFactor(0.6)
-          .foregroundStyle(ringColor)
-      }
-    }
-    .frame(width: 28, height: 28)
-    .padding(.trailing, Spacing.xs)
-    .animation(.easeInOut(duration: 0.15), value: viewModel.text.count)
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel("Characters remaining")
-    .accessibilityValue(Text(remaining, format: .number))
   }
 
   // MARK: - Actions
@@ -365,6 +295,117 @@ struct AddPostScreen: View {
     withAnimation {
       thumbnails.append(contentsOf: previews.prefix(added))
     }
+  }
+}
+
+// MARK: - Typing
+// The views that follow the text are on their own, so a keystroke redraws them and not the photos,
+// the author and the toolbar.
+
+private struct PostComposer: View {
+
+  // MARK: - Properties
+  @Bindable var viewModel: AddPostViewModel
+  @FocusState.Binding var focusedField: AddPostScreen.Field?
+
+  // MARK: - Body
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      TextField("Title (optional)", text: $viewModel.title)
+        .font(.headline)
+        .focused($focusedField, equals: .title)
+        .submitLabel(.next)
+        .onSubmit { focusedField = .body }
+
+      TextField("Share your travel moment...", text: $viewModel.text, axis: .vertical)
+        .font(.body)
+        .lineLimit(3...)
+        .focused($focusedField, equals: .body)
+    }
+    .interactiveDismissDisabled(viewModel.hasDraft)
+  }
+}
+
+private struct TypedHashtags: View {
+
+  // MARK: - Properties
+  let viewModel: AddPostViewModel
+
+  // MARK: - Body
+  var body: some View {
+    let hashtags = viewModel.hashtags
+    if !hashtags.isEmpty {
+      HashtagsRow(hashtags: hashtags)
+    }
+  }
+}
+
+private struct PostButton: View {
+
+  // MARK: - Properties
+  let viewModel: AddPostViewModel
+  let onPosted: () -> Void
+
+  // MARK: - Body
+  var body: some View {
+    Button {
+      Task {
+        if await viewModel.submit() { onPosted() }
+      }
+    } label: {
+      Group {
+        if viewModel.isSubmitting {
+          ProgressView().tint(.white)
+        } else {
+          Text("Post")
+        }
+      }
+      .font(.subheadline.bold())
+      .foregroundStyle(.white)
+      .padding(.horizontal, 18)
+      .padding(.vertical, Spacing.xs)
+      .background(LinearGradient.coral)
+      .clipShape(Capsule())
+      .opacity(viewModel.canPost || viewModel.isSubmitting ? 1 : 0.4)
+      .frame(minHeight: Layout.minTapTarget)
+    }
+    .disabled(!viewModel.canPost)
+    .accessibilityLabel(viewModel.isSubmitting ? "Posting" : "Post")
+  }
+}
+
+private struct CharacterCounter: View {
+
+  // MARK: - Properties
+  let viewModel: AddPostViewModel
+
+  // MARK: - Body
+  var body: some View {
+    let remaining = viewModel.remainingCharacters
+    let progress = min(Double(viewModel.text.count) / Double(viewModel.maxCharacters), 1)
+    let ringColor: Color = remaining < 0 ? .red : (remaining <= 20 ? .orange : .accentBrand)
+
+    return ZStack {
+      Circle()
+        .stroke(Color.subtleFill, lineWidth: 2.5)
+      Circle()
+        .trim(from: 0, to: progress)
+        .stroke(ringColor, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+        .rotationEffect(.degrees(-90))
+
+      if remaining <= 20 {
+        Text(remaining, format: .number)
+          .font(.caption2.weight(.semibold))
+          .minimumScaleFactor(0.6)
+          .foregroundStyle(ringColor)
+      }
+    }
+    .frame(width: 28, height: 28)
+    .padding(.trailing, Spacing.xs)
+    .animation(.easeInOut(duration: 0.15), value: viewModel.text.count)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("Characters remaining")
+    .accessibilityValue(Text(remaining, format: .number))
   }
 }
 

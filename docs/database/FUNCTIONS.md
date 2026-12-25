@@ -655,11 +655,12 @@ Tests: `deno test supabase/functions/ai-chat/`.
 |---|---|
 | Route | `POST /ai-voice`, body `{ text, language? }` (`text` ≤ 1000 characters; the app sends one or a few sentences) |
 | Auth | `verify_jwt = true` + `requireUser` |
-| Secrets | `OPENAI_API_KEY` (required, shared with `ai-chat`); optional `OPENAI_VOICE_MODEL` (`gpt-realtime-2.1-mini`), `OPENAI_VOICE` (`marin`), `AI_VOICE_DAILY_CHARS` (8000) |
+| Secrets | `OPENAI_API_KEY` (required, shared with `ai-chat`); optional `OPENAI_VOICE_MODEL` (`gpt-realtime-2.1-mini`), `OPENAI_VOICE` (`marin`), `AI_VOICE_DAILY_CHARS` (8000), `ELEVENLABS_API_KEY` (Arabic voice; without it OpenAI speaks Arabic too), `ELEVENLABS_MODEL` (`eleven_flash_v2_5`), `ELEVENLABS_VOICE_AR` (Farah) |
 | SQL | `ai_voice_start`, `ai_voice_finish` (admin client) |
 
-Steps: `ai_voice_start` (daily allowance) → a short OpenAI Realtime WebSocket session used as
-text-to-speech (`session.update` with audio-only output, PCM 24 kHz, read-verbatim instructions;
+Steps: `ai_voice_start` (daily allowance) → Arabic text goes to the ElevenLabs streaming endpoint
+(`pcm_24000`, place names sent with their vowels). English, and Arabic when ElevenLabs fails before
+its first audio, goes to a short OpenAI Realtime WebSocket session used as text-to-speech (`session.update` with audio-only output, PCM 24 kHz, read-verbatim instructions;
 `response.create` out of band) → audio deltas streamed back as they arrive → `ai_voice_finish`.
 Response: `audio/pcm;rate=24000;channels=1`, raw signed 16-bit little-endian. Errors before the first
 audio are JSON: 401, 422, **429 daily voice limit**, 503 OpenAI unavailable / key missing. A stream that
@@ -675,7 +676,7 @@ Tests: `deno test supabase/functions/ai-voice/`.
 | Secrets | `OPENAI_API_KEY` (required); optional `OPENAI_TRANSCRIBE_MODEL` (`gpt-transcribe`), `AI_TRANSCRIBE_DAILY_SECONDS` (600) |
 | SQL | `ai_transcribe_start` (admin client) |
 
-The Apple Watch's ears (watchOS has no Speech framework). Steps: parse the WAV header (length) →
+The ears of the iPhone's oryx and the Apple Watch (watchOS has no Speech framework). Steps: parse the WAV header (length) →
 `ai_transcribe_start` (daily allowance) → OpenAI `/v1/audio/transcriptions` with `keywords[]` (place
 names) and `languages[]` (the app's language first, then the other) → `{ text }` (`""` when nothing was
 understood). Errors: 401, 422 not a WAV / too long, **429 daily listening limit**, 503 OpenAI unavailable.

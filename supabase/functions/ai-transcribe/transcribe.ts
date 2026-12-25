@@ -1,4 +1,4 @@
-// OpenAI speech-to-text for the Apple Watch's recorded questions (watchOS has no Speech framework).
+// OpenAI speech-to-text for the questions recorded by the iPhone's oryx and the Apple Watch.
 //   POST https://api.openai.com/v1/audio/transcriptions  multipart: file, model, prompt,
 //        keywords[] + languages[] (gpt-transcribe) or language (older models)   -> { text }
 import { ApiError } from "../_shared/http.ts";
@@ -18,15 +18,19 @@ export interface WavInfo {
   seconds: number;
 }
 
-/** Names a visitor may say; hints only, never forced into the text. */
+/** Names and app words a visitor may say; hints only, never forced into the text. */
 export const KEYWORDS = [
-  "Dalil", "دليل", "Petra", "البترا", "Qusayr Amra", "قصير عمرة", "Qasr Kharana", "قصر الحرانة",
+  "Dalil", "دليل", "Petra", "البترا", "Qusayr Amra", "قصير عمرة", "Qasr Kharana", "قصر الخرانة",
   "Wadi Rum", "وادي رم", "Jerash", "جرش", "Amman", "عمّان", "Aqaba", "العقبة", "Dead Sea", "البحر الميت",
+  "Madaba", "مادبا", "Mansaf", "منسف", "Siq", "السيق", "Khazneh", "الخزنة",
   "Nabataeans", "الأنباط", "Jordan", "الأردن",
+  "post", "منشور", "community", "المجتمع", "settings", "الإعدادات", "profile", "emergency", "الطوارئ",
 ];
 
 export const PROMPT =
-  "A visitor asks Dalil, a friendly tour guide app for Jordan, a short question about places, history, food or travel.";
+  "A visitor speaks to Dalil, a friendly tour guide app for Jordan, in Arabic (often the Jordanian dialect), in " +
+  "English, or in a mix of both. They ask a short question about places, history, food or travel, or ask the app " +
+  "to do something: open a place or a screen, or make a post about a topic.";
 
 /** Reads a RIFF/WAVE header (chunks in any order). Only uncompressed PCM is accepted. */
 export function parseWav(bytes: Uint8Array): WavInfo {

@@ -107,7 +107,10 @@ enum StoreDemoLaunch {
     case "profile": return [.profile]
     case "user": return [.userProfile(userId: argument)]
     case "addPost": return [.addPost]
-    case "chat": return [.aiChat(placeId: argument, placeName: argument)]
+    case "chat":
+      // A place's chat opens on top of its page, as in the app.
+      let chat = Route.aiChat(placeId: argument, placeName: argument)
+      return argument.isEmpty ? [chat] : [.detail(placeId: argument), chat]
     case "emergency": return [.emergency]
     default: return []
     }

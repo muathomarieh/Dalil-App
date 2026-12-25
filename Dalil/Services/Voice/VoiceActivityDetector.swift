@@ -39,7 +39,7 @@ nonisolated struct VoiceActivityDetector: Sendable {
   }
 
   // MARK: - Properties
-  let timing: Timing
+  private(set) var timing: Timing
   private(set) var hasSpeech = false
   private(set) var elapsed: TimeInterval = 0
 
@@ -49,10 +49,12 @@ nonisolated struct VoiceActivityDetector: Sendable {
   private var quietRun: TimeInterval = 0
 
   /// Speech is this many dB above the noise floor; it ends below `floor + releaseMargin`.
-  private static let attackMargin: Float = 12
-  private static let releaseMargin: Float = 7
+  private static let attackMargin: Float = 8
+  private static let releaseMargin: Float = 5
   /// Quieter than this is silence, however quiet the room is.
-  private static let minimumSpeechLevel: Float = -48
+  private static let minimumSpeechLevel: Float = -58
+  /// Quieter than any room: the microphone is still starting up and says nothing about the noise.
+  private static let digitalSilence: Float = -100
 
   // MARK: - Init
   init(timing: Timing) {
@@ -60,6 +62,15 @@ nonisolated struct VoiceActivityDetector: Sendable {
   }
 
   // MARK: - Methods
+  /// Waits for a new question, keeping what is known about the room.
+  mutating func restart(timing: Timing) {
+    self.timing = timing
+    hasSpeech = false
+    elapsed = 0
+    loudRun = 0
+    quietRun = 0
+  }
+
   /// Feeds the loudness of the next `duration` seconds of audio (`decibels`: dBFS, 0 = full scale).
   mutating func process(decibels: Float, duration: TimeInterval) -> Decision {
     elapsed += duration
@@ -69,10 +80,11 @@ nonisolated struct VoiceActivityDetector: Sendable {
 
     // The floor follows quiet audio quickly and loud audio only very slowly.
     let rate: Float = decibels < floor ? 0.3 : (isLoud ? 0.002 : 0.05)
-    noiseFloor = floor + (decibels - floor) * rate
+    if decibels > Self.digitalSilence { noiseFloor = floor + (decibels - floor) * rate }
 
     if !hasSpeech {
-      loudRun = isLoud ? loudRun + duration : 0
+      // Quiet speech dips below the limit between syllables: count down instead of starting over.
+      loudRun = isLoud ? loudRun + duration : max(loudRun - duration, 0)
       if loudRun >= timing.minSpeech {
         hasSpeech = true
         quietRun = 0

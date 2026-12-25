@@ -17,6 +17,8 @@ final class AppViewModel {
   var searchText: String = ""
   /// A post the guide wrote; the open post editor picks it up (`takePostDraft()`).
   private(set) var postDraft: AgentPostDraft?
+  /// A review the guide wrote; that place's page picks it up (`takeReviewDraft(placeId:)`).
+  private(set) var reviewDraft: AgentReviewDraft?
 
   var user: UserModel? = nil
 
@@ -90,6 +92,7 @@ final class AppViewModel {
       user = nil
       achievements = []
       postDraft = nil
+      reviewDraft = nil
       onSessionEnded()
       // The next account starts fresh, not on the previous user's screens.
       router.popToRoot()
@@ -135,18 +138,31 @@ final class AppViewModel {
     switch action {
     case .openPlace(let id):
       if id != visiblePlaceId { router.push(.detail(placeId: id)) }
+    case .openAR(let placeId):
+      // Leaving AR goes back to the place's page.
+      if placeId != visiblePlaceId { router.push(.detail(placeId: placeId)) }
+      router.push(.arExperience(placeId: placeId))
     case .openScreen(let screen):
       open(screen)
     case .draftPost(let draft):
       postDraft = draft
       // "Make it shorter" while the editor is open changes that post (its photos stay).
       if !router.isPostEditorOnTop { router.push(.addPost) }
+    case .draftReview(let draft):
+      reviewDraft = draft
+      if draft.placeId != visiblePlaceId { router.push(.detail(placeId: draft.placeId)) }
     }
   }
 
   func takePostDraft() -> AgentPostDraft? {
     defer { postDraft = nil }
     return postDraft
+  }
+
+  func takeReviewDraft(placeId: String) -> AgentReviewDraft? {
+    guard let draft = reviewDraft, draft.placeId == placeId else { return nil }
+    reviewDraft = nil
+    return draft
   }
 
   private func open(_ screen: AgentScreen) {

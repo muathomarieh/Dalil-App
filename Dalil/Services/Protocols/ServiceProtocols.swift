@@ -154,10 +154,19 @@ nonisolated enum NarrationPlayerUpdate: Equatable, Sendable {
 }
 
 // MARK: - Voice Guide Protocols
-/// Listens on the microphone and transcribes on the device. One stream at a time; cancelling the
-/// consuming task closes the microphone.
+/// Listens on the microphone, recognizes words on the device and records the current question. One
+/// stream at a time; cancelling the consuming task closes the microphone.
 protocol SpeechListenerProtocol: AnyObject {
-  func listen(language: ContentLanguage) -> AsyncThrowingStream<SpeechListenerEvent, Error>
+  /// - Parameter needsWords: on-device words are essential (the wake word, or no server to transcribe the
+  ///   question), so the stream fails without them. Otherwise it listens even where they aren't available.
+  func listen(language: ContentLanguage, needsWords: Bool) -> AsyncThrowingStream<SpeechListenerEvent, Error>
+  /// A question starts now, or just started when it follows the wake word (which stays in the words).
+  func startQuestion(afterWakeWord: Bool)
+  /// Ends the question and forgets its words.
+  /// - Returns: the recording (WAV, `SpeechRecorder.sampleRate`), or `nil` when nothing was recorded.
+  func finishQuestion() -> Data?
+  /// The next `.transcript` starts empty.
+  func forgetWords()
 }
 
 /// Speaks one reply at a time while its text is still streaming in.
@@ -182,7 +191,7 @@ protocol SpeechRecorderProtocol: AnyObject {
   func finishNow()
 }
 
-/// Server speech-to-text (Apple Watch). Throws `.validation` when nothing was understood.
+/// Server speech-to-text. Throws `.validation` when nothing was understood.
 protocol SpeechRecognitionServiceProtocol: Sendable {
   func transcribe(_ request: TranscriptionRequest) async throws -> String
 }

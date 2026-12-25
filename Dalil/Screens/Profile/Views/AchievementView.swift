@@ -39,10 +39,12 @@ struct AchievementView: View {
   @ViewBuilder
   private var badge: some View {
     if let url = URL(string: achievement.imageURL), url.scheme != nil {
-      AsyncImage(url: url) { image in
-        image.resizable().scaledToFill()
-      } placeholder: {
-        symbol
+      CachedImage(url: url, maxPixelSize: 300) { phase in
+        if let image = phase.image {
+          image.resizable().scaledToFill()
+        } else {
+          symbol
+        }
       }
     } else {
       symbol

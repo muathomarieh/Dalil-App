@@ -26,6 +26,14 @@ nonisolated enum ContentLanguage: String, CaseIterable, Hashable, Sendable {
     self = code == ContentLanguage.arabic.rawValue ? .arabic : .english
   }
 
+  /// The language of something the user said or typed: Arabic letters mean Arabic, Latin letters English,
+  /// neither the app's language.
+  static func spoken(in text: String) -> ContentLanguage {
+    if text.unicodeScalars.contains(where: { (0x0600...0x06FF).contains($0.value) }) { return .arabic }
+    if text.unicodeScalars.contains(where: { CharacterSet.letters.contains($0) && $0.isASCII }) { return .english }
+    return .current
+  }
+
   /// The Arabic value when this is `.arabic` and it is present and not blank, otherwise `english`.
   func pick(_ english: String, arabic: String?) -> String {
     guard self == .arabic, let arabic, !arabic.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return english }
