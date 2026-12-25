@@ -105,6 +105,9 @@ final class VoiceAgentViewModel {
   private var listenTask: Task<Void, Never>?
   /// The phase to enter once the listener is ready.
   private var phaseWhenReady: Phase = .waitingForWakeWord
+  private var isMicrophoneOpen = false
+  /// The phone's own recognizer works; it can take long, or never get there.
+  private var areWordsReady = false
   private var replyTask: Task<Void, Never>?
   private var speakerTask: Task<Void, Never>?
   private var timerTask: Task<Void, Never>?
@@ -119,6 +122,8 @@ final class VoiceAgentViewModel {
   private var conversationId: String?
   private var replyMood: MascotEmotion = .happy
   private var language: ContentLanguage { ContentLanguage.current }
+  /// The server understands a recording, so only without it a question has to wait for the recognizer.
+  private var canHearQuestion: Bool { isMicrophoneOpen && (recognition != nil || areWordsReady) }
 
   private enum Keys {
     static let wakeWord = "voiceGuide.wakeWord"
@@ -140,6 +145,8 @@ final class VoiceAgentViewModel {
     var linger: Duration = .seconds(8)
     /// A problem message stays up this long.
     var problemHold: Duration = .seconds(5)
+    /// The microphone didn't open after a tap: say so.
+    var preparing: Duration = .seconds(12)
 
     static let instant = Timing(endOfSpeech: .milliseconds(1), noSpeech: .milliseconds(1), followUp: .milliseconds(1),
                                 linger: .milliseconds(1), problemHold: .milliseconds(1))
@@ -204,23 +211,24 @@ final class VoiceAgentViewModel {
       finishQuestion(tapped: true)
     case .thinking, .speaking:
       interruptReply()
-      beginListening(afterWakeWord: false)
+      listenToQuestion()
     case .preparing:
+      // The question starts by itself in a moment.
       break
     case .idle, .waitingForWakeWord, .problem:
-      needsMicrophoneSettings = false
       hasRetried = false
-      if listenTask == nil {
-        heard = ""
-        reply = ""
-        showsIntro = false
-        isPanelVisible = true
-        mascotEmotion = .listening
-        startListening(then: .listening)
-      } else {
-        beginListening(afterWakeWord: false)
-      }
+      listenToQuestion()
     }
+  }
+
+  private func listenToQuestion() {
+    needsMicrophoneSettings = false
+    heard = ""
+    reply = ""
+    showsIntro = false
+    isPanelVisible = true
+    mascotEmotion = .listening
+    startListening(then: .listening)
   }
 
   /// The panel's close button: stop talking, forget the conversation.
@@ -269,7 +277,7 @@ final class VoiceAgentViewModel {
     let canShow = isActive && isOryxVisible
     switch phase {
     case .idle:
-      if canShow && isWakeWordEnabled { startListening(then: .waitingForWakeWord) }
+      if canShow && isWakeWordEnabled { startListening(then: .waitingForWakeWord) } else { stopListening() }
     case .waitingForWakeWord:
       if !(canShow && isWakeWordEnabled) {
         stopListening()
@@ -284,11 +292,10 @@ final class VoiceAgentViewModel {
     }
   }
 
+  /// Opens the microphone, if it isn't open yet, for a question or for the wake word. Only a question shows
+  /// that it is getting ready: the wake word's speech model may take long, and tapping works without it.
   private func startListening(then target: Phase) {
-    guard listenTask == nil else {
-      if target == .listening { beginListening(afterWakeWord: false) } else { phase = target }
-      return
-    }
+    guard listenTask == nil else { return wait(for: target) }
     switch microphone.status {
     case .denied:
       needsMicrophoneSettings = true
@@ -312,8 +319,6 @@ final class VoiceAgentViewModel {
       break
     }
 
-    phase = .preparing
-    phaseWhenReady = target
     let events = listener.listen(language: language,
                                  needsWords: recognition == nil || target == .waitingForWakeWord)
     listenTask = Task { [weak self] in
@@ -329,11 +334,38 @@ final class VoiceAgentViewModel {
         listenerEnded(with: error)
       }
     }
+    wait(for: target)
+  }
+
+  /// Enters `target` now, or once the listener gets there.
+  private func wait(for target: Phase) {
+    phaseWhenReady = target
+    if target != .listening {
+      phase = restingPhase
+    } else if canHearQuestion {
+      beginListening(afterWakeWord: false)
+    } else {
+      phase = .preparing
+      after(timing.preparing) { $0.preparingTookTooLong() }
+    }
+  }
+
+  private func preparingTookTooLong() {
+    // The panel says that the model is downloading, and can be closed.
+    guard phase == .preparing, !isDownloadingModel else { return }
+    stopListening()
+    showProblem(Self.message(for: VoiceAgentError.audioUnavailable))
   }
 
   private func stopListening() {
     listenTask?.cancel()
+    listenerStopped()
+  }
+
+  private func listenerStopped() {
     listenTask = nil
+    isMicrophoneOpen = false
+    areWordsReady = false
     microphoneLevel = 0
     isDownloadingModel = false
   }
@@ -342,14 +374,14 @@ final class VoiceAgentViewModel {
     switch event {
     case .preparing:
       isDownloadingModel = true
+    case .microphoneOpen:
+      isMicrophoneOpen = true
+      listenerProgressed()
     case .ready:
       isDownloadingModel = false
-      guard phase == .preparing else { return }
-      if phaseWhenReady == .listening {
-        beginListening(afterWakeWord: false)
-      } else {
-        phase = .waitingForWakeWord
-      }
+      isMicrophoneOpen = true
+      areWordsReady = true
+      listenerProgressed()
     case .transcript(let text):
       receive(text)
     case .level(let level):
@@ -366,10 +398,16 @@ final class VoiceAgentViewModel {
     }
   }
 
+  private func listenerProgressed() {
+    if phase == .preparing && phaseWhenReady == .listening {
+      if canHearQuestion { beginListening(afterWakeWord: false) }
+    } else if phase == .idle {
+      phase = restingPhase
+    }
+  }
+
   private func listenerEnded(with error: Error?) {
-    listenTask = nil
-    microphoneLevel = 0
-    isDownloadingModel = false
+    listenerStopped()
     if let error {
       interruptReply()
       if error as? VoiceAgentError == .speechRecognitionDenied { needsMicrophoneSettings = true }
@@ -616,12 +654,13 @@ final class VoiceAgentViewModel {
   // MARK: - Resting
   /// Back to waiting for the wake word (microphone stays open) or to idle (microphone closes).
   private func returnToRest() {
-    if isActive && isOryxVisible && isWakeWordEnabled && listenTask != nil {
-      phase = .waitingForWakeWord
-    } else {
-      stopListening()
-      phase = .idle
-    }
+    if !(isActive && isOryxVisible && isWakeWordEnabled) { stopListening() }
+    phase = restingPhase
+  }
+
+  /// The green dot means the wake word is heard, so not before the recognizer works.
+  private var restingPhase: Phase {
+    isWakeWordEnabled && listenTask != nil && areWordsReady ? .waitingForWakeWord : .idle
   }
 
   /// Leaves the answer on screen for a while, then tidies up.

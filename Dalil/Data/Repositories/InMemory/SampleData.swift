@@ -115,7 +115,7 @@ nonisolated enum SampleData {
         placeId: "petra",
         title: language.pick("Al-Khazneh", arabic: "الخزنة"),
         subtitle: language.pick("The Treasury of Petra", arabic: "خزنة البتراء"),
-        modelSource: .remote(url: URL(string: "https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/petra-treasury.usdz")!),
+        modelSource: .remote(url: URL(string: "https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/petra-treasury-v2.usdz")!),
         initialSize: 0.4
       ),
       ARExperience(
@@ -123,7 +123,7 @@ nonisolated enum SampleData {
         placeId: "qusayr-amra",
         title: language.pick("Qusayr Amra", arabic: "قصير عمرة"),
         subtitle: language.pick("The Painted Desert Castle", arabic: "قصر الصحراء المزيَّن بالرسوم"),
-        modelSource: .remote(url: URL(string: "https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/qusayr-amra.usdz")!),
+        modelSource: .remote(url: URL(string: "https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/qusayr-amra-v2.usdz")!),
         initialSize: 0.4
       ),
       ARExperience(
@@ -131,7 +131,7 @@ nonisolated enum SampleData {
         placeId: "qasr-kharana",
         title: language.pick("Qasr Kharana", arabic: "قصر الخرانة"),
         subtitle: language.pick("The Desert Fortress", arabic: "حصن البادية"),
-        modelSource: .remote(url: URL(string: "https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/qasr-kharana.usdz")!),
+        modelSource: .remote(url: URL(string: "https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/qasr-kharana-v2.usdz")!),
         initialSize: 0.4
       )
     ]

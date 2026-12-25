@@ -98,7 +98,7 @@ final class SpeechAnalyzerListener: SpeechListenerProtocol {
   ) async throws {
     let microphone = try await engine.start(user)
     let audio = words.open()
-    if !needsWords { yield(.ready) }
+    yield(.microphoneOpen)
 
     try await withTaskCancellationHandler {
       try await withThrowingTaskGroup(of: Void.self) { group in
@@ -116,8 +116,8 @@ final class SpeechAnalyzerListener: SpeechListenerProtocol {
           do {
             try await recognize(audio, format: microphone.format, locale: locale(for: language), words: words,
                                 mayAsk: needsWords) { event in
-              // Without the need for words, the listener has been ready all along.
-              if needsWords || event != .ready && event != .preparing { yield(event) }
+              // Without the need for words, nobody waits for the model.
+              if needsWords || event != .preparing { yield(event) }
             }
           } catch where !needsWords && !(error is CancellationError) {
             logger.notice("No on-device words: \(String(describing: error), privacy: .public)")

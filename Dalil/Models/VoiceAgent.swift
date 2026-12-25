@@ -43,9 +43,11 @@ nonisolated enum SpeechRecorderEvent: Equatable, Sendable {
 
 /// What the listener reports while the microphone is open.
 nonisolated enum SpeechListenerEvent: Equatable, Sendable {
+  /// The microphone is open: a question can be recorded.
+  case microphoneOpen
   /// The speech model is downloading (first use of a language).
   case preparing
-  /// The microphone is open.
+  /// The on-device recognizer works too: words will follow.
   case ready
   /// The words recognized on the device since the last `startQuestion` or `forgetWords`: finished
   /// phrases plus the phrase still being spoken.

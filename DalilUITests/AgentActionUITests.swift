@@ -185,10 +185,32 @@ final class AgentActionUITests: XCTestCase {
     }
   }
 
+  /// With "Hey Dalil" on, the microphone opens at launch. Tapping works as soon as it is open, even when the
+  /// phone's speech model isn't ready (or never gets ready).
+  @MainActor
+  func testTapWithTheWakeWordOn() throws {
+    try XCTSkipUnless(ProcessInfo.processInfo.environment["DALIL_TEST_OFFLINE"] == "1", "in-memory build only")
+    launch(["DALIL_DEMO_ROUTE": "detail:petra"], arguments: ["-voiceGuide.wakeWord", "YES"])
+    let oryx = app.buttons["Voice guide"]
+    let close = app.buttons["Close"]
+    let listening = app.staticTexts["Listening…"]
+    XCTAssertTrue(oryx.waitForExistence(timeout: 15))
+    snap("wake-launch")
+    for round in 0..<2 {
+      oryx.tap()
+      let isListening = listening.waitForExistence(timeout: 20)
+      snap("wake-tap-\(round)")
+      XCTAssertTrue(isListening, "round \(round): a tap listens")
+      guard isListening else { return }
+      close.tap()
+      XCTAssertTrue(close.waitForNonExistence(timeout: 2), "round \(round): X stops listening")
+    }
+  }
+
   // MARK: - Helpers
 
   /// Launches with the demo hooks, signing in first when the app is signed out.
-  private func launch(_ hooks: [String: String], language: String = "en") {
+  private func launch(_ hooks: [String: String], language: String = "en", arguments: [String] = []) {
     app.launchArguments = ["-AppleLanguages", "(en)"]
     app.launch()
     let email = app.textFields.firstMatch
@@ -203,7 +225,7 @@ final class AgentActionUITests: XCTestCase {
       sleep(2)
     }
     app.terminate()
-    app.launchArguments = ["-AppleLanguages", "(\(language))"]
+    app.launchArguments = ["-AppleLanguages", "(\(language))"] + arguments
     app.launchEnvironment = hooks
     app.launch()
   }

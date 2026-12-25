@@ -280,7 +280,7 @@ struct VoiceAgentViewModelTests {
   /// Short enough to keep tests fast, long enough that steps don't race each other.
   private static let timing = VoiceAgentViewModel.Timing(
     endOfSpeech: .milliseconds(60), noSpeech: .seconds(5), followUp: .milliseconds(80),
-    linger: .seconds(5), problemHold: .seconds(5)
+    linger: .seconds(5), problemHold: .seconds(5), preparing: .milliseconds(150)
   )
 
   /// Lets the tasks run until `condition` holds (or gives up after ~2 s).
@@ -393,6 +393,73 @@ struct VoiceAgentViewModelTests {
     await waitUntil { viewModel.phase == .thinking }
     #expect(chat.requests.first?.message == "how old is it")
     #expect(chat.requests.first?.placeId == "petra", "questions focus on the open place")
+  }
+
+  // MARK: Getting ready
+
+  @Test func tapWorksWhileTheWakeWordModelGetsReady() async {
+    let (viewModel, listener, _) = makeViewModel(recognition: FakeRecognition(.success("")), wakeWord: true)
+    viewModel.activate()
+    #expect(viewModel.phase == .idle, "nothing looks busy while the model loads")
+    listener.send(.microphoneOpen)
+    listener.send(.preparing)
+    await waitUntil { viewModel.isDownloadingModel }
+    #expect(viewModel.phase == .idle, "no green dot before the wake word is heard")
+    viewModel.oryxTapped()
+    #expect(viewModel.phase == .listening)
+    #expect(listener.listenCount == 1)
+    viewModel.closePanel()
+    #expect(viewModel.phase == .idle)
+    listener.send(.ready)
+    await waitUntil { viewModel.phase == .waitingForWakeWord }
+    #expect(viewModel.phase == .waitingForWakeWord)
+  }
+
+  @Test func tapBeforeTheMicrophoneIsOpenListensOnceItIs() async {
+    let (viewModel, listener, _) = makeViewModel(recognition: FakeRecognition(.success("")), wakeWord: true)
+    viewModel.activate()
+    viewModel.oryxTapped()
+    #expect(viewModel.phase == .preparing)
+    #expect(viewModel.isPanelVisible)
+    listener.send(.microphoneOpen)
+    await waitUntil { viewModel.phase == .listening }
+    #expect(viewModel.phase == .listening)
+    #expect(listener.listenCount == 1)
+  }
+
+  @Test func closingWhileGettingReadyCancelsTheQuestion() async {
+    let (viewModel, listener, _) = makeViewModel(recognition: FakeRecognition(.success("")), wakeWord: true)
+    viewModel.activate()
+    viewModel.oryxTapped()
+    viewModel.closePanel()
+    #expect(viewModel.phase == .idle)
+    listener.send(.ready)
+    await waitUntil { viewModel.phase == .waitingForWakeWord }
+    #expect(viewModel.phase == .waitingForWakeWord, "the wake word goes on, the question doesn't")
+    #expect(!viewModel.isPanelVisible)
+  }
+
+  @Test func aMicrophoneThatNeverOpensIsReported() async {
+    let (viewModel, listener, _) = makeViewModel(recognition: FakeRecognition(.success("")))
+    viewModel.activate()
+    viewModel.oryxTapped()
+    await waitUntil { viewModel.phase != .preparing }
+    #expect(viewModel.phase == .problem(VoiceAgentViewModel.message(for: VoiceAgentError.audioUnavailable)))
+    viewModel.oryxTapped()
+    #expect(listener.listenCount == 2, "the next tap starts afresh")
+  }
+
+  @Test func withoutTheServerAQuestionWaitsForTheWords() async {
+    let (viewModel, listener, _) = makeViewModel()
+    viewModel.activate()
+    viewModel.oryxTapped()
+    listener.send(.microphoneOpen)
+    listener.send(.preparing)
+    await waitUntil { viewModel.isDownloadingModel }
+    #expect(viewModel.phase == .preparing)
+    listener.send(.ready)
+    await waitUntil { viewModel.phase == .listening }
+    #expect(viewModel.phase == .listening)
   }
 
   // MARK: Server transcription

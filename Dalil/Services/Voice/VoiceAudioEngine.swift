@@ -6,6 +6,7 @@
 //
 
 import AVFoundation
+import Synchronization
 
 /// One `AVAudioEngine` for the voice guide: the microphone (for the listener) and a player node (for
 /// the voice). The microphone is used as it is, without iOS's voice processing for calls: that
@@ -16,10 +17,8 @@ import AVFoundation
 /// When the audio hardware changes (headphones, a call that ended), iOS stops the engine; it starts
 /// again by itself and the microphone stream goes on.
 ///
-/// Opening, closing and changing the audio hardware can take a second or more on a real iPhone, so
-/// all of it happens on `queue`, one step at a time and in order. No caller waits for it: the main
-/// actor (the voice, the panel's close button) must never freeze. The microphone tap runs on an audio
-/// thread and only touches the stream, behind its own lock.
+/// The audio hardware sometimes hangs instead of answering. Then everything after it would wait forever,
+/// so a fresh `AudioHardware` takes its place.
 nonisolated final class VoiceAudioEngine: @unchecked Sendable {
 
   // MARK: - Properties
@@ -31,6 +30,80 @@ nonisolated final class VoiceAudioEngine: @unchecked Sendable {
     let buffers: AsyncStream<AVAudioPCMBuffer>
     let format: AVAudioFormat
   }
+
+  // MARK: - Private Properties
+  private let hardware = Mutex(AudioHardware())
+  private var current: AudioHardware { hardware.withLock { $0 } }
+  /// Opening the microphone takes a second or two at most, unless it hangs.
+  private static let patience: Duration = .seconds(5)
+
+  // MARK: - Methods
+  /// Opens the microphone for `user` and starts the engine. The buffers end when `stop(_:)` is called
+  /// with the same `user`, or when somebody else starts.
+  func start(_ user: UUID) async throws -> Microphone {
+    let first = current
+    if let microphone = try await open(first, for: user) { return microphone }
+    let second = replace(first)
+    if let microphone = try await open(second, for: user) { return microphone }
+    _ = replace(second)
+    throw VoiceAgentError.audioUnavailable
+  }
+
+  /// Closes the microphone, drops queued speech and gives the audio session back to other apps.
+  /// Does nothing when `user` isn't the one using the microphone (anymore).
+  func stop(_ user: UUID) {
+    current.stop(user)
+  }
+
+  /// Queues `buffer` (in `playbackFormat`) after what is already playing; `played` runs on another
+  /// thread once it has been heard (or dropped by `stopPlayback()`). Starts the engine when the
+  /// microphone is closed (Apple Watch speaks between recordings).
+  func schedule(_ buffer: AVAudioPCMBuffer, played: @escaping @Sendable () -> Void) {
+    current.schedule(buffer, played: played)
+  }
+
+  /// Drops everything queued for the voice; the microphone keeps running.
+  func stopPlayback() {
+    current.stopPlayback()
+  }
+
+  // MARK: - Private Methods
+  /// - Returns: `nil` when `hardware` didn't answer in time.
+  private func open(_ hardware: AudioHardware, for user: UUID) async throws -> Microphone? {
+    let (answers, answer) = AsyncStream.makeStream(of: Result<Microphone, Error>.self)
+    hardware.start(user) {
+      answer.yield($0)
+      answer.finish()
+    }
+    let timeout = Task {
+      try await Task.sleep(for: Self.patience)
+      answer.finish()
+    }
+    defer { timeout.cancel() }
+    for await result in answers { return try result.get() }
+    // Cancelling ends the wait too; that says nothing about the hardware.
+    try Task.checkCancellation()
+    return nil
+  }
+
+  /// A fresh one instead of `stuck`, unless somebody already replaced it.
+  private func replace(_ stuck: AudioHardware) -> AudioHardware {
+    stuck.abandon()
+    return hardware.withLock {
+      if $0 === stuck { $0 = AudioHardware() }
+      return $0
+    }
+  }
+}
+
+// MARK: - Audio Hardware
+/// The engine, its player and the audio session.
+///
+/// Opening, closing and changing the audio hardware can take a second or more on a real iPhone, so
+/// all of it happens on `queue`, one step at a time and in order. No caller waits for it: the main
+/// actor (the voice, the panel's close button) must never freeze. The microphone tap runs on an audio
+/// thread and only touches the stream, behind its own lock.
+private nonisolated final class AudioHardware: @unchecked Sendable {
 
   // MARK: - Private Properties
   /// Everything below that isn't behind `lock` is only touched here.
@@ -53,6 +126,8 @@ nonisolated final class VoiceAudioEngine: @unchecked Sendable {
   private var echoEnd: TimeInterval = 0
   /// The voice plays into the user's ears, not into the microphone, behind `lock`.
   private var usesHeadphones = false
+  /// Behind `lock`.
+  private var isAbandoned = false
   /// What the microphone stream carries, whatever the hardware changes to later.
   private var microphoneFormat: AVAudioFormat?
   private var observers: [NSObjectProtocol] = []
@@ -70,16 +145,20 @@ nonisolated final class VoiceAudioEngine: @unchecked Sendable {
   }
 
   // MARK: - Methods
-  /// Opens the microphone for `user` and starts the engine. The buffers end when `stop(_:)` is called
-  /// with the same `user`, or when somebody else starts.
-  func start(_ user: UUID) async throws -> Microphone {
-    try await withCheckedThrowingContinuation { continuation in
-      queue.async { continuation.resume(with: Result { try self.open(for: user) }) }
+  /// `opened` runs on `queue`, unless the hardware hangs.
+  func start(_ user: UUID, opened: @escaping @Sendable (Result<VoiceAudioEngine.Microphone, Error>) -> Void) {
+    queue.async { opened(Result { try self.open(for: user) }) }
+  }
+
+  /// It hangs and another one took over: if it ever comes back, it lets go without touching the session.
+  func abandon() {
+    lock.withLock { isAbandoned = true }
+    queue.async { [self] in
+      microphoneUser = nil
+      halt()
     }
   }
 
-  /// Closes the microphone, drops queued speech and gives the audio session back to other apps.
-  /// Does nothing when `user` isn't the one using the microphone (anymore).
   func stop(_ user: UUID) {
     queue.async { [self] in
       guard microphoneUser == user else { return }
@@ -89,15 +168,11 @@ nonisolated final class VoiceAudioEngine: @unchecked Sendable {
     }
   }
 
-  /// Queues `buffer` (in `playbackFormat`) after what is already playing; `played` runs on another
-  /// thread once it has been heard (or dropped by `stopPlayback()`). Starts the engine when the
-  /// microphone is closed (Apple Watch speaks between recordings).
   func schedule(_ buffer: AVAudioPCMBuffer, played: @escaping @Sendable () -> Void) {
     nonisolated(unsafe) let buffer = buffer
     queue.async { self.play(buffer, played: played) }
   }
 
-  /// Drops everything queued for the voice; the microphone keeps running.
   func stopPlayback() {
     queue.async { [self] in
       dropPlayback()
@@ -106,7 +181,8 @@ nonisolated final class VoiceAudioEngine: @unchecked Sendable {
   }
 
   // MARK: - Private Methods
-  private func open(for user: UUID) throws -> Microphone {
+  private func open(for user: UUID) throws -> VoiceAudioEngine.Microphone {
+    guard !lock.withLock({ isAbandoned }) else { throw VoiceAgentError.audioUnavailable }
     microphoneUser = user
     // The session stays active between the voice and the microphone: switching it off and on
     // again leaves the audio device reconfiguring, with no input format yet.
@@ -125,11 +201,11 @@ nonisolated final class VoiceAudioEngine: @unchecked Sendable {
       throw error
     }
     guard let microphoneFormat else { throw VoiceAgentError.audioUnavailable }
-    return Microphone(buffers: buffers, format: microphoneFormat)
+    return VoiceAudioEngine.Microphone(buffers: buffers, format: microphoneFormat)
   }
 
   private func play(_ buffer: AVAudioPCMBuffer, played: @escaping @Sendable () -> Void) {
-    guard engine.isRunning || startForPlayback() else {
+    guard !lock.withLock({ isAbandoned }), engine.isRunning || startForPlayback() else {
       played()
       return
     }
@@ -162,7 +238,7 @@ nonisolated final class VoiceAudioEngine: @unchecked Sendable {
   private func configureIfNeeded() {
     guard !isConfigured else { return }
     engine.attach(player)
-    engine.connect(player, to: engine.mainMixerNode, format: Self.playbackFormat)
+    engine.connect(player, to: engine.mainMixerNode, format: VoiceAudioEngine.playbackFormat)
     isConfigured = true
   }
 
@@ -182,9 +258,9 @@ nonisolated final class VoiceAudioEngine: @unchecked Sendable {
     updateRoute()
 
     input.installTap(onBus: 0, bufferSize: 2048, format: format) { [weak self] buffer, _ in
-      guard let mono = Self.firstChannel(of: buffer, format: monoFormat) else { return }
+      guard let mono = VoiceAudioEngine.firstChannel(of: buffer, format: monoFormat) else { return }
       if let resampler {
-        if let resampled = Self.convert(mono, with: resampler) { self?.deliver(resampled) }
+        if let resampled = VoiceAudioEngine.convert(mono, with: resampler) { self?.deliver(resampled) }
       } else {
         self?.deliver(mono)
       }
@@ -217,7 +293,7 @@ nonisolated final class VoiceAudioEngine: @unchecked Sendable {
   /// iOS stopped the engine while the microphone was in use: start a fresh one on the same stream. During
   /// a call that fails, and the end of the interruption tries again.
   private func recover() {
-    guard lock.withLock({ microphone != nil }) else { return }
+    guard lock.withLock({ microphone != nil && !isAbandoned }) else { return }
     guard !engine.isRunning else { return updateRoute() }
     // Speech that was queued counts as heard, so the voice doesn't wait for it forever.
     dropPlayback()

@@ -8,9 +8,9 @@
 --   places:   petra        7782cc42-6029-4891-99a4-ae9b14eebc34
 --             qusayr-amra  ef8ae5dd-5374-43b6-b242-c1975885bc26
 --             qasr-kharana 0d2e1e37-39cb-4b01-b327-4eff3351f2a1
---   ar:       petra-treasury 68b12c1a-98d0-43bc-b3de-f81bf53c0cca  (remote: ar-models/petra-treasury.usdz)
---             qusayr-amra    be83aac6-69fb-40ee-bd5c-83ab0d3cfad2  (remote: ar-models/qusayr-amra.usdz)
---             qasr-kharana   a319426c-eff5-46e7-86a2-fc5f0712ab7c  (remote: ar-models/qasr-kharana.usdz)
+--   ar:       petra-treasury 68b12c1a-98d0-43bc-b3de-f81bf53c0cca  (remote: ar-models/petra-treasury-v2.usdz)
+--             qusayr-amra    be83aac6-69fb-40ee-bd5c-83ab0d3cfad2  (remote: ar-models/qusayr-amra-v2.usdz)
+--             qasr-kharana   a319426c-eff5-46e7-86a2-fc5f0712ab7c  (remote: ar-models/qasr-kharana-v2.usdz)
 --   users:    traveler@dalil.dev  a0000000-0000-4000-8000-000000000001  (Traveler)
 --             business@dalil.dev  a0000000-0000-4000-8000-000000000002  (Business; the Store seed
 --                                 creates its seller profile db43f9ba-d2de-414a-9006-611fe001458a)
@@ -78,13 +78,13 @@ insert into public.ar_experiences (id, slug, place_id, title, title_ar, subtitle
 values
   ('68b12c1a-98d0-43bc-b3de-f81bf53c0cca', 'petra-treasury', '7782cc42-6029-4891-99a4-ae9b14eebc34',
    'Al-Khazneh', 'الخزنة', 'The Treasury of Petra', 'خزنة البتراء', 'remote',
-   'https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/petra-treasury.usdz', 0.4),
+   'https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/petra-treasury-v2.usdz', 0.4),
   ('be83aac6-69fb-40ee-bd5c-83ab0d3cfad2', 'qusayr-amra', 'ef8ae5dd-5374-43b6-b242-c1975885bc26',
    'Qusayr Amra', 'قصير عمرة', 'The Painted Desert Castle', 'قصر الصحراء المزيَّن بالرسوم', 'remote',
-   'https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/qusayr-amra.usdz', 0.4),
+   'https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/qusayr-amra-v2.usdz', 0.4),
   ('a319426c-eff5-46e7-86a2-fc5f0712ab7c', 'qasr-kharana', '0d2e1e37-39cb-4b01-b327-4eff3351f2a1',
    'Qasr Kharana', 'قصر الخرانة', 'The Desert Fortress', 'حصن البادية', 'remote',
-   'https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/qasr-kharana.usdz', 0.4)
+   'https://dmsfpwiwevgnjmhgmbxr.supabase.co/storage/v1/object/public/ar-models/qasr-kharana-v2.usdz', 0.4)
 on conflict (slug) do update set
   place_id = excluded.place_id, title = excluded.title, title_ar = excluded.title_ar,
   subtitle = excluded.subtitle, subtitle_ar = excluded.subtitle_ar, model_kind = excluded.model_kind,
