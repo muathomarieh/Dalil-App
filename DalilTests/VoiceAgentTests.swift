@@ -200,6 +200,15 @@ struct WordFeedTests {
     #expect(words.add("health, please", range: seconds(0, 2.4), isFinal: true) == nil, "after, but spoken before")
     #expect(words.add("About mansaf", range: seconds(2.5, 4), isFinal: false) == "About mansaf")
   }
+
+  @Test func aNewRecognizerStartsItsOwnClock() {
+    let words = WordFeed()
+    _ = words.open()
+    words.forget()
+    words.begin(1, at: CMTime(seconds: 60, preferredTimescale: 600))
+    words.restart()
+    #expect(words.add("Hey Dalil", range: seconds(1, 2), isFinal: false) == "Hey Dalil")
+  }
 }
 
 // MARK: - Supabase Repository
@@ -597,6 +606,59 @@ struct VoiceAgentViewModelTests {
     #expect(viewModel.phase == .idle)
     await waitUntil { !listener.isListening }
     #expect(!listener.isListening)
+  }
+
+  @Test func aNarrationIsNotTheUsersQuestion() async {
+    let chat = ScriptedAIChatService([
+      .events([.started(conversationId: "c-1"), .text("Petra is pink."), .finished(emotion: .happy)]),
+      .hang
+    ])
+    let recognition = FakeRecognition(.success("What is Petra"))
+    let (viewModel, listener, speaker) = await listening(chat, recognition, wakeWord: true)
+    viewModel.narrationStarted()
+    #expect(viewModel.phase == .waitingForWakeWord, "nothing to end: the wake word goes on")
+    #expect(listener.finishCount == 0)
+
+    viewModel.oryxTapped()
+    listener.send(.speechStarted)
+    listener.send(.speechEnded)
+    await waitUntil { speaker.isComplete }
+    speaker.emit(.finished)
+    await waitUntil { viewModel.isFollowUp }
+    #expect(viewModel.isInConversation)
+
+    // While it waits for a follow-up, the user plays the place's narration.
+    let finished = listener.finishCount
+    viewModel.narrationStarted()
+    #expect(viewModel.phase == .waitingForWakeWord)
+    #expect(!viewModel.isInConversation)
+    #expect(!viewModel.isPanelVisible)
+    #expect(listener.finishCount == finished + 1, "what was heard so far is forgotten")
+    listener.send(.speechStarted)
+    listener.send(.speechEnded)
+    try? await Task.sleep(for: .milliseconds(150))
+    #expect(recognition.requests.count == 1)
+    #expect(chat.requests.count == 1)
+
+    viewModel.oryxTapped()
+    listener.send(.speechStarted)
+    listener.send(.speechEnded)
+    await waitUntil { chat.requests.count == 2 }
+    #expect(chat.requests.last?.conversationId == "c-1", "the conversation goes on afterwards")
+  }
+
+  @Test func aNarrationStopsTheAnswer() async {
+    let chat = ScriptedAIChatService([.hang])
+    let (viewModel, listener, speaker) = await listening(chat, FakeRecognition(.success("What is Petra")))
+    listener.send(.speechStarted)
+    listener.send(.speechEnded)
+    await waitUntil { !chat.requests.isEmpty }
+    let stopsBefore = speaker.stopCount
+    viewModel.narrationStarted()
+    #expect(viewModel.phase == .idle)
+    #expect(speaker.stopCount > stopsBefore)
+    await waitUntil { chat.cancelled }
+    #expect(chat.cancelled)
   }
 
   @Test func closingThePanelStopsTheAnswer() async {

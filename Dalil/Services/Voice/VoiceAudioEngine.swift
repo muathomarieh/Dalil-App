@@ -6,16 +6,18 @@
 //
 
 import AVFoundation
+import os
 import Synchronization
 
 /// One `AVAudioEngine` for the voice guide: the microphone (for the listener) and a player node (for
 /// the voice). The microphone is used as it is, without iOS's voice processing for calls: that
 /// removes quiet speech as background noise, so people had to raise their voice. Instead of cancelling
 /// the oryx's own voice, the microphone is ignored while the loudspeaker plays it (tapping interrupts
-/// it; with headphones the wake word does too).
+/// it; with headphones the wake word does too). The same goes for a place's narration.
 ///
 /// When the audio hardware changes (headphones, a call that ended), iOS stops the engine; it starts
-/// again by itself and the microphone stream goes on.
+/// again by itself and the microphone stream goes on. It does the same when the microphone falls silent
+/// without a word from iOS.
 ///
 /// The audio hardware sometimes hangs instead of answering. Then everything after it would wait forever,
 /// so a fresh `AudioHardware` takes its place.
@@ -47,6 +49,11 @@ nonisolated final class VoiceAudioEngine: @unchecked Sendable {
     if let microphone = try await open(second, for: user) { return microphone }
     _ = replace(second)
     throw VoiceAgentError.audioUnavailable
+  }
+
+  /// Somebody is about to speak: a microphone that has fallen silent starts again right away.
+  func wakeMicrophone() {
+    current.wakeMicrophone()
   }
 
   /// Closes the microphone, drops queued speech and gives the audio session back to other apps.
@@ -106,11 +113,12 @@ nonisolated final class VoiceAudioEngine: @unchecked Sendable {
 private nonisolated final class AudioHardware: @unchecked Sendable {
 
   // MARK: - Private Properties
+  private static let logger = Logger(subsystem: "com.eightbitbiss.Dalil", category: "voice")
   /// Everything below that isn't behind `lock` is only touched here.
   private let queue = DispatchQueue(label: "com.eightbitbiss.Dalil.voice-audio", qos: .userInitiated)
   private var engine = AVAudioEngine()
   private var player = AVAudioPlayerNode()
-  private let audioSession: AVAudioSession
+  private let audioSession: SharedAudioSession
   private let lock = NSLock()
   /// Who opened the microphone, so a listener that ends late can't close it for the next one.
   private var microphoneUser: UUID?
@@ -128,14 +136,23 @@ private nonisolated final class AudioHardware: @unchecked Sendable {
   private var usesHeadphones = false
   /// Behind `lock`.
   private var isAbandoned = false
+  /// When the open microphone last delivered anything (system uptime), behind `lock`.
+  private var lastSound: TimeInterval = 0
+  /// Looks after the open microphone.
+  private var watchdog: DispatchSourceTimer?
+  /// An open microphone always delivers, however quiet the room: after this long it has died.
+  private var patience = AudioHardware.shortestPatience
   /// What the microphone stream carries, whatever the hardware changes to later.
   private var microphoneFormat: AVAudioFormat?
   private var observers: [NSObjectProtocol] = []
-  /// How long the room still echoes the last word.
-  private static let echoTail: TimeInterval = 0.3
+  private static let echoTail = SharedAudioSession.echoTail
+  private static let pauseBetweenPieces: TimeInterval = 3
+  /// Doubles with every failed restart (a call can hold the microphone for long).
+  private static let shortestPatience: TimeInterval = 2
+  private static let longestPatience: TimeInterval = 10
 
   // MARK: - Init
-  init(audioSession: AVAudioSession = .sharedInstance()) {
+  init(audioSession: SharedAudioSession = .shared) {
     self.audioSession = audioSession
     observeAudioChanges()
   }
@@ -153,9 +170,11 @@ private nonisolated final class AudioHardware: @unchecked Sendable {
   /// It hangs and another one took over: if it ever comes back, it lets go without touching the session.
   func abandon() {
     lock.withLock { isAbandoned = true }
+    audioSession.forget(self)
     queue.async { [self] in
       microphoneUser = nil
       halt()
+      audioSession.forget(self)
     }
   }
 
@@ -163,9 +182,13 @@ private nonisolated final class AudioHardware: @unchecked Sendable {
     queue.async { [self] in
       guard microphoneUser == user else { return }
       microphoneUser = nil
-      guard halt() else { return }
-      try? audioSession.setActive(false, options: .notifyOthersOnDeactivation)
+      halt()
+      audioSession.end(by: self)
     }
+  }
+
+  func wakeMicrophone() {
+    queue.async { self.restartIfSilent(for: 1) }
   }
 
   func schedule(_ buffer: AVAudioPCMBuffer, played: @escaping @Sendable () -> Void) {
@@ -177,6 +200,7 @@ private nonisolated final class AudioHardware: @unchecked Sendable {
     queue.async { [self] in
       dropPlayback()
       if engine.isRunning { player.play() }
+      letGoWhenQuiet()
     }
   }
 
@@ -201,10 +225,14 @@ private nonisolated final class AudioHardware: @unchecked Sendable {
       throw error
     }
     guard let microphoneFormat else { throw VoiceAgentError.audioUnavailable }
+    patience = Self.shortestPatience
+    watchMicrophone()
     return VoiceAudioEngine.Microphone(buffers: buffers, format: microphoneFormat)
   }
 
   private func play(_ buffer: AVAudioPCMBuffer, played: @escaping @Sendable () -> Void) {
+    // With the microphone open, only `recover()` may start the engine: it brings the microphone back too.
+    if !engine.isRunning { recover() }
     guard !lock.withLock({ isAbandoned }), engine.isRunning || startForPlayback() else {
       played()
       return
@@ -222,14 +250,7 @@ private nonisolated final class AudioHardware: @unchecked Sendable {
 
   private func activateSession() throws {
     do {
-      #if os(watchOS)
-      try audioSession.setCategory(.playAndRecord, mode: .default, options: [.duckOthers])
-      #else
-      // Not a chat mode: those turn the microphone down and filter it for calls.
-      try audioSession.setCategory(.playAndRecord, mode: .default,
-                                   options: [.defaultToSpeaker, .allowBluetoothHFP, .allowBluetoothA2DP, .duckOthers])
-      #endif
-      try audioSession.setActive(true)
+      try audioSession.begin(.voice, by: self)
     } catch {
       throw VoiceAgentError.audioUnavailable
     }
@@ -256,8 +277,10 @@ private nonisolated final class AudioHardware: @unchecked Sendable {
     microphoneFormat = streamFormat
     let resampler = streamFormat == monoFormat ? nil : AVAudioConverter(from: monoFormat, to: streamFormat)
     updateRoute()
+    lock.withLock { lastSound = ProcessInfo.processInfo.systemUptime }
 
     input.installTap(onBus: 0, bufferSize: 2048, format: format) { [weak self] buffer, _ in
+      self?.microphoneDelivered()
       guard let mono = VoiceAudioEngine.firstChannel(of: buffer, format: monoFormat) else { return }
       if let resampler {
         if let resampled = VoiceAudioEngine.convert(mono, with: resampler) { self?.deliver(resampled) }
@@ -295,9 +318,16 @@ private nonisolated final class AudioHardware: @unchecked Sendable {
   private func recover() {
     guard lock.withLock({ microphone != nil && !isAbandoned }) else { return }
     guard !engine.isRunning else { return updateRoute() }
+    restart()
+  }
+
+  /// A fresh engine on the same microphone stream.
+  private func restart() {
     // Speech that was queued counts as heard, so the voice doesn't wait for it forever.
     dropPlayback()
     let old = engine
+    if isConfigured && !isPlaybackOnly { old.inputNode.removeTap(onBus: 0) }
+    old.stop()
     rebuild()
     do {
       try activateSession()
@@ -308,9 +338,38 @@ private nonisolated final class AudioHardware: @unchecked Sendable {
     withExtendedLifetime(old) {}
   }
 
+  /// iOS doesn't always tell when it takes the microphone away; the silence does.
+  private func watchMicrophone() {
+    let timer = DispatchSource.makeTimerSource(queue: queue)
+    timer.schedule(deadline: .now() + 1, repeating: 1)
+    timer.setEventHandler { [weak self] in
+      guard let self else { return }
+      restartIfSilent(for: patience)
+    }
+    watchdog = timer
+    timer.resume()
+  }
+
+  private func restartIfSilent(for limit: TimeInterval) {
+    let silence: TimeInterval? = lock.withLock {
+      guard microphone != nil, !isAbandoned else { return nil }
+      return ProcessInfo.processInfo.systemUptime - lastSound
+    }
+    guard let silence else { return }
+    guard silence > limit else {
+      if silence < 0.5 { patience = Self.shortestPatience }
+      return
+    }
+    Self.logger.notice("The microphone fell silent; starting it again")
+    patience = min(patience * 2, Self.longestPatience)
+    restart()
+    // Also when it failed: the next try waits.
+    lock.withLock { lastSound = ProcessInfo.processInfo.systemUptime }
+  }
+
   private func updateRoute() {
     let headphones: Set<AVAudioSession.Port> = [.headphones, .bluetoothA2DP, .bluetoothHFP, .bluetoothLE, .usbAudio]
-    let outputs = audioSession.currentRoute.outputs
+    let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
     lock.withLock { usesHeadphones = !outputs.isEmpty && outputs.allSatisfy { headphones.contains($0.portType) } }
   }
 
@@ -326,11 +385,31 @@ private nonisolated final class AudioHardware: @unchecked Sendable {
 
   /// Runs on an audio thread.
   private func bufferPlayed(queueNumber number: Int) {
-    lock.withLock {
-      guard number == queueNumber else { return }
+    let isLast = lock.withLock {
+      guard number == queueNumber else { return false }
       queuedBuffers -= 1
       echoEnd = ProcessInfo.processInfo.systemUptime + Self.echoTail
+      return queuedBuffers == 0
     }
+    if isLast { letGoWhenQuiet() }
+  }
+
+  /// A voice that spoke with the microphone closed gives the audio session back once it is done. Not
+  /// right away: the next piece of the reply may still be on its way.
+  private func letGoWhenQuiet() {
+    queue.asyncAfter(deadline: .now() + Self.pauseBetweenPieces + Self.echoTail) { [weak self] in
+      self?.letGoIfQuiet()
+    }
+  }
+
+  private func letGoIfQuiet() {
+    let isQuiet = lock.withLock {
+      microphone == nil && queuedBuffers == 0
+        && ProcessInfo.processInfo.systemUptime >= echoEnd + Self.pauseBetweenPieces - 0.1
+    }
+    guard isQuiet, isPlaybackOnly, engine.isRunning else { return }
+    halt()
+    audioSession.end(by: self)
   }
 
   /// The engine without the microphone tap, just to play the voice. `false` when audio is unavailable.
@@ -349,19 +428,18 @@ private nonisolated final class AudioHardware: @unchecked Sendable {
   }
 
   /// Stops the engine and the microphone stream, leaving the audio session as it is.
-  /// - Returns: `false` when nothing was running.
-  @discardableResult
-  private func halt() -> Bool {
+  private func halt() {
+    watchdog?.cancel()
+    watchdog = nil
     let continuation = lock.withLock {
       defer { microphone = nil }
       return microphone
     }
-    guard continuation != nil || engine.isRunning else { return false }
+    guard continuation != nil || engine.isRunning else { return }
     if !isPlaybackOnly && isConfigured { engine.inputNode.removeTap(onBus: 0) }
     dropPlayback()
     engine.stop()
     continuation?.finish()
-    return true
   }
 
   /// A new engine and player, for the microphone after a playback-only run.
@@ -372,11 +450,17 @@ private nonisolated final class AudioHardware: @unchecked Sendable {
     isPlaybackOnly = false
   }
 
-  /// Passes a microphone buffer on, unless it carries the oryx's own voice.
+  /// Runs on an audio thread, also while the oryx's own voice is kept out.
+  private func microphoneDelivered() {
+    lock.withLock { lastSound = ProcessInfo.processInfo.systemUptime }
+  }
+
+  /// Passes a microphone buffer on, unless it carries the oryx's own voice or a narration.
   private func deliver(_ buffer: AVAudioPCMBuffer) {
+    let isNarrationHeard = audioSession.isNarrationHeard
     let continuation = lock.withLock {
       let hearsItself = queuedBuffers > 0 || ProcessInfo.processInfo.systemUptime < echoEnd
-      return hearsItself && !usesHeadphones ? nil : microphone
+      return (hearsItself || isNarrationHeard) && !usesHeadphones ? nil : microphone
     }
     continuation?.yield(buffer)
   }

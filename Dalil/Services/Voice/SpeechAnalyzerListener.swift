@@ -58,6 +58,7 @@ final class SpeechAnalyzerListener: SpeechListenerProtocol {
 
   func startQuestion(afterWakeWord: Bool) {
     recorder.start(afterWakeWord: afterWakeWord)
+    engine.wakeMicrophone()
     if !afterWakeWord { words.forget() }
   }
 
@@ -145,22 +146,41 @@ final class SpeechAnalyzerListener: SpeechListenerProtocol {
     mayAsk: Bool,
     yield: @escaping @Sendable (SpeechListenerEvent) -> Void
   ) async throws {
-    if !analyzerUnusable.withLock({ $0 }),
-       try await runAnalyzer(audio, format: format, locale: locale, words: words, yield: yield) {
-      return
+    var quickDeaths = 0
+    while !analyzerUnusable.withLock({ $0 }) {
+      let start = ContinuousClock.now
+      switch try await runAnalyzer(audio, format: format, locale: locale, words: words, yield: yield) {
+      case .finished:
+        return
+      case .died:
+        // Without a new one the wake word would stay deaf while the microphone is open.
+        quickDeaths = start.duration(to: .now) < .seconds(10) ? quickDeaths + 1 : 1
+        if quickDeaths == 3 { analyzerUnusable.withLock { $0 = true } }
+        words.restart()
+        try await Task.sleep(for: .seconds(1))
+      case .unavailable:
+        analyzerUnusable.withLock { $0 = true }
+      }
     }
-    analyzerUnusable.withLock { $0 = true }
     try await runRecognizer(audio, locale: locale, words: words, mayAsk: mayAsk, yield: yield)
   }
 
-  /// - Returns: `false` when `SpeechAnalyzer` can't serve this locale on this device.
+  private enum AnalyzerOutcome {
+    /// The audio ended.
+    case finished
+    /// It stopped giving words while the audio went on.
+    case died
+    /// `SpeechAnalyzer` can't serve this locale on this device.
+    case unavailable
+  }
+
   private nonisolated static func runAnalyzer(
     _ audio: AsyncStream<WordFeed.Element>,
     format: AVAudioFormat,
     locale: Locale,
     words: WordFeed,
     yield: @escaping @Sendable (SpeechListenerEvent) -> Void
-  ) async throws -> Bool {
+  ) async throws -> AnalyzerOutcome {
     let module: any SpeechModule
     let results: Task<Void, Error>
 
@@ -188,9 +208,17 @@ final class SpeechAnalyzerListener: SpeechListenerProtocol {
         }
       }
     } else {
-      return false
+      return .unavailable
     }
     defer { results.cancel() }
+    let hasDied = OSAllocatedUnfairLock(initialState: false)
+    Task {
+      let result = await results.result
+      hasDied.withLock { $0 = true }
+      if case .failure(let error) = result, !(error is CancellationError) {
+        logger.error("The recognizer stopped: \(String(describing: error), privacy: .public)")
+      }
+    }
 
     if let request = try await AssetInventory.assetInstallationRequest(supporting: [module]) {
       yield(.preparing)
@@ -200,7 +228,7 @@ final class SpeechAnalyzerListener: SpeechListenerProtocol {
 
     // The Simulator downloads the model but offers no audio format for it.
     guard let analyzerFormat = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [module]) else {
-      return false
+      return .unavailable
     }
     let context = AnalysisContext()
     context.contextualStrings[.general] = vocabulary
@@ -218,6 +246,11 @@ final class SpeechAnalyzerListener: SpeechListenerProtocol {
     // Feed the microphone until the stream ends (stop/cancel).
     var fed = CMTime.zero
     for await element in audio {
+      if hasDied.withLock({ $0 }) {
+        inputBuilder.finish()
+        await analyzer.cancelAndFinishNow()
+        return .died
+      }
       switch element {
       case .audio(let buffer):
         guard let converted = VoiceAudioEngine.convert(buffer, with: converter) else { continue }
@@ -233,7 +266,7 @@ final class SpeechAnalyzerListener: SpeechListenerProtocol {
     inputBuilder.finish()
     await analyzer.cancelAndFinishNow()
     try Task.checkCancellation()
-    return true
+    return .finished
   }
 
   /// The older on-device recognizer. It needs Speech Recognition permission and ends each request after
@@ -421,6 +454,14 @@ nonisolated final class WordFeed: @unchecked Sendable {
     lock.withLock {
       reached = number
       start = time
+    }
+  }
+
+  /// A new recognizer takes over: its clock starts at zero, and it knows no earlier words.
+  func restart() {
+    lock.withLock {
+      reached = requested
+      start = nil
     }
   }
 

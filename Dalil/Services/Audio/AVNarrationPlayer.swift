@@ -8,7 +8,7 @@
 import AVFoundation
 
 /// `NarrationPlayerProtocol` over `AVPlayer`: streams the MP3 straight from its URL (no download
-/// first) in the `.playback` / `.spokenAudio` session, so it plays even with the silent switch on.
+/// first), even with the silent switch on. It shares the audio session with the oryx (`SharedAudioSession`).
 final class AVNarrationPlayer: NarrationPlayerProtocol {
 
   // MARK: - Properties
@@ -16,7 +16,7 @@ final class AVNarrationPlayer: NarrationPlayerProtocol {
 
   // MARK: - Private Properties
   private let continuation: AsyncStream<NarrationPlayerUpdate>.Continuation
-  private let audioSession: AVAudioSession
+  private let audioSession: SharedAudioSession
   private var player: AVPlayer?
   private var loadedURL: URL?
   private var timeObserver: Any?
@@ -24,32 +24,33 @@ final class AVNarrationPlayer: NarrationPlayerProtocol {
   private var endObserver: (any NSObjectProtocol)?
 
   // MARK: - Init
-  init(audioSession: AVAudioSession = .sharedInstance()) {
+  init(audioSession: SharedAudioSession = .shared) {
     (updates, continuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(8))
     self.audioSession = audioSession
   }
 
   isolated deinit {
-    unload()
+    stop()
     continuation.finish()
   }
 
   // MARK: - NarrationPlayerProtocol
   func play(url: URL) {
     if loadedURL != url { load(url) }
-    try? audioSession.setCategory(.playback, mode: .spokenAudio)
-    try? audioSession.setActive(true)
+    // Before its first word, so the oryx doesn't hear that either.
+    audioSession.narrationIsHeard(true, by: self)
+    try? audioSession.begin(.narration, by: self)
     player?.play()
   }
 
   func pause() {
     player?.pause()
+    audioSession.narrationIsHeard(false, by: self)
   }
 
   func stop() {
-    guard player != nil else { return }
     unload()
-    try? audioSession.setActive(false, options: .notifyOthersOnDeactivation)
+    audioSession.end(by: self)
   }
 
   // MARK: - Helpers
@@ -88,6 +89,7 @@ final class AVNarrationPlayer: NarrationPlayerProtocol {
     if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
     observations.forEach { $0.invalidate() }
     player?.pause()
+    audioSession.narrationIsHeard(false, by: self)
     timeObserver = nil
     endObserver = nil
     observations = []
@@ -110,14 +112,16 @@ final class AVNarrationPlayer: NarrationPlayerProtocol {
     switch status {
     case .playing: continuation.yield(.playing)
     case .waitingToPlayAtSpecifiedRate: continuation.yield(.buffering)
-    case .paused: break
+    case .paused:
+      // Also when iOS paused it (a call, headphones pulled out), unless it plays again by now.
+      if player?.timeControlStatus == .paused { audioSession.narrationIsHeard(false, by: self) }
     @unknown default: break
     }
   }
 
   /// Rewinds, so the next play starts over.
   private func didPlayToEnd() {
-    player?.pause()
+    pause()
     player?.seek(to: .zero)
     continuation.yield(.finished)
   }

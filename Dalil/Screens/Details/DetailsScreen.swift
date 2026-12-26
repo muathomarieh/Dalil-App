@@ -80,6 +80,7 @@ struct DetailsScreen: View {
     .toolbarBackground(.hidden, for: .navigationBar)
     .askGuideToolbar(place: viewModel.place)
     .voiceAgentPlace(viewModel.place)
+    .voiceAgentNarration(viewModel.narration)
     .task {
       await viewModel.load()
       #if DEBUG

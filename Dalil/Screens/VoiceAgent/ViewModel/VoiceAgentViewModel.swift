@@ -88,6 +88,14 @@ final class VoiceAgentViewModel {
 
   var isListening: Bool { phase == .listening }
 
+  /// The user is asking something, or the guide is answering.
+  var isInConversation: Bool {
+    switch phase {
+    case .preparing, .listening, .thinking, .speaking: true
+    case .idle, .waitingForWakeWord, .problem: false
+    }
+  }
+
   // MARK: - Dependencies
   private let chatService: AIChatServiceProtocol
   private let listener: SpeechListenerProtocol
@@ -233,6 +241,19 @@ final class VoiceAgentViewModel {
 
   /// The panel's close button: stop talking, forget the conversation.
   func closePanel() {
+    endTurn()
+    conversationId = nil
+  }
+
+  /// The user plays a place's narration: they want to hear that now, and the narrator isn't asking anything.
+  func narrationStarted() {
+    if isInConversation { endTurn() }
+  }
+
+  /// Drops the question or the answer, and closes the panel.
+  private func endTurn() {
+    // Otherwise what was heard so far would become part of the next question.
+    if phase == .listening { _ = listener.finishQuestion() }
     interruptReply()
     timerTask?.cancel()
     isPanelVisible = false
@@ -241,7 +262,6 @@ final class VoiceAgentViewModel {
     isFollowUp = false
     heard = ""
     reply = ""
-    conversationId = nil
     mascotEmotion = .idle
     returnToRest()
   }

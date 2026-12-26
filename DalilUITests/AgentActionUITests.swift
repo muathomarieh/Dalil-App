@@ -207,6 +207,39 @@ final class AgentActionUITests: XCTestCase {
     }
   }
 
+  /// The oryx and a place's narration don't talk at the same time: playing the narration ends the oryx's
+  /// turn, and tapping the oryx pauses the narration. In-memory build with a narration only.
+  @MainActor
+  func testNarrationAndOryxTakeTurns() throws {
+    try XCTSkipUnless(ProcessInfo.processInfo.environment["DALIL_TEST_OFFLINE"] == "1", "in-memory build only")
+    launch(["DALIL_DEMO_ROUTE": "detail:petra"], arguments: ["-voiceGuide.wakeWord", "YES"])
+    let oryx = app.buttons["Voice guide"]
+    let close = app.buttons["Close"]
+    let listening = app.staticTexts["Listening…"]
+    let listen = app.buttons["Listen to the description"]
+    let pause = app.buttons["Pause narration"]
+    XCTAssertTrue(oryx.waitForExistence(timeout: 15))
+    try XCTSkipUnless(listen.waitForExistence(timeout: 5), "the place has no narration")
+    if close.waitForExistence(timeout: 2) { close.tap() } // the first-launch hello
+
+    for round in 0..<2 {
+      oryx.tap()
+      XCTAssertTrue(listening.waitForExistence(timeout: 20), "round \(round): a tap listens")
+      XCTAssertTrue(listen.waitForExistence(timeout: 3), "round \(round): the narration is paused")
+      listen.tap()
+      XCTAssertTrue(pause.waitForExistence(timeout: 5), "round \(round): the narration plays")
+      XCTAssertTrue(close.waitForNonExistence(timeout: 2), "round \(round): the oryx stops listening")
+      sleep(9)
+      snap("narration-\(round)")
+      XCTAssertFalse(close.exists, "round \(round): it doesn't answer the narrator")
+      XCTAssertTrue(pause.exists, "round \(round): the narration goes on")
+    }
+    oryx.tap()
+    XCTAssertTrue(listening.waitForExistence(timeout: 20))
+    XCTAssertTrue(listen.waitForExistence(timeout: 3))
+    snap("narration-asking")
+  }
+
   // MARK: - Helpers
 
   /// Launches with the demo hooks, signing in first when the app is signed out.

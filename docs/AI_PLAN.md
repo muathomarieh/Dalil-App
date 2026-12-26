@@ -255,6 +255,13 @@ VoiceAgentOverlay ─ VoiceAgentViewModel ─┬─ SpeechAnalyzerListener ─�
 - **No echo:** microphone and playback share one `AVAudioEngine` without voice processing (it made the
   microphone too quiet). On the loudspeaker the microphone is ignored while the oryx talks, so it doesn't hear
   itself; with headphones it keeps listening for the wake word.
+- **One audio session:** the oryx and a place's narration share the app's `AVAudioSession` through
+  `SharedAudioSession`, so a narration that starts or stops can't take the microphone away from the oryx.
+  If the microphone falls silent anyway (iOS doesn't always say so), `VoiceAudioEngine` opens it again: at
+  once when a question starts, otherwise after about 2 seconds.
+- **The narrator isn't the user:** on the loudspeaker the microphone is also ignored while a narration plays
+  (`SharedAudioSession.isNarrationHeard`). Playing one ends the oryx's turn, and asking the oryx pauses the
+  narration (`voiceAgentNarration`). The wake word works again once the narration is paused or over.
 
 ### Cost and limits
 
