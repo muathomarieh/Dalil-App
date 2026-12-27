@@ -34,6 +34,10 @@ struct MainScreen: View {
       Tab("Profile", systemImage: "person.fill", value: .profile) {
         ProfileScreen(viewModel: container.makeProfileViewModel())
       }
+
+      Tab("Ask Dalil", systemImage: "bubble.left.and.text.bubble.right.fill", value: .chat) {
+        AIChatScreen(viewModel: container.makeAIChatViewModel(), isTab: true)
+      }
     }
     .tint(Color.accentBrand)
     .tabBarMinimizeBehavior(.onScrollDown)
@@ -62,5 +66,5 @@ struct MainScreen: View {
 }
 
 enum NavTabs: Hashable {
-  case home, community, store, profile
+  case home, community, store, profile, chat
 }

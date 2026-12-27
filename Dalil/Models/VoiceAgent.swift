@@ -52,6 +52,8 @@ nonisolated enum SpeechListenerEvent: Equatable, Sendable {
   /// The words recognized on the device since the last `startQuestion` or `forgetWords`: finished
   /// phrases plus the phrase still being spoken.
   case transcript(String)
+  /// The same, as understood by the recognizer that listens for the wake word only.
+  case secondTranscript(String)
   /// Loudness of the last moment, 0…1, for the listening animation.
   case level(Float)
   /// The user started talking / has been quiet for a while, judged by loudness alone.

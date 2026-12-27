@@ -12,18 +12,21 @@ struct AIChatScreenHeader: View {
   // MARK: - Properties
   /// The place the chat is about, if it was opened from one.
   var placeName: String? = nil
-  var onBack: () -> Void = {}
+  /// `nil` hides the back button.
+  var onBack: (() -> Void)? = nil
   var onNewChat: () -> Void = {}
 
   // MARK: - Body
   var body: some View {
     HStack(spacing: Spacing.sm) {
-      Button(action: onBack) {
-        Image(systemName: "chevron.backward")
-          .font(.title3.weight(.semibold))
-          .frame(width: Layout.minTapTarget, height: Layout.minTapTarget)
+      if let onBack {
+        Button(action: onBack) {
+          Image(systemName: "chevron.backward")
+            .font(.title3.weight(.semibold))
+            .frame(width: Layout.minTapTarget, height: Layout.minTapTarget)
+        }
+        .accessibilityLabel("Back")
       }
-      .accessibilityLabel("Back")
 
       // The oryx mascot (`dalil.riv`) as the assistant's avatar: rendered larger, framed on its head.
       OryxMascotView(emotion: .idle, isTalking: false, waveCount: 0, pausesWhileTyping: true)
@@ -59,7 +62,8 @@ struct AIChatScreenHeader: View {
       .accessibilityLabel("New chat")
     }
     .foregroundStyle(.primary)
-    .padding(.horizontal, Spacing.sm)
+    .padding(.leading, onBack == nil ? Spacing.screen : Spacing.sm)
+    .padding(.trailing, Spacing.sm)
     .padding(.vertical, Spacing.xs)
     .background(.bar)
   }
@@ -71,5 +75,5 @@ struct AIChatScreenHeader: View {
 }
 
 #Preview("From a place") {
-  AIChatScreenHeader(placeName: "Petra")
+  AIChatScreenHeader(placeName: "Petra", onBack: {})
 }

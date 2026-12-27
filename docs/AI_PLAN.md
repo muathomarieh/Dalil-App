@@ -241,8 +241,14 @@ VoiceAgentOverlay ─ VoiceAgentViewModel ─┬─ SpeechAnalyzerListener ─�
 - **The wake word and live captions stay on the device.** Apple's `SpeechAnalyzer` (`SpeechTranscriber`, else
   `DictationTranscriber`; the model downloads on first use) runs them, so nothing leaves the phone until a
   question is asked. `WakeWordMatcher` needs a greeting before
-  the name ("يا دليل", "hey dalil", plus common English misspellings, but no real words such as
-  "Daniel"), so the oryx saying "Dalil" doesn't wake itself.
+  the name ("يا دليل", "hey dalil", plus what the English recognizer makes of it, such as "Daliel" or
+  "Dalo", but no everyday names such as "Daniel" or "Dalia"), so the oryx saying "Dalil" doesn't wake itself.
+  It ignores the invisible direction mark that the Arabic recognizer puts before its first words.
+- **A second recognizer listens for the wake word only** (`WakeWordRecognizer`, `secondTranscript`), because
+  `SpeechTranscriber` can't be told which names to expect: an iPhone heard "Dalid" and "Delhi" in "Hey Dalil". It
+  is the English `DictationTranscriber`, told to expect "Hey Dalil" and "Ya Dalil", so it catches "يا دليل" too, in
+  either app language and without the Arabic model. It has a `SpeechAnalyzer` of its own that starts only once
+  the main one works and downloads its model by itself, so if it fails or hangs, the main one goes on.
 - **Speaking starts after the first sentence.** `SpeechChunker` cuts the streamed reply into sentences;
   `VoiceSpeaker` sends them to `ai-voice` one by one and plays each while it downloads.
 - **`ai-voice` uses OpenAI Realtime as text-to-speech.** OpenAI's Speech API models (`gpt-4o-mini-tts`,

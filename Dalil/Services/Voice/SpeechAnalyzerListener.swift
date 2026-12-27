@@ -16,7 +16,8 @@ import Synchronization
 /// depend on the recognizer, which may still be downloading or not know the language.
 ///
 /// The recognizer is `SpeechTranscriber` where the device and language support it, otherwise
-/// `DictationTranscriber`; where `SpeechAnalyzer` can't run, on-device `SFSpeechRecognizer`.
+/// `DictationTranscriber`; where `SpeechAnalyzer` can't run, on-device `SFSpeechRecognizer`. While waiting
+/// for the wake word, a second one listens for nothing else (`WakeWordRecognizer`).
 final class SpeechAnalyzerListener: SpeechListenerProtocol {
 
   // MARK: - Dependencies
@@ -87,6 +88,8 @@ final class SpeechAnalyzerListener: SpeechListenerProtocol {
   /// Set once `SpeechAnalyzer` turns out to be unusable here (the Simulator, some devices), so later
   /// listens go straight to `SFSpeechRecognizer`.
   private nonisolated static let analyzerUnusable = Mutex(false)
+  /// Set once this device turns out not to run two recognizers at once.
+  private nonisolated static let secondUnusable = Mutex(false)
 
   private nonisolated static func run(
     language: ContentLanguage,
@@ -115,8 +118,8 @@ final class SpeechAnalyzerListener: SpeechListenerProtocol {
         }
         group.addTask {
           do {
-            try await recognize(audio, format: microphone.format, locale: locale(for: language), words: words,
-                                mayAsk: needsWords) { event in
+            try await recognize(audio, format: microphone.format, locale: locale(for: language),
+                                forWakeWord: needsWords, words: words) { event in
               // Without the need for words, nobody waits for the model.
               if needsWords || event != .preparing { yield(event) }
             }
@@ -142,16 +145,22 @@ final class SpeechAnalyzerListener: SpeechListenerProtocol {
     _ audio: AsyncStream<WordFeed.Element>,
     format: AVAudioFormat,
     locale: Locale,
+    forWakeWord: Bool,
     words: WordFeed,
-    mayAsk: Bool,
     yield: @escaping @Sendable (SpeechListenerEvent) -> Void
   ) async throws {
     var quickDeaths = 0
     while !analyzerUnusable.withLock({ $0 }) {
       let start = ContinuousClock.now
-      switch try await runAnalyzer(audio, format: format, locale: locale, words: words, yield: yield) {
+      switch try await runAnalyzer(audio, format: format, words: words,
+                                   withSecond: forWakeWord && !secondUnusable.withLock { $0 },
+                                   makeRecognizer: { await makeRecognizer(for: locale) }, yield: yield) {
       case .finished:
         return
+      case .diedBesideSecond:
+        // After working for a while, both may work again.
+        if start.duration(to: .now) < .seconds(10) { secondUnusable.withLock { $0 = true } }
+        words.restart()
       case .died:
         // Without a new one the wake word would stay deaf while the microphone is open.
         quickDeaths = start.duration(to: .now) < .seconds(10) ? quickDeaths + 1 : 1
@@ -162,7 +171,7 @@ final class SpeechAnalyzerListener: SpeechListenerProtocol {
         analyzerUnusable.withLock { $0 = true }
       }
     }
-    try await runRecognizer(audio, locale: locale, words: words, mayAsk: mayAsk, yield: yield)
+    try await runRecognizer(audio, locale: locale, words: words, mayAsk: forWakeWord, yield: yield)
   }
 
   private enum AnalyzerOutcome {
@@ -170,45 +179,69 @@ final class SpeechAnalyzerListener: SpeechListenerProtocol {
     case finished
     /// It stopped giving words while the audio went on.
     case died
+    /// It died while a second one was listening too: alone it may live.
+    case diedBesideSecond
     /// `SpeechAnalyzer` can't serve this locale on this device.
     case unavailable
   }
 
-  private nonisolated static func runAnalyzer(
-    _ audio: AsyncStream<WordFeed.Element>,
-    format: AVAudioFormat,
-    locale: Locale,
-    words: WordFeed,
-    yield: @escaping @Sendable (SpeechListenerEvent) -> Void
-  ) async throws -> AnalyzerOutcome {
+  /// One of Apple's recognizers, and how to follow what it hears.
+  private nonisolated struct Recognizer: Sendable {
     let module: any SpeechModule
-    let results: Task<Void, Error>
+    var vocabulary = SpeechAnalyzerListener.vocabulary
+    /// Calls back with the text, where in the audio it was spoken and whether it is final, until it ends.
+    let hear: @Sendable (_ heard: @Sendable (String, CMTimeRange, Bool) -> Void) async throws -> Void
+  }
 
-    // Results are consumed in their own task; both result types carry `text` and `isFinal`.
+  private nonisolated static func makeRecognizer(for locale: Locale) async -> Recognizer? {
     if SpeechTranscriber.isAvailable, let supported = await SpeechTranscriber.supportedLocale(equivalentTo: locale) {
       let transcriber = SpeechTranscriber(locale: supported, transcriptionOptions: [],
                                           reportingOptions: [.volatileResults, .fastResults], attributeOptions: [])
-      module = transcriber
-      results = Task {
+      return Recognizer(module: transcriber) { heard in
         for try await result in transcriber.results {
-          if let text = words.add(String(result.text.characters), range: result.range, isFinal: result.isFinal) {
-            yield(.transcript(text))
-          }
+          heard(String(result.text.characters), result.range, result.isFinal)
         }
       }
-    } else if let supported = await DictationTranscriber.supportedLocale(equivalentTo: locale) {
-      let transcriber = DictationTranscriber(locale: supported, contentHints: [.shortForm], transcriptionOptions: [],
-                                             reportingOptions: [.volatileResults], attributeOptions: [])
-      module = transcriber
-      results = Task {
-        for try await result in transcriber.results {
-          if let text = words.add(String(result.text.characters), range: result.range, isFinal: result.isFinal) {
-            yield(.transcript(text))
-          }
-        }
+    }
+    return await makeDictationRecognizer(for: locale)
+  }
+
+  private nonisolated static func makeDictationRecognizer(for locale: Locale) async -> Recognizer? {
+    guard let supported = await DictationTranscriber.supportedLocale(equivalentTo: locale) else { return nil }
+    let transcriber = DictationTranscriber(locale: supported, contentHints: [.shortForm], transcriptionOptions: [],
+                                           reportingOptions: [.volatileResults], attributeOptions: [])
+    return Recognizer(module: transcriber) { heard in
+      for try await result in transcriber.results {
+        heard(String(result.text.characters), result.range, result.isFinal)
       }
-    } else {
-      return .unavailable
+    }
+  }
+
+  /// The model is on the device and kept for this app.
+  private nonisolated static func isInstalled(_ module: any SpeechModule) async -> Bool {
+    guard await AssetInventory.status(forModules: [module]) == .installed,
+          let locales = (module as? any LocaleDependentSpeechModule)?.selectedLocales else { return false }
+    let reserved = await AssetInventory.reservedLocales.map { $0.identifier(.bcp47) }
+    return locales.allSatisfy { reserved.contains($0.identifier(.bcp47)) }
+  }
+
+  /// - Parameter isSecond: this is the one that listens for the wake word beside the main one.
+  /// - Parameter withSecond: start that one too, once this one works.
+  private nonisolated static func runAnalyzer(
+    _ audio: AsyncStream<WordFeed.Element>,
+    format: AVAudioFormat,
+    words: WordFeed,
+    isSecond: Bool = false,
+    withSecond: Bool = false,
+    makeRecognizer: @Sendable () async -> Recognizer?,
+    yield: @escaping @Sendable (SpeechListenerEvent) -> Void
+  ) async throws -> AnalyzerOutcome {
+    guard let recognizer = await makeRecognizer() else { return .unavailable }
+    let results = Task {
+      try await recognizer.hear { text, range, isFinal in
+        guard let text = words.add(text, range: range, isFinal: isFinal, fromSecond: isSecond) else { return }
+        yield(isSecond ? .secondTranscript(text) : .transcript(text))
+      }
     }
     defer { results.cancel() }
     let hasDied = OSAllocatedUnfairLock(initialState: false)
@@ -220,28 +253,33 @@ final class SpeechAnalyzerListener: SpeechListenerProtocol {
       }
     }
 
-    if let request = try await AssetInventory.assetInstallationRequest(supporting: [module]) {
+    // Asking for a model that is already here takes seconds on an iPhone.
+    if await !isInstalled(recognizer.module),
+       let request = try await AssetInventory.assetInstallationRequest(supporting: [recognizer.module]) {
       yield(.preparing)
       try await request.downloadAndInstall()
     }
     try Task.checkCancellation()
 
     // The Simulator downloads the model but offers no audio format for it.
-    guard let analyzerFormat = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [module]) else {
+    guard let analyzerFormat = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [recognizer.module]) else {
       return .unavailable
     }
     let context = AnalysisContext()
-    context.contextualStrings[.general] = vocabulary
-    let analyzer = SpeechAnalyzer(modules: [module])
-    try await analyzer.setContext(context)
-    try await analyzer.prepareToAnalyze(in: analyzerFormat)
-
+    context.contextualStrings[.general] = recognizer.vocabulary
+    // Loading the model takes seconds too, and the listener starts again whenever the app comes back.
+    let analyzer = SpeechAnalyzer(modules: [recognizer.module],
+                                  options: .init(priority: .userInitiated, modelRetention: .processLifetime))
     guard let converter = AVAudioConverter(from: format, to: analyzerFormat) else {
       throw VoiceAgentError.audioUnavailable
     }
     let (input, inputBuilder) = AsyncStream.makeStream(of: AnalyzerInput.self)
+    try await analyzer.setContext(context)
+    try await analyzer.prepareToAnalyze(in: analyzerFormat)
     try await analyzer.start(inputSequence: input)
     yield(.ready)
+    let second = withSecond ? WakeWordRecognizer(format: format, words: words, yield: yield) : nil
+    defer { second?.stop() }
 
     // Feed the microphone until the stream ends (stop/cancel).
     var fed = CMTime.zero
@@ -249,8 +287,9 @@ final class SpeechAnalyzerListener: SpeechListenerProtocol {
       if hasDied.withLock({ $0 }) {
         inputBuilder.finish()
         await analyzer.cancelAndFinishNow()
-        return .died
+        return second?.isListening == true ? .diedBesideSecond : .died
       }
+      second?.add(element)
       switch element {
       case .audio(let buffer):
         guard let converted = VoiceAudioEngine.convert(buffer, with: converter) else { continue }
@@ -258,7 +297,7 @@ final class SpeechAnalyzerListener: SpeechListenerProtocol {
         fed = fed + CMTime(value: CMTimeValue(converted.frameLength), timescale: CMTimeScale(analyzerFormat.sampleRate))
       case .newWords(let number):
         // Closes the phrase here, so the next words come in a result of their own.
-        words.begin(number, at: fed)
+        words.begin(number, at: fed, fromSecond: isSecond)
         let end = fed
         Task { try? await analyzer.finalize(through: end) }
       }
@@ -267,6 +306,67 @@ final class SpeechAnalyzerListener: SpeechListenerProtocol {
     await analyzer.cancelAndFinishNow()
     try Task.checkCancellation()
     return .finished
+  }
+
+  /// Listens for the wake word only, beside the main recognizer, which goes on whether this one starts, fails
+  /// or hangs. `SpeechTranscriber` can't be told which names to expect and hears "Dalid" or "Delhi" in "Hey
+  /// Dalil"; the English `DictationTranscriber` can, and with these two it catches "يا دليل" as well.
+  private nonisolated final class WakeWordRecognizer: Sendable {
+    private let audio: AsyncStream<WordFeed.Element>.Continuation
+    private let task: Task<Void, Never>
+    private let hasStarted: OSAllocatedUnfairLock<Bool>
+
+    /// It may be to blame when the main recognizer dies.
+    var isListening: Bool { hasStarted.withLock { $0 } }
+
+    init(format: AVAudioFormat, words: WordFeed, yield: @escaping @Sendable (SpeechListenerEvent) -> Void) {
+      let (stream, continuation) = AsyncStream.makeStream(of: WordFeed.Element.self)
+      let hasStarted = OSAllocatedUnfairLock(initialState: false)
+      audio = continuation
+      self.hasStarted = hasStarted
+      task = Task {
+        for _ in 1...3 {
+          do {
+            // The first time, the model downloads here and joins in when it's done.
+            let outcome = try await SpeechAnalyzerListener.runAnalyzer(
+              stream, format: format, words: words, isSecond: true,
+              makeRecognizer: {
+                var recognizer = await SpeechAnalyzerListener.makeDictationRecognizer(for: Locale(identifier: "en_US"))
+                recognizer?.vocabulary = ["Hey Dalil", "Ya Dalil"]
+                return recognizer
+              }
+            ) { event in
+              switch event {
+              case .ready:
+                hasStarted.withLock { $0 = true }
+                words.restart(fromSecond: true)
+              case .secondTranscript:
+                yield(event)
+              default:
+                // Whether the microphone is ready is up to the main recognizer.
+                break
+              }
+            }
+            guard case .died = outcome else { return }
+          } catch {
+            guard !Task.isCancelled else { return }
+            SpeechAnalyzerListener.logger.error("No wake word recognizer: \(String(describing: error), privacy: .public)")
+          }
+          hasStarted.withLock { $0 = false }
+          try? await Task.sleep(for: .seconds(2))
+        }
+      }
+    }
+
+    /// What is said before it works is left to the main recognizer.
+    func add(_ element: WordFeed.Element) {
+      if isListening { audio.yield(element) }
+    }
+
+    func stop() {
+      audio.finish()
+      task.cancel()
+    }
   }
 
   /// The older on-device recognizer. It needs Speech Recognition permission and ends each request after
@@ -402,16 +502,38 @@ nonisolated final class WordFeed: @unchecked Sendable {
     case newWords(Int)
   }
 
+  /// What one recognizer heard.
+  private struct Words {
+    var finalized = ""
+    var volatile = ""
+    /// The `forget()` this recognizer has reached; until it reaches the last one, its results are old words.
+    var reached = 0
+    /// Where in its audio the current words start.
+    var start: CMTime?
+
+    mutating func forget() {
+      finalized = ""
+      volatile = ""
+    }
+
+    mutating func add(_ text: String, isFinal: Bool) -> String {
+      if isFinal {
+        finalized = WordFeed.join(finalized, text)
+        volatile = ""
+      } else {
+        volatile = text
+      }
+      return WordFeed.join(finalized, volatile)
+    }
+  }
+
   // MARK: - Private Properties
   private let lock = NSLock()
   private var audio: AsyncStream<Element>.Continuation?
-  private var finalized = ""
-  private var volatile = ""
-  /// The last `forget()`, and the one the recognizer has reached; results in between are old words.
+  private var words = Words()
+  private var secondWords = Words()
+  /// The last `forget()`.
   private var requested = 0
-  private var reached = 0
-  /// Where in the audio the current words start.
-  private var start: CMTime?
 
   // MARK: - Methods
   /// A new stream of microphone audio. It keeps the last seconds while the recognizer gets ready.
@@ -420,10 +542,8 @@ nonisolated final class WordFeed: @unchecked Sendable {
     lock.withLock {
       audio?.finish()
       audio = continuation
-      finalized = ""
-      volatile = ""
-      reached = requested
-      start = nil
+      words = Words(reached: requested)
+      secondWords = Words(reached: requested)
     }
     return stream
   }
@@ -441,8 +561,8 @@ nonisolated final class WordFeed: @unchecked Sendable {
 
   func forget() {
     lock.withLock {
-      finalized = ""
-      volatile = ""
+      words.forget()
+      secondWords.forget()
       requested += 1
       guard let audio else { return }
       audio.yield(.newWords(requested))
@@ -450,38 +570,44 @@ nonisolated final class WordFeed: @unchecked Sendable {
   }
 
   /// The recognizer got as far as `forget()` number `number`, `time` into the audio.
-  func begin(_ number: Int, at time: CMTime?) {
+  func begin(_ number: Int, at time: CMTime?, fromSecond: Bool = false) {
     lock.withLock {
-      reached = number
-      start = time
+      update(fromSecond) {
+        $0.reached = number
+        $0.start = time
+      }
     }
   }
 
   /// A new recognizer takes over: its clock starts at zero, and it knows no earlier words.
-  func restart() {
+  func restart(fromSecond: Bool = false) {
     lock.withLock {
-      reached = requested
-      start = nil
+      update(fromSecond) {
+        $0.reached = requested
+        $0.start = nil
+      }
     }
   }
 
   /// - Parameter range: the audio the words were spoken in, when the recognizer knows it.
+  /// - Parameter fromSecond: heard by the wake word's recognizer, whose words are kept apart.
   /// - Returns: all current words, or `nil` when `text` belongs to earlier ones.
-  func add(_ text: String, range: CMTimeRange?, isFinal: Bool) -> String? {
+  func add(_ text: String, range: CMTimeRange?, isFinal: Bool, fromSecond: Bool = false) -> String? {
     lock.withLock {
-      guard reached == requested else { return nil }
-      if let start, let range, range.start + CMTime(value: 1, timescale: 20) < start { return nil }
-      if isFinal {
-        finalized = Self.join(finalized, text)
-        volatile = ""
-      } else {
-        volatile = text
+      update(fromSecond) { words in
+        guard words.reached == requested else { return nil }
+        if let start = words.start, let range, range.start + CMTime(value: 1, timescale: 20) < start { return nil }
+        return words.add(text, isFinal: isFinal)
       }
-      return Self.join(finalized, volatile)
     }
   }
 
   // MARK: - Private Methods
+  /// Behind `lock`.
+  private func update<T>(_ fromSecond: Bool, _ change: (inout Words) -> T) -> T {
+    fromSecond ? change(&secondWords) : change(&words)
+  }
+
   private static func join(_ a: String, _ b: String) -> String {
     let b = b.trimmingCharacters(in: .whitespaces)
     if a.isEmpty { return b }

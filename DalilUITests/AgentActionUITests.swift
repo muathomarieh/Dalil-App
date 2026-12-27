@@ -88,6 +88,38 @@ final class AgentActionUITests: XCTestCase {
     }
   }
 
+  /// The chat is a tab: no back button, its own oryx only, and the conversation is still there after another tab.
+  @MainActor
+  func testChatTab() throws {
+    try XCTSkipUnless(ProcessInfo.processInfo.environment["DALIL_TEST_OFFLINE"] == "1", "in-memory build only")
+    for language in ["en", "ar"] {
+      let isArabic = language == "ar"
+      launch(["DALIL_DEMO_CHAT": "How old is Petra?"], language: language)
+      let tab = app.tabBars.buttons[isArabic ? "اسأل دليل" : "Ask Dalil"]
+      let oryx = app.buttons[isArabic ? "المرشد الصوتي" : "Voice guide"]
+      XCTAssertTrue(tab.waitForExistence(timeout: 15))
+      XCTAssertTrue(oryx.waitForExistence(timeout: 5))
+      snap("tab-explore-\(language)")
+      tab.tap()
+      let question = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'How old is Petra?'")).firstMatch
+      XCTAssertTrue(question.waitForExistence(timeout: 10))
+      XCTAssertTrue(oryx.waitForNonExistence(timeout: 5), "the chat has its own oryx")
+      XCTAssertFalse(app.buttons[isArabic ? "رجوع" : "Back"].exists)
+      sleep(6)
+      snap("tab-chat-\(language)")
+
+      app.tabBars.buttons[isArabic ? "استكشف" : "Explore"].tap()
+      XCTAssertTrue(oryx.waitForExistence(timeout: 5), "the floating oryx is back")
+      tab.tap()
+      XCTAssertTrue(question.waitForExistence(timeout: 5), "the conversation is kept")
+      app.buttons[isArabic ? "محادثة جديدة" : "New chat"].tap()
+      XCTAssertTrue(question.waitForNonExistence(timeout: 5))
+      sleep(2)
+      snap("tab-greeting-\(language)")
+      checkKeyboard("tab-keyboard-\(language)", language: language)
+    }
+  }
+
   /// "Review Petra…" opens the review editor filled in, wherever it was said; nothing is saved. In-memory build only.
   @MainActor
   func testReviewDrafts() throws {
@@ -240,6 +272,41 @@ final class AgentActionUITests: XCTestCase {
     snap("narration-asking")
   }
 
+  /// A place's photo and title scroll away, its tabs stay on screen, and each section opens at its top.
+  @MainActor
+  func testDetailsPageScrolls() throws {
+    try XCTSkipUnless(ProcessInfo.processInfo.environment["DALIL_TEST_OFFLINE"] != nil, "Needs an app built without a server.")
+    for (language, tabs) in [("en", ["About", "Reviews", "AR View", "More"]), ("ar", ["نبذة", "المراجعات", "الواقع المعزّز", "المزيد"])] {
+      launch(["DALIL_DEMO_ROUTE": "detail:petra"], language: language)
+      let about = app.buttons[tabs[0]]
+      XCTAssertTrue(about.waitForExistence(timeout: 15))
+      sleep(2)
+      snap("details-\(language)-top")
+      let top = about.frame.minY
+      let low = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+      low.press(forDuration: 0.05, thenDragTo: low.withOffset(CGVector(dx: 0, dy: -260)), withVelocity: .slow, thenHoldForDuration: 0.3)
+      snap("details-\(language)-middle")
+      app.swipeUp()
+      sleep(1)
+      snap("details-\(language)-scrolled")
+      let pinned = about.frame.minY
+      XCTAssertLessThan(pinned, 200, "\(language): the tabs stay under the navigation bar")
+      XCTAssertGreaterThan(pinned, 60)
+      for (index, tab) in tabs.enumerated().reversed() {
+        app.buttons[tab].tap()
+        sleep(2)
+        snap("details-\(language)-tab\(index)")
+        XCTAssertEqual(about.frame.minY, pinned, accuracy: 2, "\(language): \(tab) keeps the tabs in place")
+      }
+      app.swipeDown(velocity: .fast)
+      app.swipeDown(velocity: .fast)
+      sleep(2)
+      snap("details-\(language)-back")
+      XCTAssertEqual(about.frame.minY, top, accuracy: 2, "\(language): the photo comes back")
+      app.terminate()
+    }
+  }
+
   // MARK: - Helpers
 
   /// Launches with the demo hooks, signing in first when the app is signed out.
@@ -274,6 +341,25 @@ final class AgentActionUITests: XCTestCase {
     snap(name)
     XCTAssertLessThanOrEqual(app.buttons[language == "ar" ? "إرسال" : "Send"].frame.maxY, keyboard.frame.minY)
     XCTAssertGreaterThanOrEqual(app.buttons[language == "ar" ? "محادثة جديدة" : "New chat"].frame.minY, 20)
+
+    // The button, a tap above the text field and a swipe down all close it.
+    let above = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+    let middle = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+    let closes: [(String, () -> Void)] = [
+      ("button", { self.app.buttons[language == "ar" ? "إخفاء لوحة المفاتيح" : "Hide keyboard"].tap() }),
+      ("tap", { above.tap() }),
+      ("swipe", { above.press(forDuration: 0.05, thenDragTo: above.withOffset(CGVector(dx: 0, dy: 500))) }),
+      ("swipe on the text", { middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 500))) })
+    ]
+    for (how, close) in closes {
+      if !keyboard.exists { write.tap() }
+      XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+      sleep(1)
+      close()
+      XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "\(name): closes with a \(how)")
+      sleep(1)
+    }
+    snap("\(name)-closed")
   }
 
   @MainActor

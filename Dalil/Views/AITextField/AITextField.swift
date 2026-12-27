@@ -14,17 +14,25 @@ struct AITextField: View {
   @Binding var text: String
   var isSendEnabled: Bool = true
   var onSend: () -> Void = {}
-  /// `true` while the keyboard is up for this field.
-  var onFocusChange: (Bool) -> Void = { _ in }
+  /// `true` while the keyboard is up for this field; the screen sets it to `false` to close it.
+  @FocusState.Binding var isFocused: Bool
 
   // MARK: - Private Properties
-  @FocusState private var isFocused: Bool
   private let fillColor = Color.subtleFill
 
   // MARK: - Body
   var body: some View {
     AnimatedBottomBarAdvanced(hint: "Ask about places in Jordan…", text: $text, isFocused: $isFocused) {
-      EmptyView()
+      Button {
+        isFocused = false
+      } label: {
+        Image(systemName: "keyboard.chevron.compact.down")
+          .font(.body)
+          .foregroundStyle(Color.secondary)
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+      }
+      .accessibilityLabel("Hide keyboard")
+      .accessibilityHidden(!isFocused)
     } trailingAction: {
       Button {
         onSend()
@@ -52,12 +60,12 @@ struct AITextField: View {
     .padding(.horizontal, 15)
     .padding(.vertical)
     .background(Color.appBackground)
-    .onChange(of: isFocused) { onFocusChange(isFocused) }
   }
 }
 
 // MARK: - Previews
 #Preview {
   @Previewable @State var text = ""
-  AITextField(text: $text)
+  @Previewable @FocusState var isFocused: Bool
+  AITextField(text: $text, isFocused: $isFocused)
 }

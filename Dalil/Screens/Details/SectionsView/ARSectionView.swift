@@ -23,8 +23,6 @@ struct ARSectionView: View {
       Text("Place a 3D model of the monument around you, walk around it and see it from every angle.")
         .foregroundStyle(.secondary)
 
-      Spacer()
-
       Button(action: onStart) {
         HStack {
           Image(.augmentedReality)

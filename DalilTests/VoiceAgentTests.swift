@@ -30,8 +30,28 @@ struct WakeWordMatcherTests {
   }
 
   @Test func everydayWordsDontWakeIt() {
-    for talk in ["Hi Daniel, how are you?", "hey Delhi is hot", "okay the lil one is mine", "هل عندك أي دليل على هذا", "اي دليل تقصد"] {
+    for talk in ["Hi Daniel, how are you?", "okay Delhi is hot", "Yeah, the little one", "yeah Dalia", "okay the lil one is mine", "Hey Dalia, come here", "hey darling",
+                 "Hey daddy look", "Okay, that will be ten", "delete it", "okay, delete it", "Hi Dale", "Hi Delilah", "Hey Jaleel", "hey delete it", "Hey, delete the photo", "Hey Khalil", "يا داليا تعالي", "هي دليل واضح", "هل عندك أي دليل على هذا", "اي دليل تقصد"] {
       #expect(WakeWordMatcher.command(afterWakeWordIn: talk) == nil, "\(talk)")
+    }
+  }
+
+  @Test func ignoresTheInvisibleMarksOfTheArabicRecognizer() {
+    #expect(WakeWordMatcher.command(afterWakeWordIn: "\u{200F}يا دليل") == "")
+    #expect(WakeWordMatcher.command(afterWakeWordIn: "\u{200F}يا دليل شو هي البترا") == "شو هي البترا")
+    #expect(WakeWordMatcher.command(afterWakeWordIn: "رحنا امبارح \u{200F}هاي دليل") == "")
+    #expect(WakeWordMatcher.command(afterWakeWordIn: "يَا دَلِيل") == "")
+  }
+
+  @Test func acceptsWhatTheEnglishRecognizerMakesOfTheName() {
+    for heard in ["Hey, Daliel, what is Petra?", "Hey Dalel what is Petra", "Hey, Dalo. what is Petra", "Hey-Dalil what is Petra",
+                  "Hey, Dallo, what is Petra", "Hey, Dali. what is Petra", "Hey, Dalu, what is Petra", "Hey, Dalilian what is Petra"] {
+      #expect(WakeWordMatcher.command(afterWakeWordIn: heard) == "what is Petra", "\(heard)")
+    }
+    // From an iPhone, and "يا دليل" in English letters.
+    for heard in ["Hey, Dalid.", "Hey, Delhi.", "Yeah, Dalil.", "Ya Dalil", "Yeah Daleel", "Yeah, Dalilian", "Yeah the Lilian",
+                  "Hey, delete.", "hey Dil", "hey Dale", "hey Delilah", "hey Naheel", "Hey Nelil,"] {
+      #expect(WakeWordMatcher.command(afterWakeWordIn: heard) == "", "\(heard)")
     }
   }
 
@@ -207,6 +227,21 @@ struct WordFeedTests {
     #expect(words.add("About mansaf", range: seconds(2.5, 4), isFinal: false) == "About mansaf")
   }
 
+  @Test func keepsTheTwoRecognizersApart() {
+    let words = WordFeed()
+    _ = words.open()
+    #expect(words.add("Yeah, Dalilin", range: seconds(0, 1), isFinal: false) == "Yeah, Dalilin")
+    #expect(words.add("يا دليل", range: seconds(0, 1), isFinal: true, fromSecond: true) == "يا دليل")
+    #expect(words.add("شو", range: seconds(1, 2), isFinal: false, fromSecond: true) == "يا دليل شو")
+    words.forget()
+    words.begin(1, at: CMTime(seconds: 2, preferredTimescale: 600))
+    #expect(words.add("Hey", range: seconds(2, 3), isFinal: false) == "Hey", "doesn't wait for the other one")
+    #expect(words.add("دليل", range: seconds(0.5, 1), isFinal: true, fromSecond: true) == nil)
+    // Its audio began a second later, so its clock is behind.
+    words.begin(1, at: CMTime(seconds: 1, preferredTimescale: 600), fromSecond: true)
+    #expect(words.add("يا", range: seconds(1, 2), isFinal: false, fromSecond: true) == "يا")
+  }
+
   @Test func aNewRecognizerStartsItsOwnClock() {
     let words = WordFeed()
     _ = words.open()
@@ -280,15 +315,18 @@ struct VoiceAgentViewModelTests {
     chat: ScriptedAIChatService = ScriptedAIChatService([]),
     microphone: FakeMicrophone = FakeMicrophone(status: .granted),
     recognition: FakeRecognition? = nil,
-    wakeWord: Bool = false
+    wakeWord: Bool = false,
+    problemHold: Duration = .seconds(5)
   ) -> (VoiceAgentViewModel, FakeListener, FakeSpeaker) {
     let defaults = UserDefaults(suiteName: "VoiceAgentTests-\(UUID().uuidString)")!
     defaults.set(true, forKey: "voiceGuide.introShown")
     defaults.set(wakeWord, forKey: "voiceGuide.wakeWord")
     let listener = FakeListener()
     let speaker = FakeSpeaker()
+    var timing = Self.timing
+    timing.problemHold = problemHold
     let viewModel = VoiceAgentViewModel(chatService: chat, listener: listener, speaker: speaker,
-                                        microphone: microphone, recognition: recognition, defaults: defaults, timing: Self.timing)
+                                        microphone: microphone, recognition: recognition, defaults: defaults, timing: timing)
     return (viewModel, listener, speaker)
   }
 
@@ -370,6 +408,37 @@ struct VoiceAgentViewModelTests {
     listener.send(.transcript("so what changed is the build hey Dalil is it old"))
     await waitUntil { chat.requests.count == 2 }
     #expect(chat.requests.last?.conversationId == "c-1", "the wake word continues the conversation")
+  }
+
+  @Test func wakesByTheSecondRecognizerAndKeepsItsWords() async {
+    let chat = ScriptedAIChatService([.hang])
+    let (viewModel, listener, _) = makeViewModel(chat: chat, wakeWord: true)
+    viewModel.activate()
+    await waitUntil { listener.isListening }
+    listener.send(.ready)
+    await waitUntil { viewModel.phase == .waitingForWakeWord }
+
+    listener.send(.transcript("Yeah, Dalilin"))
+    listener.send(.secondTranscript("\u{200F}يا دليل شو"))
+    listener.send(.transcript("Yeah, Dalilin, show he al better up"))
+    listener.send(.secondTranscript("\u{200F}يا دليل شو هي البترا"))
+    await waitUntil { viewModel.phase == .thinking }
+    #expect(chat.requests.first?.message == "شو هي البترا")
+  }
+
+  @Test func theAppLanguageWinsWhenBothHearTheWakeWord() async {
+    let chat = ScriptedAIChatService([.hang])
+    let (viewModel, listener, _) = makeViewModel(chat: chat, wakeWord: true)
+    viewModel.activate()
+    await waitUntil { listener.isListening }
+    listener.send(.ready)
+    await waitUntil { viewModel.phase == .waitingForWakeWord }
+
+    listener.send(.secondTranscript("هاي دليل وات"))
+    listener.send(.transcript("Hey Dalil what is Petra"))
+    listener.send(.secondTranscript("هاي دليل وات از بترا"))
+    await waitUntil { viewModel.phase == .thinking }
+    #expect(chat.requests.first?.message == "what is Petra")
   }
 
   @Test func handsOverAnActionWhileTheVoiceKeepsReading() async {
@@ -491,6 +560,31 @@ struct VoiceAgentViewModelTests {
     #expect(viewModel.phase == .problem(VoiceAgentViewModel.message(for: VoiceAgentError.audioUnavailable)))
     viewModel.oryxTapped()
     #expect(listener.listenCount == 2, "the next tap starts afresh")
+  }
+
+  @Test func theWakeWordTriesAgainAfterAMicrophoneThatDidNotOpen() async {
+    let (viewModel, listener, _) = makeViewModel(recognition: FakeRecognition(.success("")), wakeWord: true,
+                                                 problemHold: .milliseconds(20))
+    viewModel.activate()
+    viewModel.oryxTapped()
+    await waitUntil { listener.listenCount == 2 }
+    #expect(listener.listenCount == 2)
+    #expect(listener.neededWords)
+    listener.send(.ready)
+    await waitUntil { viewModel.phase == .waitingForWakeWord }
+    #expect(viewModel.phase == .waitingForWakeWord)
+  }
+
+  @Test func theWakeWordDoesNotRepeatAnError() async {
+    let (viewModel, listener, _) = makeViewModel(recognition: FakeRecognition(.success("")), wakeWord: true,
+                                                 problemHold: .milliseconds(20))
+    viewModel.activate()
+    listener.send(.microphoneOpen)
+    listener.fail(VoiceAgentError.languageUnavailable)
+    await waitUntil { viewModel.isPanelVisible }
+    await waitUntil { !viewModel.isPanelVisible }
+    #expect(viewModel.phase == .idle)
+    #expect(listener.listenCount == 1, "the same message would come up again and again")
   }
 
   @Test func withoutTheServerAQuestionWaitsForTheWords() async {
@@ -822,6 +916,10 @@ private final class FakeListener: SpeechListenerProtocol {
 
   func send(_ event: SpeechListenerEvent) {
     continuation?.yield(event)
+  }
+
+  func fail(_ error: Error) {
+    continuation?.finish(throwing: error)
   }
 }
 

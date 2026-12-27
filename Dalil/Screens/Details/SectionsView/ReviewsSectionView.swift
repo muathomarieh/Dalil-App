@@ -19,27 +19,23 @@ struct ReviewsSectionView: View {
 
   // MARK: - Body
   var body: some View {
-    ScrollView {
-      LazyVStack(alignment: .leading, spacing: Spacing.md) {
-        summary
+    LazyVStack(alignment: .leading, spacing: Spacing.md) {
+      summary
 
-        if let myReview = viewModel.myReview {
-          SectionHeader(title: "Your review")
-          ReviewRow(
-            review: myReview,
-            isMine: true,
-            onEdit: viewModel.startWriting,
-            onDelete: { isConfirmingDelete = true }
-          )
-        }
-
-        content
+      if let myReview = viewModel.myReview {
+        SectionHeader(title: "Your review")
+        ReviewRow(
+          review: myReview,
+          isMine: true,
+          onEdit: viewModel.startWriting,
+          onDelete: { isConfirmingDelete = true }
+        )
       }
-      .padding(.vertical, Spacing.md)
-      .padding(.bottom, Spacing.xl)
+
+      content
     }
-    .scrollIndicators(.hidden)
-    .refreshable { await viewModel.refresh() }
+    .padding(.vertical, Spacing.md)
+    .padding(.bottom, Spacing.xl)
     .task { await viewModel.load() }
     .sheet(isPresented: $viewModel.isEditorPresented) {
       ReviewEditorSheet(placeName: place.name, viewModel: viewModel)

@@ -3850,6 +3850,16 @@
         }
       }
     },
+    "Hide keyboard" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إخفاء لوحة المفاتيح"
+          }
+        }
+      }
+    },
     "Hide listing" : {
       "localizations" : {
         "ar" : {

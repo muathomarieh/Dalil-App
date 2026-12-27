@@ -198,8 +198,9 @@ private nonisolated final class AudioHardware: @unchecked Sendable {
 
   func stopPlayback() {
     queue.async { [self] in
+      // The next piece of speech starts the player again. Not here: this also runs while the app leaves
+      // the screen, and a player that starts after iOS paused the audio crashes the app.
       dropPlayback()
-      if engine.isRunning { player.play() }
       letGoWhenQuiet()
     }
   }
@@ -233,6 +234,8 @@ private nonisolated final class AudioHardware: @unchecked Sendable {
   private func play(_ buffer: AVAudioPCMBuffer, played: @escaping @Sendable () -> Void) {
     // With the microphone open, only `recover()` may start the engine: it brings the microphone back too.
     if !engine.isRunning { recover() }
+    // An engine can claim to run without doing so, and starting the player on it crashes the app.
+    if !player.isPlaying { restartIfSilent(for: 1) }
     guard !lock.withLock({ isAbandoned }), engine.isRunning || startForPlayback() else {
       played()
       return
@@ -295,7 +298,6 @@ private nonisolated final class AudioHardware: @unchecked Sendable {
       input.removeTap(onBus: 0)
       throw VoiceAgentError.audioUnavailable
     }
-    player.play()
   }
 
   private func observeAudioChanges() {
@@ -419,7 +421,6 @@ private nonisolated final class AudioHardware: @unchecked Sendable {
       configureIfNeeded()
       engine.prepare()
       try engine.start()
-      player.play()
       isPlaybackOnly = true
       return true
     } catch {

@@ -17,28 +17,25 @@ struct AboutSectionView: View {
 
   // MARK: - Body
   var body: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: Spacing.lg) {
-        VStack(alignment: .leading, spacing: Spacing.md) {
-          if let narration, narration.isAvailable {
-            NarrationControl(viewModel: narration)
-            Divider()
-          }
-          ExpandableText(text: place.description, lineLimit: 3)
+    VStack(alignment: .leading, spacing: Spacing.lg) {
+      VStack(alignment: .leading, spacing: Spacing.md) {
+        if let narration, narration.isAvailable {
+          NarrationControl(viewModel: narration)
+          Divider()
         }
-        .padding()
-        .glassMorphism(shadowRadius: 0)
-
-        if !place.keyFacts.isEmpty {
-          KeyFactsSection(facts: place.keyFacts)
-        }
-
-        PhotoChallengeCard(onStart: onStartChallenge)
+        ExpandableText(text: place.description, lineLimit: 3)
       }
-      .padding(.vertical, Spacing.md)
-      .padding(.bottom, Spacing.xl)
+      .padding()
+      .glassMorphism(shadowRadius: 0)
+
+      if !place.keyFacts.isEmpty {
+        KeyFactsSection(facts: place.keyFacts)
+      }
+
+      PhotoChallengeCard(onStart: onStartChallenge)
     }
-    .scrollIndicators(.hidden)
+    .padding(.vertical, Spacing.md)
+    .padding(.bottom, Spacing.xl)
   }
 }
 
@@ -60,6 +57,7 @@ struct KeyFactsSection: View {
           Text(fact)
             .font(.subheadline)
             .foregroundStyle(.primary)
+            .fixedSize(horizontal: false, vertical: true)
         } icon: {
           Image(systemName: "star")
             .foregroundStyle(Color.accentBrand)

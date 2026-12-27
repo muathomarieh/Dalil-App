@@ -17,7 +17,9 @@ struct MoreSectionView: View {
   // MARK: - Private Properties
   private var schedule: [(day: String, hours: DaySchedule)] {
     let hours = place.openingHours
-    let days = Calendar.current.standaloneWeekdaySymbols // Sunday first
+    var calendar = Calendar.current
+    calendar.locale = .app
+    let days = calendar.standaloneWeekdaySymbols // Sunday first
     return [
       (days[1], hours.monday), (days[2], hours.tuesday), (days[3], hours.wednesday),
       (days[4], hours.thursday), (days[5], hours.friday), (days[6], hours.saturday),
@@ -27,56 +29,53 @@ struct MoreSectionView: View {
 
   // MARK: - Body
   var body: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: Spacing.lg) {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-          Text("Location")
-            .font(.sectionTitle)
-            .accessibilityAddTraits(.isHeader)
-          Label("\(place.location.address), \(place.location.city)", systemImage: "mappin.and.ellipse")
-            .font(.subheadline)
+    VStack(alignment: .leading, spacing: Spacing.lg) {
+      VStack(alignment: .leading, spacing: Spacing.sm) {
+        Text("Location")
+          .font(.sectionTitle)
+          .accessibilityAddTraits(.isHeader)
+        Label("\(place.location.address), \(place.location.city)", systemImage: "mappin.and.ellipse")
+          .font(.subheadline)
 
-          mapPreview
+        mapPreview
 
-          HStack(spacing: Spacing.sm) {
-            Button { openInMaps(directions: true) } label: {
-              mapButtonLabel("Directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
-                .foregroundStyle(.white)
-                .background(LinearGradient.coral, in: RoundedRectangle(cornerRadius: Radius.md))
-            }
-            Button { openInMaps(directions: false) } label: {
-              mapButtonLabel("Open in Maps", systemImage: "map.fill")
-                .foregroundStyle(Color.accentBrand)
-                .background(Color.accentBrand.opacity(0.15), in: RoundedRectangle(cornerRadius: Radius.md))
-            }
+        HStack(spacing: Spacing.sm) {
+          Button { openInMaps(directions: true) } label: {
+            mapButtonLabel("Directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
+              .foregroundStyle(.white)
+              .background(LinearGradient.coral, in: RoundedRectangle(cornerRadius: Radius.md))
           }
-          .buttonStyle(PressableButtonStyle())
-        }
-
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-          Text("Opening Hours")
-            .font(.sectionTitle)
-            .accessibilityAddTraits(.isHeader)
-          ForEach(schedule, id: \.day) { entry in
-            HStack {
-              Text(entry.day)
-                .foregroundStyle(.secondary)
-              Spacer()
-              Text(hoursText(entry.hours))
-                .monospacedDigit()
-            }
-            .font(.subheadline)
-            .accessibilityElement(children: .combine)
+          Button { openInMaps(directions: false) } label: {
+            mapButtonLabel("Open in Maps", systemImage: "map.fill")
+              .foregroundStyle(Color.accentBrand)
+              .background(Color.accentBrand.opacity(0.15), in: RoundedRectangle(cornerRadius: Radius.md))
           }
         }
-        .padding()
-        .glassMorphism(cornerRadius: Radius.md, shadowRadius: 0)
+        .buttonStyle(PressableButtonStyle())
       }
-      .foregroundStyle(.primary)
-      .padding(.vertical, Spacing.md)
-      .padding(.bottom, Spacing.xl)
+
+      VStack(alignment: .leading, spacing: Spacing.xs) {
+        Text("Opening Hours")
+          .font(.sectionTitle)
+          .accessibilityAddTraits(.isHeader)
+        ForEach(schedule, id: \.day) { entry in
+          HStack {
+            Text(entry.day)
+              .foregroundStyle(.secondary)
+            Spacer()
+            Text(hoursText(entry.hours))
+              .monospacedDigit()
+          }
+          .font(.subheadline)
+          .accessibilityElement(children: .combine)
+        }
+      }
+      .padding()
+      .glassMorphism(cornerRadius: Radius.md, shadowRadius: 0)
     }
-    .scrollIndicators(.hidden)
+    .foregroundStyle(.primary)
+    .padding(.vertical, Spacing.md)
+    .padding(.bottom, Spacing.xl)
   }
 
   // MARK: - Map

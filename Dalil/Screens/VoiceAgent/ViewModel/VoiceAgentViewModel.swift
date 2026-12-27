@@ -115,6 +115,8 @@ final class VoiceAgentViewModel {
   private var isMicrophoneOpen = false
   /// The phone's own recognizer works; it can take long, or never get there.
   private var areWordsReady = false
+  /// Listening ended with an error, which the next try would only repeat.
+  private var listenerFailed = false
   private var replyTask: Task<Void, Never>?
   private var speakerTask: Task<Void, Never>?
   private var timerTask: Task<Void, Never>?
@@ -122,6 +124,8 @@ final class VoiceAgentViewModel {
   private var didSpeak = false
   private var isSpeaking = false
   private var followsWakeWord = false
+  /// Only the second recognizer understood the wake word, so it has the better words.
+  private var followsSecond = false
   /// After a tap, a noise taken for the question doesn't end the turn: the user gets one more chance.
   private var canRetry = false
   /// How often the end of the words was ignored because the voice went on.
@@ -391,6 +395,7 @@ final class VoiceAgentViewModel {
     case .preparing:
       isDownloadingModel = true
     case .microphoneOpen:
+      listenerFailed = false
       isMicrophoneOpen = true
       listenerProgressed()
     case .ready:
@@ -400,6 +405,8 @@ final class VoiceAgentViewModel {
       listenerProgressed()
     case .transcript(let text):
       receive(text)
+    case .secondTranscript(let text):
+      receive(text, fromSecond: true)
     case .level(let level):
       if phase == .listening { microphoneLevel = level }
     case .speechStarted:
@@ -425,6 +432,7 @@ final class VoiceAgentViewModel {
   private func listenerEnded(with error: Error?) {
     listenerStopped()
     if let error {
+      listenerFailed = true
       interruptReply()
       if error as? VoiceAgentError == .speechRecognitionDenied { needsMicrophoneSettings = true }
       showProblem(Self.message(for: error))
@@ -436,20 +444,27 @@ final class VoiceAgentViewModel {
   }
 
   /// New on-device words: the wake word, the question, or an interruption.
-  private func receive(_ text: String) {
+  private func receive(_ text: String, fromSecond: Bool = false) {
+    let command = WakeWordMatcher.command(afterWakeWordIn: text)
     switch phase {
     case .waitingForWakeWord, .thinking, .speaking, .problem:
-      guard let command = WakeWordMatcher.command(afterWakeWordIn: text) else {
-        // Forget long stretches of talk that never named the guide.
-        if phase == .waitingForWakeWord && text.count > 400 { listener.forgetWords() }
+      guard let command else {
+        // Forget long stretches of talk that never named the guide. Rarely, as it could cut the wake word in two.
+        if phase == .waitingForWakeWord && text.count > 1500 { listener.forgetWords() }
         return
       }
       interruptReply()
       canRetry = false
       beginListening(afterWakeWord: true)
+      followsSecond = fromSecond
       updateQuestion(command)
     case .listening:
-      updateQuestion(WakeWordMatcher.command(afterWakeWordIn: text) ?? text.trimmingCharacters(in: WakeWordMatcher.trimmed))
+      if fromSecond != followsSecond {
+        // When both understood the wake word, the main one knows the question better.
+        guard !fromSecond, command != nil else { return }
+        followsSecond = false
+      }
+      updateQuestion(command ?? text.trimmingCharacters(in: WakeWordMatcher.trimmed))
     case .idle, .preparing:
       break
     }
@@ -477,6 +492,7 @@ final class VoiceAgentViewModel {
     isSpeaking = false
     extensions = 0
     followsWakeWord = afterWakeWord
+    followsSecond = false
     listener.startQuestion(afterWakeWord: afterWakeWord)
   }
 
@@ -678,6 +694,8 @@ final class VoiceAgentViewModel {
       viewModel.returnToRest()
       viewModel.isPanelVisible = false
       viewModel.mascotEmotion = .idle
+      // The microphone didn't open in time: without another try the wake word would stay deaf.
+      if viewModel.listenTask == nil && !viewModel.listenerFailed { viewModel.updateListening() }
     }
   }
 

@@ -95,5 +95,6 @@ struct AnimatedBottomBarAdvanced<LeadingAction: View, TrailingAction: View, Main
 
 // MARK: - Previews
 #Preview {
-  AITextField(text: .constant(""))
+  @Previewable @FocusState var isFocused: Bool
+  AITextField(text: .constant(""), isFocused: $isFocused)
 }

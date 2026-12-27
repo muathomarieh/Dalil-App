@@ -55,13 +55,14 @@ enum StoreDemoLaunch {
   /// Demo routes are pushed only once per launch.
   @MainActor static var didOpenRoutes = false
 
-  /// `DALIL_DEMO_TAB`: `home` | `community` | `store` | `profile` — the tab to open on.
+  /// `DALIL_DEMO_TAB`: `home` | `community` | `store` | `profile` | `chat` — the tab to open on.
   static var tab: NavTabs? {
     switch environment["DALIL_DEMO_TAB"] {
     case "home": .home
     case "community": .community
     case "store": .store
     case "profile": .profile
+    case "chat": .chat
     default: nil
     }
   }

@@ -32,7 +32,23 @@ struct DetailsScreen: View {
   @State private var selectedTab: Section = .about
   @State private var isPhotoChallengePresented = false
   @Namespace private var animation
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+  // Scrolling
+  @State private var scrollPosition = ScrollPosition()
+  /// How far the page is pulled down past its top; the photo grows to fill it.
+  @State private var pull: CGFloat = 0
+  /// Height of everything above the tabs.
+  @State private var headerHeight: CGFloat = 0
+  @State private var tabsHeight: CGFloat = 0
+  /// The photo has scrolled away: the navigation bar needs its own background.
+  @State private var isBarSolid = false
+  /// The title has scrolled away too: the navigation bar shows it.
+  @State private var isTitleInBar = false
+  /// The tabs are stuck under the navigation bar.
+  @State private var areTabsPinned = false
+
+  private var photoHeight: CGFloat { horizontalSizeClass == .regular ? 440 : 320 }
 
   // MARK: - Init
   init(viewModel: DetailsViewModel) {
@@ -43,22 +59,9 @@ struct DetailsScreen: View {
   var body: some View {
     Group {
       if let place = viewModel.place {
-        VStack(spacing: 0) {
-          PagingImageView(images: place.images)
-            // Large accessibility text needs the room more than the photo does.
-            .frame(height: dynamicTypeSize.isAccessibilitySize ? 200 : 300)
-
-          BottomSheetCard(
-            place: place,
-            selectedTab: $selectedTab,
-            animation: animation,
-            narration: viewModel.narration,
-            reviews: viewModel.reviews,
-            onStartAR: { appViewModel.router.push(.arExperience(placeId: place.id)) },
-            onStartChallenge: startChallenge
-          )
+        GeometryReader { proxy in
+          page(place, size: proxy.size, topInset: proxy.safeAreaInsets.top)
         }
-        .ignoresSafeArea(edges: .top)
       } else if let errorMessage = viewModel.errorMessage {
         ContentUnavailableView {
           Label("Couldn't Load Place", systemImage: "mappin.slash")
@@ -78,6 +81,15 @@ struct DetailsScreen: View {
     .background(Color.appBackground.ignoresSafeArea())
     .navigationBarTitleDisplayMode(.inline)
     .toolbarBackground(.hidden, for: .navigationBar)
+    .toolbar {
+      ToolbarItem(placement: .principal) {
+        Text(viewModel.place?.name ?? "")
+          .font(.headline)
+          .foregroundStyle(.primary)
+          .opacity(isTitleInBar ? 1 : 0)
+          .accessibilityHidden(!isTitleInBar)
+      }
+    }
     .askGuideToolbar(place: viewModel.place)
     .voiceAgentPlace(viewModel.place)
     .voiceAgentNarration(viewModel.narration)
@@ -105,10 +117,99 @@ struct DetailsScreen: View {
     }
   }
 
+  // MARK: - Page
+  /// The photo, title and info cards scroll away; the tabs stay under the navigation bar.
+  private func page(_ place: Place, size: CGSize, topInset: CGFloat) -> some View {
+    // Where the card's top edge meets the navigation bar.
+    let barOffset = photoHeight - Spacing.lg - topInset
+
+    return ScrollView {
+      LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
+        VStack(spacing: 0) {
+          PagingImageView(images: place.images)
+            .frame(height: photoHeight)
+            .overlay(alignment: .top) {
+              // Keeps the clock and battery readable on a bright photo.
+              LinearGradient(colors: [Color.appBackground.opacity(0.75), .clear], startPoint: .top, endPoint: .bottom)
+                .frame(height: topInset)
+                .allowsHitTesting(false)
+            }
+            .scaleEffect((photoHeight + pull) / photoHeight, anchor: .bottom)
+            // Up behind the navigation bar.
+            .padding(.top, -topInset)
+          BottomSheetCard(place: place)
+        }
+        .onGeometryChange(for: CGFloat.self, of: \.size.height) { headerHeight = $0 }
+
+        SwiftUI.Section {
+          sectionContent(place)
+            .padding(.horizontal, Spacing.screen)
+            // Even a short section fills the screen, so changing tabs never makes the page jump.
+            .frame(maxWidth: .infinity, minHeight: max(0, size.height - tabsHeight), alignment: .top)
+        } header: {
+          VStack(spacing: 0) {
+            SectionsBar(selectedTab: $selectedTab, animation: animation)
+            Divider()
+          }
+          .padding(.horizontal, Spacing.screen)
+          .padding(.top, Spacing.xs)
+          .background(Color.appBackground)
+          .onGeometryChange(for: CGFloat.self, of: \.size.height) { tabsHeight = $0 }
+        }
+      }
+    }
+    .scrollIndicators(.hidden)
+    .scrollEdgeEffectHidden(true, for: .top)
+    .scrollPosition($scrollPosition)
+    .onScrollGeometryChange(for: CGFloat.self) { max(0, -$0.scrolled) } action: { pull = $1 }
+    .onScrollGeometryChange(for: Bool.self) { $0.scrolled >= barOffset } action: { isBarSolid = $1 }
+    .onScrollGeometryChange(for: Bool.self) { $0.scrolled >= barOffset + 56 } action: { _, isPast in
+      withAnimation(.easeInOut(duration: 0.2)) { isTitleInBar = isPast }
+    }
+    .onScrollGeometryChange(for: Bool.self) { $0.scrolled >= headerHeight } action: { areTabsPinned = $1 }
+    .overlay(alignment: .top) {
+      Color.appBackground
+        .frame(height: topInset)
+        .offset(y: -topInset)
+        .opacity(isBarSolid ? 1 : 0)
+        .allowsHitTesting(false)
+    }
+    .refreshable {
+      if selectedTab == .reviews {
+        await viewModel.reviews.refresh()
+      } else {
+        await viewModel.reload()
+      }
+    }
+    .onChange(of: selectedTab) {
+      // A new section starts at its top, with the tabs where they were.
+      if areTabsPinned { scrollPosition.scrollTo(y: headerHeight) }
+    }
+  }
+
+  @ViewBuilder
+  private func sectionContent(_ place: Place) -> some View {
+    switch selectedTab {
+    case .about:
+      AboutSectionView(place: place, narration: viewModel.narration, onStartChallenge: startChallenge)
+    case .reviews:
+      ReviewsSectionView(place: place, viewModel: viewModel.reviews)
+    case .arView:
+      ARSectionView { appViewModel.router.push(.arExperience(placeId: place.id)) }
+    case .more:
+      MoreSectionView(place: place)
+    }
+  }
+
   // MARK: - Actions
   private func startChallenge() {
     isPhotoChallengePresented = true
   }
+}
+
+private extension ScrollGeometry {
+  /// Distance from the top of the page, whatever the bars above it take.
+  var scrolled: CGFloat { contentOffset.y + contentInsets.top }
 }
 
 // MARK: - Preview

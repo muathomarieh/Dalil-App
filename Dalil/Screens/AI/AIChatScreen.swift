@@ -8,24 +8,31 @@
 import SwiftUI
 
 /// The AI guide: answers about Dalil's places (RAG over the place guides, `ai-chat` Edge Function)
-/// while the oryx reacts. Opened from a place's details (focused on that place) or the demo launcher.
+/// while the oryx reacts. A tab for questions about any place; also opened from a place's details, focused
+/// on that place.
 struct AIChatScreen: View {
+
+  // MARK: - Properties
+  /// The root of its tab: there is nothing to go back to.
+  private let isTab: Bool
 
   // MARK: - Private Properties
   @State private var viewModel: AIChatViewModel
-  @State private var isWriting = false
+  @FocusState private var isWriting: Bool
   @Environment(\.dismiss) private var dismiss
   @Environment(AppViewModel.self) private var appViewModel
 
   // MARK: - Init
-  init(viewModel: AIChatViewModel) {
+  init(viewModel: AIChatViewModel, isTab: Bool = false) {
     _viewModel = State(initialValue: viewModel)
+    self.isTab = isTab
   }
 
   // MARK: - Body
   var body: some View {
     VStack(spacing: 0) {
-      AIChatScreenHeader(placeName: viewModel.placeName, onBack: { dismiss() }, onNewChat: viewModel.startNewChat)
+      AIChatScreenHeader(placeName: viewModel.placeName, onBack: isTab ? nil : { dismiss() },
+                         onNewChat: viewModel.startNewChat)
 
       OryxMascotView(
         emotion: viewModel.mascotEmotion,
@@ -37,6 +44,8 @@ struct AIChatScreen: View {
       .frame(minHeight: 80, maxHeight: mascotHeight)
       .frame(maxWidth: .infinity)
       .padding(.top, Spacing.xs)
+      .contentShape(.rect)
+      .simultaneousGesture(swipeDown)
       .animation(.smooth, value: mascotHeight)
 
       if viewModel.messages.isEmpty {
@@ -47,6 +56,8 @@ struct AIChatScreen: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.top, Spacing.md)
+        .contentShape(.rect)
+        .simultaneousGesture(swipeDown)
         .layoutPriority(1)
 
         Spacer(minLength: 0)
@@ -69,8 +80,11 @@ struct AIChatScreen: View {
         .scrollDismissesKeyboard(.interactively)
       }
     }
+    // A tap above the text field closes the keyboard.
+    .contentShape(.rect)
+    .onTapGesture { isWriting = false }
     .safeAreaInset(edge: .bottom) {
-      Composer(viewModel: viewModel, onFocusChange: { isWriting = $0 })
+      Composer(viewModel: viewModel, isFocused: $isWriting)
     }
     .background(Color.appBackground.ignoresSafeArea())
     .toolbar(.hidden, for: .navigationBar)
@@ -88,6 +102,13 @@ struct AIChatScreen: View {
     .hidesVoiceAgent()
     // Leaving the chat cancels a reply in progress.
     .onDisappear { viewModel.stop() }
+  }
+
+  /// Closes the keyboard from the oryx and the greeting; the messages do it by scrolling.
+  private var swipeDown: some Gesture {
+    DragGesture(minimumDistance: 20).onEnded { drag in
+      if drag.translation.height > 40 { isWriting = false }
+    }
   }
 
   private var mascotHeight: CGFloat {
@@ -111,17 +132,22 @@ private struct Composer: View {
 
   // MARK: - Properties
   @Bindable var viewModel: AIChatViewModel
-  let onFocusChange: (Bool) -> Void
+  @FocusState.Binding var isFocused: Bool
 
   // MARK: - Body
   var body: some View {
     AITextField(text: $viewModel.draft, isSendEnabled: viewModel.canSend, onSend: viewModel.send,
-                onFocusChange: onFocusChange)
+                isFocused: $isFocused)
   }
 }
 
 // MARK: - Previews
 #Preview {
   AIChatScreen(viewModel: PreviewContainer.make().makeAIChatViewModel())
+    .previewEnvironment()
+}
+
+#Preview("Tab") {
+  AIChatScreen(viewModel: PreviewContainer.make().makeAIChatViewModel(), isTab: true)
     .previewEnvironment()
 }
