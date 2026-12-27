@@ -115,7 +115,7 @@ struct WatchVoiceScreen: View {
   private var title: LocalizedStringKey {
     switch viewModel.phase {
     case .idle: return "Dalil"
-    case .listening: return viewModel.isFollowUp ? "Anything else?" : "Listening…"
+    case .listening: return "Listening…"
     case .transcribing: return "Got it…"
     case .thinking: return "Thinking…"
     case .speaking: return "Dalil"
@@ -127,7 +127,6 @@ struct WatchVoiceScreen: View {
   private var hint: LocalizedStringKey? {
     switch viewModel.phase {
     case .idle: return "Tap me to ask."
-    case .listening where viewModel.isFollowUp: return "Ask a follow-up, or just wait."
     case .listening: return "Tap me when you're done."
     case .speaking: return "Tap me to interrupt."
     case .problem: return "Tap me to try again."

@@ -25,8 +25,6 @@ nonisolated struct VoiceActivityDetector: Sendable {
 
     /// A new question: the user just tapped and may need a moment to start.
     static let question = Timing(noSpeech: 7, endOfSpeech: 1.2, minSpeech: 0.25, maxDuration: TranscriptionRequest.maxDuration - 1)
-    /// After an answer: a short window for a follow-up, then the guide rests.
-    static let followUp = Timing(noSpeech: 5, endOfSpeech: 1.2, minSpeech: 0.3, maxDuration: TranscriptionRequest.maxDuration - 1)
   }
 
   enum Decision: Equatable, Sendable {

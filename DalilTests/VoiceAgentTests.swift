@@ -29,6 +29,12 @@ struct WakeWordMatcherTests {
     #expect(WakeWordMatcher.command(afterWakeWordIn: "") == nil)
   }
 
+  @Test func everydayWordsDontWakeIt() {
+    for talk in ["Hi Daniel, how are you?", "hey Delhi is hot", "okay the lil one is mine", "هل عندك أي دليل على هذا", "اي دليل تقصد"] {
+      #expect(WakeWordMatcher.command(afterWakeWordIn: talk) == nil, "\(talk)")
+    }
+  }
+
   @Test func usesTheLastWakePhrase() {
     #expect(WakeWordMatcher.command(afterWakeWordIn: "hey dalil stop. Hey Dalil what about Amra") == "what about Amra")
   }
@@ -288,7 +294,7 @@ struct VoiceAgentViewModelTests {
 
   /// Short enough to keep tests fast, long enough that steps don't race each other.
   private static let timing = VoiceAgentViewModel.Timing(
-    endOfSpeech: .milliseconds(60), noSpeech: .seconds(5), followUp: .milliseconds(80),
+    endOfSpeech: .milliseconds(60), noSpeech: .seconds(5),
     linger: .seconds(5), problemHold: .seconds(5), preparing: .milliseconds(150)
   )
 
@@ -330,15 +336,40 @@ struct VoiceAgentViewModelTests {
 
     speaker.emit(.talking(false))
     speaker.emit(.finished)
-    await waitUntil { viewModel.isFollowUp }
-    #expect(viewModel.phase == .listening, "listens for a follow-up without the wake word")
+    await waitUntil { viewModel.phase != .speaking }
+    #expect(viewModel.phase == .idle, "it listens again only when asked to")
     #expect(viewModel.mascotEmotion == .happy)
-
-    // Nobody follows up: back to rest, microphone closed, answer still on screen.
-    await waitUntil { viewModel.phase == .idle }
     await waitUntil { !listener.isListening }
     #expect(!listener.isListening)
-    #expect(viewModel.isPanelVisible)
+    #expect(viewModel.isPanelVisible, "the answer stays on screen")
+  }
+
+  @Test func talkAfterAnAnswerIsNotAQuestion() async {
+    let chat = ScriptedAIChatService([
+      .events([.started(conversationId: "c-1"), .text("Petra is pink."), .finished(emotion: .happy)]),
+      .hang
+    ])
+    let recognition = FakeRecognition(.success("Hey Dalil, what is Petra?"))
+    let (viewModel, listener, speaker) = await listening(chat, recognition, wakeWord: true)
+    listener.send(.transcript("Hey Dalil what is Petra"))
+    await waitUntil { speaker.isComplete }
+    speaker.emit(.finished)
+    await waitUntil { viewModel.phase == .waitingForWakeWord }
+    #expect(viewModel.phase == .waitingForWakeWord)
+
+    // People go on talking to each other.
+    listener.send(.speechStarted)
+    listener.send(.transcript("so what changed is the build"))
+    listener.send(.speechEnded)
+    try? await Task.sleep(for: .milliseconds(150))
+    #expect(viewModel.phase == .waitingForWakeWord)
+    #expect(recognition.requests.count == 1)
+    #expect(chat.requests.count == 1)
+    #expect(viewModel.reply == "Petra is pink.")
+
+    listener.send(.transcript("so what changed is the build hey Dalil is it old"))
+    await waitUntil { chat.requests.count == 2 }
+    #expect(chat.requests.last?.conversationId == "c-1", "the wake word continues the conversation")
   }
 
   @Test func handsOverAnActionWhileTheVoiceKeepsReading() async {
@@ -359,7 +390,7 @@ struct VoiceAgentViewModelTests {
     #expect(viewModel.takeAction() == nil)
   }
 
-  @Test func followUpKeepsTheConversation() async {
+  @Test func theNextTapKeepsTheConversation() async {
     let chat = ScriptedAIChatService([
       .events([.started(conversationId: "c-1"), .text("Petra is pink."), .finished(emotion: .happy)]),
       .events([.started(conversationId: "c-1"), .text("Yes."), .finished(emotion: .happy)])
@@ -372,8 +403,12 @@ struct VoiceAgentViewModelTests {
     listener.send(.transcript("What is Petra"))
     await waitUntil { speaker.isComplete }
     speaker.emit(.finished)
-    await waitUntil { viewModel.isFollowUp }
+    await waitUntil { viewModel.phase == .idle && !listener.isListening }
 
+    viewModel.oryxTapped()
+    await waitUntil { listener.isListening }
+    listener.send(.ready)
+    await waitUntil { viewModel.phase == .listening }
     listener.send(.transcript("Is it old"))
     await waitUntil { chat.requests.count == 2 }
     #expect(chat.requests[1].message == "Is it old", "the first question's words are forgotten")
@@ -536,7 +571,7 @@ struct VoiceAgentViewModelTests {
     #expect(chat.requests.count == 1, "but a noisy room doesn't keep it waiting forever")
   }
 
-  @Test func aNoiseGetsASecondChanceThenAMessage() async {
+  @Test func aNoiseAfterATapGetsASecondChanceThenAMessage() async {
     let recognition = FakeRecognition(.failure(.validation(reason: "Not caught.")))
     let (viewModel, listener, _) = await listening(ScriptedAIChatService([]), recognition)
     listener.send(.speechStarted)
@@ -547,6 +582,20 @@ struct VoiceAgentViewModelTests {
     listener.send(.speechEnded)
     await waitUntil { viewModel.phase == .problem("Not caught.") }
     #expect(viewModel.phase == .problem("Not caught."))
+  }
+
+  @Test func aNoiseAfterTheWakeWordDoesNotListenAgain() async {
+    let recognition = FakeRecognition(.failure(.validation(reason: "Not caught.")))
+    let (viewModel, listener, _) = await listening(ScriptedAIChatService([]), recognition, wakeWord: true)
+    listener.send(.transcript("Hey Dalil"))
+    await waitUntil { viewModel.phase == .listening }
+    listener.send(.speechStarted)
+    listener.send(.speechEnded)
+    listener.send(.speechStarted)
+    listener.send(.speechEnded)
+    await waitUntil { viewModel.phase == .problem("Not caught.") }
+    #expect(viewModel.phase == .problem("Not caught."))
+    #expect(recognition.requests.count == 1)
   }
 
   @Test func aTapSendsSpeechTooQuietToNotice() async {
@@ -624,10 +673,12 @@ struct VoiceAgentViewModelTests {
     listener.send(.speechEnded)
     await waitUntil { speaker.isComplete }
     speaker.emit(.finished)
-    await waitUntil { viewModel.isFollowUp }
-    #expect(viewModel.isInConversation)
+    await waitUntil { viewModel.phase == .waitingForWakeWord }
+    #expect(!viewModel.isInConversation)
 
-    // While it waits for a follow-up, the user plays the place's narration.
+    // While it listens to the next question, the user plays the place's narration.
+    viewModel.oryxTapped()
+    #expect(viewModel.isInConversation)
     let finished = listener.finishCount
     viewModel.narrationStarted()
     #expect(viewModel.phase == .waitingForWakeWord)

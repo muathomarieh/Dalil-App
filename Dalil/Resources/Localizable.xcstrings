@@ -1766,16 +1766,6 @@
         }
       }
     },
-    "Anything else?" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "هل من سؤال آخر؟"
-          }
-        }
-      }
-    },
     "Apartment, floor (optional)" : {
       "localizations" : {
         "ar" : {
@@ -1833,26 +1823,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "اسأل دليل"
-          }
-        }
-      }
-    },
-    "Ask a follow-up, or just wait." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اسأل سؤالًا آخر، أو انتظر قليلًا."
-          }
-        }
-      }
-    },
-    "Ask a follow-up, or tap me to finish." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اسأل سؤالًا آخر، أو اضغط عليّ للإنهاء."
           }
         }
       }

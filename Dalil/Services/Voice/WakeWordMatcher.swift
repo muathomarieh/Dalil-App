@@ -10,15 +10,16 @@ import Foundation
 /// Finds "يا دليل" / "Hey Dalil" in what the listener heard and returns the words that follow it.
 ///
 /// A greeting word is required before the name, so the guide saying "Dalil" in its own reply (or a
-/// sentence that merely mentions the app) doesn't wake it. English recognizers often mishear the
-/// name, so the common spellings they produce are accepted too.
+/// sentence that merely mentions the app) doesn't wake it. English recognizers often misspell the
+/// name, so the spellings they produce are accepted too, but not real words and names: "Hi Daniel" or
+/// "أي دليل" ("any evidence") come up in everyday talk.
 nonisolated enum WakeWordMatcher {
 
   // MARK: - Private Properties
-  private static let greeting = "(?:يا|يَا|اي|أي|هاي|هلا|مرحبا|hey|hi|hay|hei|okay|ok|ya)"
+  private static let greeting = "(?:يا|يَا|هاي|هلا|مرحبا|hey|hi|hay|hei|okay|ok|ya)"
   /// دليل with optional short vowels, written alone or joined to يا ("يادليل").
   private static let arabicName = "د[\\u064B-\\u0652]?ل[\\u064B-\\u0652]?ي[\\u064B-\\u0652]?ل"
-  private static let latinName = "(?:dalil|daleel|dalel|dahlil|dahleel|delil|deleel|da lil|the lil|daniel|delhi)"
+  private static let latinName = "(?:dalil|daleel|dalel|dahlil|dahleel|delil|deleel|da lil)"
   private static let boundary = "[\\s,،.!?؟:;\"'«»]"
 
   private static let regex: NSRegularExpression = {

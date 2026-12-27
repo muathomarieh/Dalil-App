@@ -211,9 +211,10 @@ are spoken.
   direction, so right in English and left in Arabic). Hidden on the AR screen and in the AI chat (which
   has its own oryx), and can be turned off in Settings → Voice Guide.
 - **Talk:** tap the oryx → it listens (rings pulse, live captions) → a short silence sends the question →
-  it thinks → it speaks while the answer appears in the caption panel → it listens about 6 s more for a
-  follow-up without the wake word, then rests. Tap while it listens to send early; tap while it talks to
-  interrupt (with headphones, the wake word interrupts too).
+  it thinks → it speaks while the answer appears in the caption panel → it rests. The next question needs
+  a tap or the wake word again (it used to listen on by itself, and took people's talk for questions), and
+  continues the conversation. Tap while it listens to send early; tap while it talks to interrupt (with
+  headphones, the wake word interrupts too).
 - **Wake word** (Settings → Voice Guide → "Hey Dalil", off by default): "يا دليل" / "Hey Dalil" works
   hands-free while the app is open. iOS never lets a third-party app listen in the background.
 - **Place-aware:** on a place's Details screen, questions are about that place (`placeId`).
@@ -240,8 +241,8 @@ VoiceAgentOverlay ─ VoiceAgentViewModel ─┬─ SpeechAnalyzerListener ─�
 - **The wake word and live captions stay on the device.** Apple's `SpeechAnalyzer` (`SpeechTranscriber`, else
   `DictationTranscriber`; the model downloads on first use) runs them, so nothing leaves the phone until a
   question is asked. `WakeWordMatcher` needs a greeting before
-  the name ("يا دليل", "hey dalil", plus common English mishearings), so the oryx saying "Dalil" doesn't wake
-  itself.
+  the name ("يا دليل", "hey dalil", plus common English misspellings, but no real words such as
+  "Daniel"), so the oryx saying "Dalil" doesn't wake itself.
 - **Speaking starts after the first sentence.** `SpeechChunker` cuts the streamed reply into sentences;
   `VoiceSpeaker` sends them to `ai-voice` one by one and plays each while it downloads.
 - **`ai-voice` uses OpenAI Realtime as text-to-speech.** OpenAI's Speech API models (`gpt-4o-mini-tts`,

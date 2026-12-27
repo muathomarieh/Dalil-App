@@ -12,8 +12,9 @@ import Foundation
 /// A turn: the user taps the oryx (or says "يا دليل" / "Hey Dalil" when the wake word is on) →
 /// `listening` while they speak, ending after a short silence → `thinking` while the server turns the
 /// recording into text and the guide (the same RAG chat as the AI screen) starts answering → `speaking`
-/// while the voice reads the reply sentence by sentence → a few seconds of follow-up listening without
-/// the wake word → back to waiting. Tapping while it talks interrupts it.
+/// while the voice reads the reply sentence by sentence → back to waiting. Tapping while it talks
+/// interrupts it. A question only ever starts with a tap or the wake word, so people talking to each
+/// other after an answer aren't taken for the next question.
 ///
 /// The words shown while the user talks come from the phone's own recognizer. They are a preview: the
 /// server hears names and Arabic better, so its text is what gets asked, and the preview only steps in
@@ -54,8 +55,6 @@ final class VoiceAgentViewModel {
   private(set) var showsIntro = false
   /// The microphone was refused: the panel offers a Settings button.
   private(set) var needsMicrophoneSettings = false
-  /// Listening again right after a reply, without the wake word.
-  private(set) var isFollowUp = false
   /// How loud the user is right now, 0…1, so they can see that the guide hears them.
   private(set) var microphoneLevel: Float = 0
   /// The phone's speech model is on its way (first use of the wake word in a language).
@@ -123,8 +122,8 @@ final class VoiceAgentViewModel {
   private var didSpeak = false
   private var isSpeaking = false
   private var followsWakeWord = false
-  /// A noise was taken for a question once in this turn; the user gets another chance without a message.
-  private var hasRetried = false
+  /// After a tap, a noise taken for the question doesn't end the turn: the user gets one more chance.
+  private var canRetry = false
   /// How often the end of the words was ignored because the voice went on.
   private var extensions = 0
   private var conversationId: String?
@@ -147,8 +146,6 @@ final class VoiceAgentViewModel {
     var noSpeech: Duration = .seconds(7)
     /// The longest question.
     var maxQuestion: Duration = .seconds(28)
-    /// Listening for a follow-up after a reply.
-    var followUp: Duration = .seconds(6)
     /// The panel stays up this long after a turn.
     var linger: Duration = .seconds(8)
     /// A problem message stays up this long.
@@ -156,8 +153,8 @@ final class VoiceAgentViewModel {
     /// The microphone didn't open after a tap: say so.
     var preparing: Duration = .seconds(12)
 
-    static let instant = Timing(endOfSpeech: .milliseconds(1), noSpeech: .milliseconds(1), followUp: .milliseconds(1),
-                                linger: .milliseconds(1), problemHold: .milliseconds(1))
+    static let instant = Timing(endOfSpeech: .milliseconds(1), noSpeech: .milliseconds(1), linger: .milliseconds(1),
+                                problemHold: .milliseconds(1))
   }
 
   // MARK: - Init
@@ -224,12 +221,12 @@ final class VoiceAgentViewModel {
       // The question starts by itself in a moment.
       break
     case .idle, .waitingForWakeWord, .problem:
-      hasRetried = false
       listenToQuestion()
     }
   }
 
   private func listenToQuestion() {
+    canRetry = true
     needsMicrophoneSettings = false
     heard = ""
     reply = ""
@@ -259,7 +256,6 @@ final class VoiceAgentViewModel {
     isPanelVisible = false
     showsIntro = false
     needsMicrophoneSettings = false
-    isFollowUp = false
     heard = ""
     reply = ""
     mascotEmotion = .idle
@@ -449,6 +445,7 @@ final class VoiceAgentViewModel {
         return
       }
       interruptReply()
+      canRetry = false
       beginListening(afterWakeWord: true)
       updateQuestion(command)
     case .listening:
@@ -462,7 +459,6 @@ final class VoiceAgentViewModel {
   /// right after the wake word, which has already been heard.
   private func beginListening(afterWakeWord: Bool) {
     startQuestion(afterWakeWord: afterWakeWord)
-    isFollowUp = false
     reply = ""
     showsIntro = false
     needsMicrophoneSettings = false
@@ -486,12 +482,6 @@ final class VoiceAgentViewModel {
 
   private func updateQuestion(_ text: String) {
     guard text != heard else { return }
-    if isFollowUp && !text.isEmpty {
-      // A follow-up question replaces the last answer on screen.
-      isFollowUp = false
-      reply = ""
-      mascotEmotion = .listening
-    }
     heard = text
     extensions = 0
     if !text.isEmpty { after(timing.endOfSpeech) { $0.wordsStopped() } }
@@ -516,15 +506,13 @@ final class VoiceAgentViewModel {
   private func finishQuestion(tapped: Bool = false) {
     timerTask?.cancel()
     let words = heard.trimmingCharacters(in: .whitespacesAndNewlines)
-    let wasFollowUp = isFollowUp
     let recording = listener.finishQuestion()
     microphoneLevel = 0
-    isFollowUp = false
 
     // A tap sends what was said even when it was too quiet to notice.
     guard didSpeak || tapped || !words.isEmpty, let recognition, let recording else {
       if words.isEmpty {
-        nothingHeard(quietly: wasFollowUp, String(localized: "I didn't hear anything. Tap me and ask again."))
+        showProblem(String(localized: "I didn't hear anything. Tap me and ask again."))
       } else {
         ask(words)
       }
@@ -543,49 +531,36 @@ final class VoiceAgentViewModel {
       }
       guard let self, !Task.isCancelled else { return }
       replyTask = nil
-      transcribed(result, words: words, wasFollowUp: wasFollowUp, tapped: tapped)
+      transcribed(result, words: words, tapped: tapped)
     }
   }
 
   /// - Parameter words: what the phone itself understood, for when the server didn't.
-  private func transcribed(_ result: Result<String, Error>, words: String, wasFollowUp: Bool, tapped: Bool) {
+  private func transcribed(_ result: Result<String, Error>, words: String, tapped: Bool) {
     switch result {
     case .success(let text):
       let command = WakeWordMatcher.command(afterWakeWordIn: text) ?? ""
       let question = command.isEmpty ? text : command
       heard = question
-      if wasFollowUp { reply = "" }
       ask(question)
     case .failure where !words.isEmpty:
       ask(words)
     case .failure(let error):
       if case .validation(let reason) = error as? DataError {
-        if !wasFollowUp && !tapped && !hasRetried && listenTask != nil {
-          hasRetried = true
+        if canRetry && !tapped && listenTask != nil {
+          canRetry = false
           return beginListening(afterWakeWord: false)
         }
-        nothingHeard(quietly: wasFollowUp, reason)
+        showProblem(reason)
       } else {
         showProblem(Self.message(for: error))
       }
     }
   }
 
-  /// Says so, except after an answer: then the user simply had no further question.
-  private func nothingHeard(quietly: Bool, _ message: String) {
-    guard !quietly else {
-      mascotEmotion = replyMood
-      returnToRest()
-      lingerThenHide()
-      return
-    }
-    showProblem(message)
-  }
-
   // MARK: - Replying
   private func ask(_ question: String) {
     phase = .thinking
-    isFollowUp = false
     reply = ""
     replyMood = .happy
     mascotEmotion = .thinking
@@ -649,19 +624,15 @@ final class VoiceAgentViewModel {
     }
   }
 
-  /// The whole reply has been spoken: show the mood, then listen briefly for a follow-up.
+  /// The whole reply has been spoken: show the mood and rest until the next tap or wake word.
   private func replyFinished() {
     guard phase == .thinking || phase == .speaking, replyTask == nil else { return }
     isMascotTalking = false
     mascotEmotion = replyMood
-    guard listenTask != nil else {
-      returnToRest()
-      lingerThenHide()
-      return
-    }
-    startQuestion(afterWakeWord: false)
-    isFollowUp = true
-    after(timing.followUp) { $0.finishQuestion() }
+    // What was said meanwhile isn't part of the next question.
+    listener.forgetWords()
+    returnToRest()
+    lingerThenHide()
   }
 
   private func interruptReply() {
@@ -688,7 +659,6 @@ final class VoiceAgentViewModel {
     guard isPanelVisible else { return }
     after(timing.linger) { viewModel in
       viewModel.isPanelVisible = false
-      viewModel.isFollowUp = false
       viewModel.heard = ""
       viewModel.reply = ""
       viewModel.mascotEmotion = .idle
@@ -697,7 +667,6 @@ final class VoiceAgentViewModel {
 
   private func showProblem(_ message: String) {
     timerTask?.cancel()
-    isFollowUp = false
     isMascotTalking = false
     mascotEmotion = .sad
     isPanelVisible = true

@@ -108,7 +108,6 @@ struct VoiceAgentOverlay: View {
       reply: viewModel.reply,
       placeName: viewModel.place?.name,
       showsIntro: viewModel.showsIntro,
-      isFollowUp: viewModel.isFollowUp,
       isWakeWordEnabled: viewModel.isWakeWordEnabled,
       isDownloadingModel: viewModel.isDownloadingModel,
       needsMicrophoneSettings: viewModel.needsMicrophoneSettings,

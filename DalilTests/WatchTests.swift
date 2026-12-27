@@ -80,10 +80,10 @@ struct VoiceActivityDetectorTests {
   }
 
   @Test func aTapOrClickIsNotSpeechAndSilenceRunsOut() {
-    var detector = VoiceActivityDetector(timing: .followUp)
+    var detector = VoiceActivityDetector(timing: .question)
     _ = feed(&detector, -60, for: 1)
     #expect(feed(&detector, -15, for: 0.1).isEmpty, "too short to be speech")
-    #expect(feed(&detector, -60, for: 4).first == .noSpeech)
+    #expect(feed(&detector, -60, for: 6).first == .noSpeech)
     #expect(!detector.hasSpeech)
   }
 

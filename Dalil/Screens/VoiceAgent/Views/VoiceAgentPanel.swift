@@ -17,7 +17,6 @@ struct VoiceAgentPanel: View {
   let reply: String
   let placeName: String?
   let showsIntro: Bool
-  let isFollowUp: Bool
   let isWakeWordEnabled: Bool
   var isDownloadingModel = false
   let needsMicrophoneSettings: Bool
@@ -137,7 +136,7 @@ struct VoiceAgentPanel: View {
     switch phase {
     case .idle, .waitingForWakeWord: return "Dalil"
     case .preparing: return "Getting ready…"
-    case .listening: return isFollowUp ? "Anything else?" : "Listening…"
+    case .listening: return "Listening…"
     // The answer can be on screen before the voice starts.
     case .thinking: return reply.isEmpty ? "Thinking…" : "Dalil"
     case .speaking: return "Dalil"
@@ -147,8 +146,9 @@ struct VoiceAgentPanel: View {
 
   private var hint: LocalizedStringKey? {
     switch phase {
-    case .listening where isFollowUp:
-      return "Ask a follow-up, or tap me to finish."
+    case .idle where !reply.isEmpty,
+         .waitingForWakeWord where !reply.isEmpty:
+      return "Tap me to ask."
     case .listening where heard.isEmpty:
       return "Go ahead, I'm listening."
     case .listening:
@@ -216,10 +216,10 @@ private struct TypingDots: View {
   VStack(spacing: Spacing.lg) {
     VoiceAgentPanel(phase: .speaking, heard: "When was Petra built?",
                     reply: "Petra was carved by the Nabataeans more than 2,000 years ago, around the 4th century BC.",
-                    placeName: "Petra", showsIntro: false, isFollowUp: false, isWakeWordEnabled: true,
+                    placeName: "Petra", showsIntro: false, isWakeWordEnabled: true,
                     needsMicrophoneSettings: false, onClose: {}, onOpenSettings: {})
     VoiceAgentPanel(phase: .problem("Allow the microphone in Settings so I can hear you."), heard: "", reply: "",
-                    placeName: nil, showsIntro: false, isFollowUp: false, isWakeWordEnabled: false,
+                    placeName: nil, showsIntro: false, isWakeWordEnabled: false,
                     needsMicrophoneSettings: true, onClose: {}, onOpenSettings: {})
   }
   .padding()

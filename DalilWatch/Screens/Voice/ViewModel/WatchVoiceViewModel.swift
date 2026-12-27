@@ -11,7 +11,7 @@ import WatchKit
 /// The oryx voice guide on Apple Watch. Opening it starts listening; the recorder stops after a
 /// pause, `ai-transcribe` turns the recording into text, the guide answers (`ai-chat`) and the
 /// answer is spoken while it streams (`ai-voice`, on-device voice as fallback). After an answer
-/// it listens a few seconds more for a follow-up, then rests.
+/// it rests until the next tap, so people's talk isn't taken for a question.
 @MainActor
 @Observable
 final class WatchVoiceViewModel {
@@ -39,8 +39,6 @@ final class WatchVoiceViewModel {
   private(set) var emotion: MascotEmotion = .idle
   /// Sound is coming out right now (the oryx moves its mouth).
   private(set) var isTalking = false
-  /// Listening for a follow-up after an answer (ends quietly if nothing is said).
-  private(set) var isFollowUp = false
   private(set) var place: VoicePlaceContext?
 
   var isSignedIn: Bool { account.isSignedIn }
@@ -99,7 +97,7 @@ final class WatchVoiceViewModel {
     isOpen = true
     heard = ""
     reply = ""
-    listen(followUp: false)
+    listen()
   }
 
   /// The guide closed: everything stops and the next opening starts a new conversation.
@@ -107,7 +105,6 @@ final class WatchVoiceViewModel {
     isOpen = false
     stopEverything()
     phase = .idle
-    isFollowUp = false
     emotion = .idle
     conversationId = nil
   }
@@ -115,7 +112,7 @@ final class WatchVoiceViewModel {
   func oryxTapped() {
     switch phase {
     case .idle, .problem:
-      listen(followUp: false)
+      listen()
     case .listening:
       // Done talking: send now instead of waiting for the pause.
       recorder.finishNow()
@@ -124,7 +121,7 @@ final class WatchVoiceViewModel {
     case .speaking:
       // Interrupt and take a new question.
       stopEverything()
-      listen(followUp: false)
+      listen()
     case .needsPhone:
       account.requestSignIn()
     }
@@ -134,7 +131,7 @@ final class WatchVoiceViewModel {
   func accountChanged() {
     guard isOpen, phase == .needsPhone, account.isSignedIn else { return }
     playHaptic(.success)
-    listen(followUp: false)
+    listen()
   }
 
   #if DEBUG
@@ -157,7 +154,7 @@ final class WatchVoiceViewModel {
   #endif
 
   // MARK: - Listening
-  private func listen(followUp: Bool) {
+  private func listen() {
     stopEverything()
     guard account.isSignedIn else {
       phase = .needsPhone
@@ -175,7 +172,7 @@ final class WatchVoiceViewModel {
         let granted = await microphone.request()
         guard isOpen else { return }
         if granted {
-          listen(followUp: followUp)
+          listen()
         } else {
           showProblem(Self.message(for: VoiceAgentError.microphoneDenied))
         }
@@ -185,11 +182,10 @@ final class WatchVoiceViewModel {
       break
     }
 
-    isFollowUp = followUp
     phase = .listening
     emotion = .listening
     level = 0
-    let events = recorder.record(timing: followUp ? .followUp : .question)
+    let events = recorder.record(timing: .question)
     recordTask = Task { [weak self] in
       do {
         for try await event in events {
@@ -206,15 +202,13 @@ final class WatchVoiceViewModel {
     guard phase == .listening else { return }
     switch event {
     case .ready:
-      if !isFollowUp { playHaptic(.start) }
+      playHaptic(.start)
     case .level(let value):
       level = value
     case .speechStarted:
-      // A follow-up replaces the last question and answer on screen.
-      if isFollowUp {
-        heard = ""
-        reply = ""
-      }
+      // A new question replaces the last question and answer on screen.
+      heard = ""
+      reply = ""
     case .finished(let audio):
       recordTask = nil
       level = 0
@@ -223,11 +217,7 @@ final class WatchVoiceViewModel {
     case .noSpeech:
       recordTask = nil
       level = 0
-      if isFollowUp {
-        rest()
-      } else {
-        showProblem(String(localized: "I didn't hear anything. Tap me and ask again."))
-      }
+      showProblem(String(localized: "I didn't hear anything. Tap me and ask again."))
     }
   }
 
@@ -294,20 +284,14 @@ final class WatchVoiceViewModel {
     case .talking(let talking):
       isTalking = talking
     case .finished:
-      // The whole answer was heard: a short window for a follow-up.
+      // The whole answer was heard: rest until the next tap.
       guard isOpen, phase == .speaking || phase == .thinking else { return }
       chatTask = nil
-      listen(followUp: true)
+      phase = .idle
     }
   }
 
   // MARK: - Private Methods
-  private func rest() {
-    phase = .idle
-    isFollowUp = false
-    emotion = .idle
-  }
-
   private func fail(_ error: Error) {
     stopEverything()
     if error as? DataError == .unauthorized {
@@ -322,7 +306,6 @@ final class WatchVoiceViewModel {
   private func showProblem(_ message: String) {
     phase = .problem(message)
     emotion = .sad
-    isFollowUp = false
     level = 0
     playHaptic(.failure)
   }
