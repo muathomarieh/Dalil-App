@@ -56,6 +56,15 @@ nonisolated struct OpeningHours: Hashable, Sendable {
   let friday: DaySchedule
   let saturday: DaySchedule
   let sunday: DaySchedule
+  /// Only for places that close for part of the year.
+  var season: OpeningSeason? = nil
+}
+
+/// The part of the year a seasonal place is open, first and last day included.
+nonisolated struct OpeningSeason: Hashable, Sendable {
+  /// "MM-dd", e.g. "05-15"
+  let from: String
+  let to: String
 }
 
 nonisolated struct DaySchedule: Hashable, Sendable {

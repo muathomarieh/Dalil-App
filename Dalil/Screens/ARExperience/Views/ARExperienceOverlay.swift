@@ -54,7 +54,7 @@ struct ARExperienceOverlay: View {
           }
           .buttonStyle(CircleButton(diameter: 20))
           .accessibilityLabel("Reset")
-          .accessibilityHint("Lets you place the monument again")
+          .accessibilityHint("Lets you place the model again")
           .transition(.scale.combined(with: .opacity))
         }
       }
@@ -89,7 +89,7 @@ struct ARExperienceOverlay: View {
     ARExperienceOverlay(
       title: "Al-Khazneh",
       subtitle: "The Treasury of Petra",
-      instruction: "Tap on the surface to place the monument",
+      instruction: "Tap on the surface to place the model",
       showsReset: true,
       onClose: {}
     )

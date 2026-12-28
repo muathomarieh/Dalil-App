@@ -96,7 +96,7 @@ final class InMemoryAIChatRepository: AIChatRepositoryProtocol {
       ?? place(in: question)
 
     guard let place else {
-      return ("I'm Dalil's guide for Petra, Qusayr Amra and Qasr Kharana. Ask me about their history, what to see or when to visit!", .happy)
+      return ("I'm Dalil's guide for Petra, Wadi Rum and other places in Jordan. Ask me about their history, what to see or when to visit!", .happy)
     }
     var reply = "Here's what I know about \(place.name): \(place.description)"
     if !place.keyFacts.isEmpty {

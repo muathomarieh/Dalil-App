@@ -20,7 +20,7 @@ struct ARSectionView: View {
         .foregroundStyle(.primary)
         .accessibilityAddTraits(.isHeader)
 
-      Text("Place a 3D model of the monument around you, walk around it and see it from every angle.")
+      Text("Place a 3D model in front of you, walk around it and see it from every angle.")
         .foregroundStyle(.secondary)
 
       Button(action: onStart) {

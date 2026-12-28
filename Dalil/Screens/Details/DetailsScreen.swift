@@ -191,7 +191,8 @@ struct DetailsScreen: View {
   private func sectionContent(_ place: Place) -> some View {
     switch selectedTab {
     case .about:
-      AboutSectionView(place: place, narration: viewModel.narration, onStartChallenge: startChallenge)
+      AboutSectionView(place: place, narration: viewModel.narration,
+                       onStartChallenge: hasPhotoChallenge(place) ? { isPhotoChallengePresented = true } : nil)
     case .reviews:
       ReviewsSectionView(place: place, viewModel: viewModel.reviews)
     case .arView:
@@ -201,9 +202,9 @@ struct DetailsScreen: View {
     }
   }
 
-  // MARK: - Actions
-  private func startChallenge() {
-    isPhotoChallengePresented = true
+  /// Only the places the recognition model knows have a Photo Challenge.
+  private func hasPhotoChallenge(_ place: Place) -> Bool {
+    container.landmarkRecognition.supportedPlaceSlugs.contains(place.slug ?? place.id)
   }
 }
 

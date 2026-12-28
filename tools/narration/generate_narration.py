@@ -45,7 +45,8 @@ PRICE_PER_1K = {
     "eleven_flash_v2_5": 0.04,
     "eleven_turbo_v2_5": 0.04,
 }
-PLACES = ("petra", "qusayr-amra", "qasr-kharana")
+PLACES = ("petra", "qusayr-amra", "qasr-kharana", "jordan-museum", "wadi-rum", "king-abdullah-i-mosque",
+          "royal-automobile-museum", "hashem-restaurant", "souk-jara")
 LANGS = ("en", "ar")
 
 
@@ -89,7 +90,7 @@ def synthesize(text: str, voice: str, model: str, output_format: str, key: str) 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--place", action="append", choices=PLACES, help="repeatable; default: all three")
+    p.add_argument("--place", action="append", choices=PLACES, help="repeatable; default: all places")
     p.add_argument("--lang", action="append", choices=LANGS, help="repeatable; default: en and ar")
     p.add_argument("--model", default=DEFAULT_MODEL, choices=sorted(PRICE_PER_1K))
     p.add_argument("--format", default=DEFAULT_FORMAT, dest="output_format")

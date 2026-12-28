@@ -155,8 +155,8 @@ supabase functions deploy ai-voice  # after migration 20261208000100; same OPENA
 supabase functions deploy ai-transcribe watch-session  # after migration 20261215000100 (Apple Watch)
 ```
 
-Then fill the AI knowledge base (dry run first; `--yes` makes the paid embedding calls, under $0.001 for
-the 3 places):
+Then fill the AI knowledge base (dry run first; `--yes` makes the paid embedding calls, under $0.01 for
+the 9 places):
 
 ```bash
 SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… OPENAI_API_KEY=… python3 tools/rag/ingest.py
@@ -230,6 +230,16 @@ project runs Postgres 17, which migration 2 needs (`ALTER COLUMN … SET EXPRESS
       that exist, and the app then shows **Listen** on those places.
 - [ ] **2 March:** Petra switches to summer hours. Update `opening_hours` for `petra` to 06:00–18:00 on all
       seven days (back to 06:30–17:00 on 2 October). The descriptions already mention both seasons.
+
+## 10b. Six more places (2026-12-28)
+
+- [x] Upload to Storage: the 18 photos of `art/place-images/<slug>/` to `place-images`, the six
+      `art/models/<slug>/ar/*.usdz` to `ar-models` (`model/vnd.usdz+zip`), the 12 MP3s to
+      `place-audio/<slug>/narration.<en|ar>.mp3`.
+- [x] Once app build 17 is out: run `supabase/content/20261228_six_new_places.sql`, redeploy `ai-chat`,
+      `ai-voice` and `ai-transcribe`.
+- [ ] Run `tools/rag/ingest.py --yes` (42 new chunks) with a valid `OPENAI_API_KEY`.
+- [ ] **Every spring:** check Souk Jara's dates and update `opening_hours.season`.
 
 ## 10b. Place photos and renamed image assets (2026-12-04)
 

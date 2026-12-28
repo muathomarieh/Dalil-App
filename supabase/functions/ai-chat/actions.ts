@@ -114,7 +114,7 @@ export function actionTools(places: ActionPlace[], withReviews = false, withAR =
           place: {
             type: "string",
             enum: [...slugs, UNLISTED_PLACE],
-            description: `The place to open: ${placeList(places)}. ${UNLISTED_PLACE} = any other place (Jerash, Wadi Rum…).`,
+            description: `The place to open: ${placeList(places)}. ${UNLISTED_PLACE} = any other place (Jerash, the Dead Sea…).`,
           },
         },
         required: ["place"],
@@ -191,7 +191,7 @@ function arTool(places: ActionPlace[]): FunctionTool {
         place: {
           type: "string",
           enum: [...places.map((p) => p.slug), UNLISTED_PLACE],
-          description: `The place to see in AR: ${placeList(places)}. ${UNLISTED_PLACE} = any other place (Jerash, Wadi Rum…).`,
+          description: `The place to see in AR: ${placeList(places)}. ${UNLISTED_PLACE} = any other place (Jerash, the Dead Sea…).`,
         },
       },
       required: ["place"],
@@ -214,7 +214,7 @@ function reviewTools(places: ActionPlace[]): FunctionTool[] {
         place: {
           type: "string",
           enum: [...places.map((p) => p.slug), UNLISTED_PLACE],
-          description: `The place to review: ${placeList(places)}. ${UNLISTED_PLACE} = any other place (Jerash, Wadi Rum…).`,
+          description: `The place to review: ${placeList(places)}. ${UNLISTED_PLACE} = any other place (Jerash, the Dead Sea…).`,
         },
         rating: {
           type: ["integer", "null"],

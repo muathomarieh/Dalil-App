@@ -364,6 +364,7 @@ hand in the SQL editor as postgres after the migrations they need.
 |---|---|
 | `20261202_focus_three_places.sql` | (Its `rating` / `review_count` values are ignored since `20261204000300`: the trigger derives them from reviews.) Deletes places `siq` and `dead-sea` (posts / products keep their rows with `place_id` null; AR rows cascade), upserts Petra, Qusayr Amra and Qasr Kharana with English + Arabic text and their AR experiences, sets `narration_url_*` only for MP3s present in `place-audio`, and aborts unless exactly those three places remain. Re-run after uploading narration audio. Facts: `content/SOURCES.md`. |
 | `20261204_place_images.sql` | Sets `images` of the three places to `place-images` bucket paths (`<slug>/<name>.jpg`, first = hero; files and licences in `art/place-images/`). Aborts unless every object exists in `storage.objects` and the three places exist. Run after uploading the photos. |
+| `20261228_six_new_places.sql` | Adds one place per category (Jordan Museum, Wadi Rum, King Abdullah I Mosque, Royal Automobile Museum, Hashem Restaurant, Souk Jara) with English + Arabic text, photos and AR experiences; leaves the first three alone. Aborts unless every photo and model is in storage; sets `narration_url_*` only for MP3s present in `place-audio`. Needs app build 17 (photo credits, seasonal hours). |
 
 ## Seeds (not migrations)
 
@@ -372,7 +373,7 @@ idempotent (upserts / `where not exists`).
 
 | File | Contents | Production? |
 |---|---|---|
-| `01_core.sql` | 3 places with Arabic text (petra, qusayr-amra, qasr-kharana; same rows as `content/20261202_focus_three_places.sql`), 3 AR experiences (the two castles load remote models from the hosted `ar-models` bucket), demo users `traveler@` / `business@dalil.dev` (password `DalilDemo123!` on real Supabase only), 2 achievements + 1 post for the traveler, 1 review of Petra by the business user | **No** as a whole (demo users). The places / AR sections are a template for a content load |
+| `01_core.sql` | 9 places with Arabic text (same rows as `content/20261202_focus_three_places.sql` and `content/20261228_six_new_places.sql`), 9 AR experiences (remote models from the hosted `ar-models` bucket), demo users `traveler@` / `business@dalil.dev` (password `DalilDemo123!` on real Supabase only), 2 achievements + 1 post for the traveler, 1 review of Petra by the business user | **No** as a whole (demo users). The places / AR sections are a template for a content load |
 | `02_store.sql` | Section 1: link `com.dalil.ar.petra.premium` to place `petra`. Section 2: provider → `mock`, 3 more Business users, 4 sellers, 16 listings | Section 1 only, after places exist |
 
 ## Forward-only workflow for changes

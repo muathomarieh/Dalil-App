@@ -112,7 +112,7 @@ latitude / longitude are plain `double precision` with range checks.
 | `review_count` | integer | no | `0` | `>= 0`. **Derived**: number of `place_reviews` |
 | `key_facts` | text[] | no | `'{}'` | |
 | `key_facts_ar` | text[] | yes | | Arabic key facts; null = `key_facts` (whole list, not item by item) |
-| `opening_hours` | jsonb | no | | must be an object containing all 7 weekday keys |
+| `opening_hours` | jsonb | no | | must be an object containing all 7 weekday keys; optional `season` `{"from": "MM-DD", "to": "MM-DD"}` for places closed part of the year |
 | `pricing` | integer | no | `0` | `>= 0` |
 | `accessibility` | boolean | no | `false` | |
 | `narration_url_en`, `narration_url_ar` | text | yes | | full public URL of `place-audio/<slug>/narration.<lang>.mp3`; `~ '^https?://'`; null = no narration (Arabic falls back to English, both null hides Listen) (`20261202000300`) |

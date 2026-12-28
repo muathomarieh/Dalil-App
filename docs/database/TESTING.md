@@ -12,13 +12,13 @@ so the database is unchanged afterwards and the tests can run again and again.
 | `gamification_test.sql` | 68 (Photo Challenge: anon / no session refused, +50 XP once per place, repeat = already completed, unknown place PT404, no direct writes, third place → `photo-challenge-all` + `level-5`; reviews: anon blind, author default, trim, unique, rating / length checks, no spoofed `user_id` or moved `place_id`, others cannot edit / delete, admins delete any, aggregates on insert / update / delete / account deletion, hand-written ratings overwritten, `first-review` / `review-all-places`; `first-question` via `ai_chat_start`; `first-ar` via `record_ar_view` (anon refused, once, unknown experience PT404); cascades) | `gamification_test: OK` |
 | `store_rls_test.sql` | 112 (catalog constraints, anon, cart, sellers, checkout, state machine, payments, webhooks, expiry, entitlements, App Store notifications, account deletion) | `store_rls_test: all assertions passed` (plus one `NOTICE: ok …` per check) |
 
-Last verified on 2026-12-04 against Homebrew Postgres 18 (pgvector) with the shim, all migrations and
-both seeds: all six files pass.
+Last verified on 2026-12-28 against Homebrew Postgres 18 (pgvector) with the shim, all migrations and
+both seeds: all eight files pass.
 
 ## How to run
 
 The tests expect the shim (or a real Supabase database), all migrations and **both seeds** (they use the
-demo users, the 3 places and the `mock` provider the store seed sets).
+demo users, the 9 places and the `mock` provider the store seed sets).
 
 ```bash
 DB=dalil_check

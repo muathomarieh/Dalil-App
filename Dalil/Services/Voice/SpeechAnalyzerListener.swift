@@ -78,7 +78,9 @@ final class SpeechAnalyzerListener: SpeechListenerProtocol {
   /// Names the recognizer should expect, so "Dalil" and the places aren't heard as other words.
   private nonisolated static let vocabulary = [
     "Dalil", "Hey Dalil", "يا دليل", "دليل", "Petra", "البترا", "Qusayr Amra", "قصير عمرة",
-    "Qasr Kharana", "قصر الحرانة", "Wadi Rum", "وادي رم", "Jordan", "الأردن"
+    "Qasr Kharana", "قصر الحرانة", "Wadi Rum", "وادي رم", "Jordan", "الأردن",
+    "Jordan Museum", "متحف الأردن", "King Abdullah Mosque", "مسجد الملك عبدالله",
+    "Automobile Museum", "متحف السيارات", "Hashem", "مطعم هاشم", "Souk Jara", "سوق جارا"
   ]
 
   private nonisolated static func locale(for language: ContentLanguage) -> Locale {

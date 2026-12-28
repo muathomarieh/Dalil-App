@@ -1,8 +1,8 @@
 # Content sources
 
-Where every fact in `content/places/*`, the place rows in `supabase/seeds/01_core.sql` and
-`supabase/content/20261202_focus_three_places.sql`, and `SampleData` comes from. Last checked
-**2026-12-02**. When a fact changes, update all four places and the narration scripts.
+Where every fact in `content/places/*`, the place rows in `supabase/seeds/01_core.sql`,
+`supabase/content/20261202_focus_three_places.sql` and `20261228_six_new_places.sql`, and `SampleData`
+comes from. Last checked **2026-12-02** (Petra and the two castles) and **2026-12-28** (the six others). When a fact changes, update all four places and the narration scripts.
 
 Layout per place (`content/places/<slug>/`):
 
@@ -51,6 +51,65 @@ Layout per place (`content/places/<slug>/`):
 | Size | About 35 m square, two storeys, about 60 rooms around a courtyard | Wikipedia, "Qasr Kharana" |
 | Purpose | Probably a meeting place between the Umayyads and Bedouin leaders; the slits are too narrow for defence | Wikipedia, "Qasr Kharana" |
 
+## Jordan Museum
+
+| Fact | Value | Source |
+| --- | --- | --- |
+| Opening hours | Saturday–Thursday 09:00–17:00, Friday 15:00–18:00, closed on Tuesday | [museums.visitjordan.com](https://museums.visitjordan.com/en/Museum/5) |
+| Ticket | 5 JD foreign visitors, 1 JD Jordanians and residents | visitjordan.com blog |
+| Accessible, 1.5 million years of history | Yes | museums.visitjordan.com |
+| Opened | 2014 | Wikipedia, "The Jordan Museum" |
+| 'Ain Ghazal statues | About 9,000 years old, plaster over reeds, some with two heads | Wikipedia, "'Ain Ghazal statues" |
+| Copper Scroll | Found near the Dead Sea, a list of hidden treasure | Wikipedia, "Copper Scroll" |
+| Coordinates | — | OpenStreetMap |
+
+## Wadi Rum
+
+| Fact | Value | Source |
+| --- | --- | --- |
+| UNESCO listing | 2011; about 25,000 carvings and 20,000 inscriptions, 12,000 years of people | UNESCO World Heritage List no. 1377 |
+| Size and place | About 720 km², about 60 km east of Aqaba | Wikipedia, "Wadi Rum" |
+| Highest mountain | Jabal Umm ad Dami, above 1,840 m | Wikipedia |
+| Um Frouth bridge | About 15 m above the sand | Tour operators, travel guides |
+| Entry | 5 JD, included in the Jordan Pass | visitjordan.com, jordanpass.jo |
+| Visitor centre hours | About 08:00–16:00 in winter, until 18:00 in summer (winter hours in the database) | One third-party page only, so the text says "about" |
+
+## King Abdullah I Mosque
+
+| Fact | Value | Source |
+| --- | --- | --- |
+| Built | 1982–1989, in memory of King Abdullah I | Wikipedia, "King Abdullah I Mosque" |
+| Dome | About 35 m across, no pillar inside | Wikipedia |
+| Visitor hours | Saturday–Thursday 08:00–16:00, not at prayer times; Friday for worshippers | AAA travel guide |
+| Ticket | 2 JD for tourists, robes for women free | Holidify, travel guides |
+
+## Royal Automobile Museum
+
+| Fact | Value | Source |
+| --- | --- | --- |
+| Opening hours | 10:00–19:00, Friday 11:00–19:00, closed on Tuesday | [museums.visitjordan.com](https://museums.visitjordan.com/en/Museum/22) |
+| Ticket | About 5 JD foreign visitors, 3 JD residents; not in the Jordan Pass | Travel guides |
+| Opened | 2003, by King Abdullah II in memory of King Hussein | Wikipedia, "Royal Automobile Museum" |
+| Collection | About 80 vehicles, the oldest from 1916; the rover of the film The Martian | museums.visitjordan.com, Wikipedia |
+
+## Hashem Restaurant
+
+| Fact | Value | Source |
+| --- | --- | --- |
+| Opening hours | 24 hours, every day | OpenStreetMap, World's 50 Best Discovery |
+| Food | Falafel, hummus, ful, no meat | World's 50 Best Discovery, Wikivoyage |
+| Price | About 3 JD per person (2018), so the text gives no exact price | Wikivoyage, "Amman" |
+| Coordinates | — | OpenStreetMap |
+
+## Souk Jara
+
+| Fact | Value | Source |
+| --- | --- | --- |
+| Season and hours | Fridays about 10:00–22:00, mid-May to mid-September | visitjordan.com, travel guides |
+| Season in the database | `opening_hours.season` = `{"from": "05-15", "to": "09-15"}`. **Check the real dates every spring.** | — |
+| Started | 2005, by the Jabal Amman residents' association (JARA) | Travel guides |
+| Entry | Free | Travel guides |
+
 ## Unverified or conflicting (kept out of the app text)
 
 - **Castle seasonal hours:** Wikipedia gives 08:00–18:00 in summer and 08:00–16:00 in winter for
@@ -62,3 +121,7 @@ Layout per place (`content/places/<slug>/`):
 - **Petra Museum opening year** and **Monastery step count:** not confirmed. Not used.
 - **Kharana distance from Amman:** 60 km vs 65 km. The app says "about 60 km".
 - **Six Kings panel:** two of the six identifications are disputed. The app does not name them.
+- **Wadi Rum entry fee:** one 2025 guide says 7 JD; the official pages say 5 JD. The app uses 5 JD.
+- **King Abdullah I Mosque capacity:** 3,000 to 10,000 depending on the source. The app says "thousands".
+- **Hashem's founding year:** 1952 or 1956 depending on the source. The app says "since the 1950s".
+- **The car in the Royal Automobile Museum's AR model:** its make is not confirmed. The app does not name it.

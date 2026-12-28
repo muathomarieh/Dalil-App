@@ -55,7 +55,8 @@ nonisolated extension OpeningHoursDTO {
       thursday: thursday.toDomain(),
       friday: friday.toDomain(),
       saturday: saturday.toDomain(),
-      sunday: sunday.toDomain()
+      sunday: sunday.toDomain(),
+      season: season.map { OpeningSeason(from: $0.from, to: $0.to) }
     )
   }
 }

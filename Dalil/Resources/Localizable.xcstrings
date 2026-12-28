@@ -140,7 +140,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@، %@"
+            "value" : "‏%@، %@"
           }
         },
         "en" : {
@@ -1387,6 +1387,16 @@
         }
       }
     },
+    "24 hours" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 ساعة"
+          }
+        }
+      }
+    },
     "5" : {
       "localizations" : {
         "ar" : {
@@ -1857,12 +1867,12 @@
         }
       }
     },
-    "Ask me about Petra, Qusayr Amra or Qasr Kharana: their history, what to see and when to visit." : {
+    "Ask me about Petra, Wadi Rum or any other place in Jordan: its history, what to see and when to visit." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اسألني عن البترا أو قصير عمرة أو قصر الخرانة: تاريخها، وما يستحق المشاهدة، وأفضل وقت للزيارة."
+            "value" : "اسألني عن البترا أو وادي رم أو أي مكان آخر في الأردن: تاريخه، وما يستحق المشاهدة، وأفضل وقت للزيارة."
           }
         }
       }
@@ -4235,13 +4245,13 @@
         }
       }
     },
-    "Lets you place the monument again" : {
+    "Lets you place the model again" : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يتيح لك وضع المَعلم من جديد"
+            "value" : "يتيح لك وضع النموذج من جديد"
           }
         }
       }
@@ -4569,6 +4579,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "عضوية"
+          }
+        }
+      }
+    },
+    "Menu prices" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حسب القائمة"
           }
         }
       }
@@ -5123,6 +5143,17 @@
         }
       }
     },
+    "Open from %@ to %@" : {
+      "comment" : "The season of a place, e.g. from 15 May to 15 September",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مفتوح من %1$@ إلى %2$@"
+          }
+        }
+      }
+    },
     "Open Settings" : {
       "localizations" : {
         "ar" : {
@@ -5597,12 +5628,12 @@
         }
       }
     },
-    "Place a 3D model of the monument around you, walk around it and see it from every angle." : {
+    "Place a 3D model in front of you, walk around it and see it from every angle." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ضع نموذجًا ثلاثي الأبعاد للمَعلم من حولك، وتجوّل حوله وشاهده من كل زاوية."
+            "value" : "ضع نموذجًا ثلاثي الأبعاد أمامك، وتجوّل حوله وشاهده من كل زاوية."
           }
         }
       }
@@ -7141,12 +7172,12 @@
         }
       }
     },
-    "Tap on the surface to place the monument" : {
+    "Tap on the surface to place the model" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اضغط على السطح لوضع المَعلم"
+            "value" : "اضغط على السطح لوضع النموذج"
           }
         }
       }

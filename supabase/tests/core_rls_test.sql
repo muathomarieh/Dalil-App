@@ -72,8 +72,8 @@ select pg_temp.check(
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
 
-select pg_temp.check((select count(*) = 3 from public.places), 'anon reads places');
-select pg_temp.check((select count(*) = 3 from public.ar_experiences), 'anon reads AR experiences');
+select pg_temp.check((select count(*) = 9 from public.places), 'anon reads places');
+select pg_temp.check((select count(*) = 9 from public.ar_experiences), 'anon reads AR experiences');
 -- 12 from 20261120002000 (dead-sea swapped for desert-castles) + 9 from 20261204000100.
 select pg_temp.check((select count(*) = 11 from public.achievements), 'anon reads achievements');
 select pg_temp.check((select count(*) >= 1 from public.posts_feed), 'anon reads posts_feed');
@@ -85,7 +85,7 @@ select pg_temp.check((select count(*) = 1 from public.search_places('الملو�
 select pg_temp.check((select count(*) = 2 from public.search_places('أموي')), 'search_places Arabic prefix -> both Umayyad castles');
 select pg_temp.check((select count(*) = 1 from public.search_places('وادي الخرانة')), 'search_places Arabic infix ignores diacritics in content');
 select pg_temp.check((select count(*) = 1 from public.search_places('rose', 'historical')), 'search_places q + category');
-select pg_temp.check((select count(*) = 3 from public.search_places('!!!')), 'search with no letters is ignored');
+select pg_temp.check((select count(*) = 9 from public.search_places('!!!')), 'search with no letters is ignored');
 select pg_temp.check((select id = '7782cc42-6029-4891-99a4-ae9b14eebc34' from public.places order by popularity desc, id desc limit 1),
   'trending places by rating * review_count (seeded review of Petra)');
 select pg_temp.check((select display_name = 'Demo Traveler' from public.profiles
@@ -293,7 +293,7 @@ select set_config('request.jwt.claims', '{"sub":"c0000000-0000-4000-8000-0000000
 set local role authenticated;
 select pg_temp.check(private.is_admin(), 'admin helper');
 select pg_temp.expect_rows($$insert into public.places (slug, name, latitude, longitude, city, category, opening_hours)
-                             values ('wadi-rum', 'Wadi Rum', 29.5765, 35.4195, 'Wadi Rum', 'natural',
+                             values ('dead-sea', 'Dead Sea', 31.5590, 35.4732, 'Sweimeh', 'natural',
                                      '{"monday":{"isOpen":true},"tuesday":{"isOpen":true},"wednesday":{"isOpen":true},
                                        "thursday":{"isOpen":true},"friday":{"isOpen":true},"saturday":{"isOpen":true},
                                        "sunday":{"isOpen":true}}')$$, 1, 'admin creates a place');

@@ -23,6 +23,8 @@ export const KEYWORDS = [
   "Dalil", "دليل", "Petra", "البترا", "Qusayr Amra", "قصير عمرة", "Qasr Kharana", "قصر الخرانة",
   "Wadi Rum", "وادي رم", "Jerash", "جرش", "Amman", "عمّان", "Aqaba", "العقبة", "Dead Sea", "البحر الميت",
   "Madaba", "مادبا", "Mansaf", "منسف", "Siq", "السيق", "Khazneh", "الخزنة",
+  "Jordan Museum", "متحف الأردن", "King Abdullah Mosque", "مسجد الملك عبدالله", "Automobile Museum", "متحف السيارات",
+  "Hashem", "مطعم هاشم", "Souk Jara", "سوق جارا",
   "Nabataeans", "الأنباط", "Jordan", "الأردن",
   "post", "منشور", "community", "المجتمع", "settings", "الإعدادات", "profile", "emergency", "الطوارئ",
 ];

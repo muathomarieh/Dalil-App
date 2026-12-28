@@ -70,6 +70,12 @@ nonisolated struct OpeningHoursDTO: Codable, Sendable {
   let friday: DayScheduleDTO
   let saturday: DayScheduleDTO
   let sunday: DayScheduleDTO
+  var season: OpeningSeasonDTO? = nil
+}
+
+nonisolated struct OpeningSeasonDTO: Codable, Sendable {
+  let from: String
+  let to: String
 }
 
 nonisolated struct DayScheduleDTO: Codable, Sendable {

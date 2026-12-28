@@ -27,7 +27,7 @@ struct EmptyStateView: View {
           if let placeName {
             Text("Ask me anything about \(placeName): its history, what to see, tickets or the best time to visit.")
           } else {
-            Text("Ask me about Petra, Qusayr Amra or Qasr Kharana: their history, what to see and when to visit.")
+            Text("Ask me about Petra, Wadi Rum or any other place in Jordan: its history, what to see and when to visit.")
           }
         }
           .font(.subheadline)

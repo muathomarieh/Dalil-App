@@ -67,6 +67,15 @@ struct MapperTests {
     #expect(place.images == ["petra-monastery-above", "https://proj.supabase.co/storage/v1/object/public/place-images/petra-monastery.jpg"])
   }
 
+  @Test func mapsTheSeasonOfAPlace() throws {
+    let json = Fixtures.place().replacingOccurrences(of: "\"opening_hours\": {", with: #""opening_hours": { "season": { "from": "05-15", "to": "09-15" },"#)
+    let seasonal = try decode(PlaceRowDTO.self, json).toDomain(media: media)
+    let allYear = try decode(PlaceRowDTO.self, Fixtures.place()).toDomain(media: media)
+
+    #expect(seasonal.openingHours.season == OpeningSeason(from: "05-15", to: "09-15"))
+    #expect(allYear.openingHours.season == nil)
+  }
+
   @Test(arguments: [
     ("remote", "https://cdn.dalil.app/k.usdz", ARModelSource.remote(url: URL(string: "https://cdn.dalil.app/k.usdz")!)),
     ("remote", "not a url", ARModelSource.placeholder),
@@ -275,7 +284,10 @@ struct ContentLanguageTests {
   @Test func sampleDataHasArabicForEveryPlace() {
     let english = SampleData.makePlaces(language: .english)
     let arabic = SampleData.makePlaces(language: .arabic)
-    #expect(english.map(\.id) == ["petra", "qusayr-amra", "qasr-kharana"])
+    #expect(english.map(\.id) == [
+      "petra", "qusayr-amra", "qasr-kharana", "jordan-museum", "wadi-rum", "king-abdullah-i-mosque",
+      "royal-automobile-museum", "hashem-restaurant", "souk-jara"
+    ])
     for (en, ar) in zip(english, arabic) {
       #expect(en.name != ar.name && en.description != ar.description && en.keyFacts.count == ar.keyFacts.count)
     }

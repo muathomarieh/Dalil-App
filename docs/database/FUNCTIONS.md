@@ -105,7 +105,8 @@ catalog. Every automatic grant goes through it, so XP always flows `user_achieve
 | `level-5` (epic, 100) | `profiles_grant_level_achievements` (after update of `current_xp` when `level` goes from < 5 to ≥ 5; the grant's own XP update cannot re-fire it); backfilled |
 | `first-ar` (common, 50) | `public.record_ar_view(p_experience_id)` (20261204001100), called by the app when an AR experience's model has loaded; client-asserted like the Photo Challenge, once per user |
 
-"All three places" means the slugs `petra`, `qusayr-amra`, `qasr-kharana` (hard-coded in the triggers).
+"All three places" means the slugs `petra`, `qusayr-amra`, `qasr-kharana` (hard-coded in the triggers); the
+places added later do not count.
 Grants are never revoked when the review / completion is deleted. The old attraction achievements
 (`petra`, `desert-castles`, `jerash`, …) still have no automatic grant.
 

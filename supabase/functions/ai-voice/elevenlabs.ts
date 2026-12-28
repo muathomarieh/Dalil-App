@@ -29,6 +29,9 @@ const VOWELLED_NAMES: [string, string][] = [
   ["الخزنة", "الخَزْنة"],
   ["الأنباط", "الأَنْباط"],
   ["منسف", "مَنْسَف"],
+  ["متحف", "مُتْحَف"],
+  ["عين غزال", "عَيْن غَزال"],
+  ["مطعم هاشم", "مَطْعَم هاشِم"],
 ];
 
 // A name may carry a joined و, ف, ب, ل or ك, but must not be part of a longer word.

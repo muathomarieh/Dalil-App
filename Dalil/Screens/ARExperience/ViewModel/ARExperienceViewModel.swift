@@ -32,7 +32,7 @@ final class ARExperienceViewModel {
     case .searchingSurface:
       return String(localized: "Move your phone slowly to find a flat surface")
     case .readyToPlace:
-      return String(localized: "Tap on the surface to place the monument")
+      return String(localized: "Tap on the surface to place the model")
     case .placed:
       return String(localized: "Pinch to resize, twist to rotate, drag to move")
     }

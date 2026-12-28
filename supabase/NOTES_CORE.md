@@ -21,7 +21,8 @@ The Store (§7) lives in migrations `20261120001000+`.
 | `migrations/20261202000200_place_arabic_content.sql` | Nullable Arabic columns (`places.*_ar`, `ar_experiences.title_ar` / `subtitle_ar`); search columns include the Arabic text, diacritics stripped. Needs Postgres 17+. |
 | `migrations/20261202000300_place_audio.sql` | Bucket `place-audio` (admin-write MP3s) and `places.narration_url_en` / `narration_url_ar`. |
 | `content/20261202_focus_three_places.sql` | One-off live content load: deletes `siq` / `dead-sea`, upserts the three places in English + Arabic, sets narration URLs for uploaded MP3s. |
-| `seeds/01_core.sql` | The 3 places with Arabic text and their AR experiences (content), 2 demo users, the traveler's 2 achievements and 1 post. |
+| `content/20261228_six_new_places.sql` | One-off live content load: adds one place for each other category (six), with their AR experiences. |
+| `seeds/01_core.sql` | The 9 places with Arabic text and their AR experiences (content), 2 demo users, the traveler's 2 achievements and 1 post. |
 | `tests/core_rls_test.sql` | 122 plain-SQL assertions, run in one transaction and rolled back. |
 
 ## Tables (public, RLS enabled on all)

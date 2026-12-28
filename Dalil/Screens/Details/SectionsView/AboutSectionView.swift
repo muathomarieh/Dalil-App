@@ -13,7 +13,8 @@ struct AboutSectionView: View {
   let place: Place
   /// "Listen" control; hidden when `nil` or when the place has no narration.
   var narration: NarrationViewModel? = nil
-  var onStartChallenge: () -> Void = {}
+  /// Opens the Photo Challenge; its card is hidden when `nil`.
+  var onStartChallenge: (() -> Void)? = nil
 
   // MARK: - Body
   var body: some View {
@@ -32,7 +33,9 @@ struct AboutSectionView: View {
         KeyFactsSection(facts: place.keyFacts)
       }
 
-      PhotoChallengeCard(onStart: onStartChallenge)
+      if let onStartChallenge {
+        PhotoChallengeCard(onStart: onStartChallenge)
+      }
     }
     .padding(.vertical, Spacing.md)
     .padding(.bottom, Spacing.xl)
@@ -69,6 +72,6 @@ struct KeyFactsSection: View {
 
 // MARK: - Previews
 #Preview {
-  AboutSectionView(place: SampleData.places[0])
+  AboutSectionView(place: SampleData.places[0], onStartChallenge: {})
     .padding()
 }

@@ -38,6 +38,7 @@ const ARABIC_PRONUNCIATIONS = [
   "عمّان: عَمّان", "جرش: جَرَش", "العقبة: العَقَبة", "مادبا: مادَبا", "الكرك: الكَرَك", "عجلون: عَجْلون",
   "السلط: السَّلْط", "المغطس: المَغْطَس", "البحر الميت: البَحْر المَيِّت", "أم قيس: أُمّ قَيْس", "السيق: السِّيق",
   "الخزنة: الخَزْنة", "الأنباط: الأَنْباط", "الأمويون: الأُمَوِيّون", "الحارث: الحارِث", "منسف: مَنْسَف", "دليل: دَليل",
+  "متحف الأردن: مُتْحَف الأُرْدُنّ", "عين غزال: عَيْن غَزال", "مطعم هاشم: مَطْعَم هاشِم", "سوق جارا: سوق جارا",
 ];
 
 /** Said the way an English-speaking guide who knows Jordan says them. */
@@ -46,6 +47,7 @@ const ENGLISH_PRONUNCIATIONS = [
   "Amman: ah-MAHN", "Jerash: JEH-rahsh", "Aqaba: AH-kah-buh", "Madaba: MAH-duh-buh", "Karak: KEH-rahk", "Ajloun: ahj-LOON",
   "Umm Qais: oom KICE", "Siq: SEEK", "Al-Khazneh: al-KHAZ-neh", "Nabataeans: nab-uh-TEE-unz", "Umayyad: oo-MY-ad",
   "Aretas: AIR-uh-tus", "Mansaf: MAHN-saf", "Bedouin: BED-oo-in", "Dalil: dah-LEEL",
+  "Ain Ghazal: ayn gah-ZAHL", "Hashem: HAH-shim", "Souk Jara: SOOK JAH-rah", "Um Frouth: oom FROOTH",
 ];
 
 /** The model only reads aloud; it must never answer the text it is given. */

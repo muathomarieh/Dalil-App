@@ -63,11 +63,17 @@ struct MoreSectionView: View {
             Text(entry.day)
               .foregroundStyle(.secondary)
             Spacer()
-            Text(hoursText(entry.hours))
+            Text(entry.hours.hoursText)
               .monospacedDigit()
           }
           .font(.subheadline)
           .accessibilityElement(children: .combine)
+        }
+        if let season = place.openingHours.season?.text {
+          Label(season, systemImage: "calendar")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .padding(.top, Spacing.xs)
         }
       }
       .padding()
@@ -88,7 +94,7 @@ struct MoreSectionView: View {
       center: coordinate,
       span: MKCoordinateSpan(latitudeDelta: 0.04, longitudeDelta: 0.04)
     )), interactionModes: []) {
-      Marker(place.name, systemImage: "building.columns.fill", coordinate: coordinate)
+      Marker(place.name, systemImage: place.category.icon, coordinate: coordinate)
         .tint(Color.accentBrand)
     }
     .mapStyle(.standard(pointsOfInterest: .excludingAll))
@@ -113,11 +119,6 @@ struct MoreSectionView: View {
   }
 
   // MARK: - Helpers
-  private func hoursText(_ day: DaySchedule) -> String {
-    guard day.isOpen, let open = day.openTime, let close = day.closeTime else { return String(localized: "Closed") }
-    return DaySchedule.timeRange(open: open, close: close)
-  }
-
   /// Opens Apple Maps on the place; with `directions`, straight into a route from the user's location.
   private func openInMaps(directions: Bool) {
     let location = CLLocation(latitude: place.location.latitude, longitude: place.location.longitude)

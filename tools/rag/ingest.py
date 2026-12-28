@@ -43,7 +43,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 EMBEDDING_MODEL = "text-embedding-3-small"   # 1536 dimensions = vector(1536) in the migration
 EMBEDDING_PRICE_PER_1M = 0.02                # USD, OpenAI pricing page, checked 2026-12-02
-DEFAULT_PLACES = ["petra", "qusayr-amra", "qasr-kharana"]
+DEFAULT_PLACES = ["petra", "qusayr-amra", "qasr-kharana", "jordan-museum", "wadi-rum", "king-abdullah-i-mosque",
+                  "royal-automobile-museum", "hashem-restaurant", "souk-jara"]
 USAGE_LOG = Path("/Applications/Developer/Unity/Wallbreak/Tools/ai-usage-log.csv")
 EMBED_BATCH = 64
 DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
@@ -223,7 +224,11 @@ def describe_hours(hours: dict) -> str:
             parts.append(f"{day.title()}: {entry['openTime']}-{entry['closeTime']}")
         else:
             parts.append(f"{day.title()}: open")
-    return "; ".join(parts)
+    text = "; ".join(parts)
+    if season := hours.get("season"):
+        start, end = (dt.datetime.strptime(f"2000-{season[key]}", "%Y-%m-%d").strftime("%-d %B") for key in ("from", "to"))
+        text += f". Only open from {start} to {end}, closed the rest of the year"
+    return text
 
 
 def place_row_chunk(place: Place) -> Chunk:
@@ -240,7 +245,9 @@ def place_row_chunk(place: Place) -> Chunk:
     if isinstance(row.get("opening_hours"), dict):
         lines.append("Opening hours (in the Dalil app): " + describe_hours(row["opening_hours"]) + ".")
     pricing = row.get("pricing")
-    if pricing is not None:
+    if pricing == 0 and row.get("category") == "food":
+        lines.append("Entry price: none, you pay for what you order.")
+    elif pricing is not None:
         lines.append("Entry price (in the Dalil app): " + ("free" if pricing == 0 else f"{pricing} JOD") + ".")
     lines.append("Wheelchair accessible: " + ("yes" if row.get("accessibility") else "not listed") + ".")
     return Chunk(place.slug, "en", f"places:{place.slug}", "Key facts and visiting info", 0,
